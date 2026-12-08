@@ -6,8 +6,30 @@ const {
   RESUME_CHECKLIST,
   LEARNING_DOMAINS,
   DOMAIN_GROUPS,
+  ABROAD_COUNTRIES,
+  ABROAD_CHECKLIST,
+  DEPARTMENTS_LIST,
 } = require("../db/seedData");
 const { requireAuth } = require("../middleware/auth");
+
+function extractYouTubeId(rawUrl) {
+  const s = String(rawUrl || "").trim();
+  if (!s) return "";
+  try {
+    const u = new URL(s);
+    if (u.hostname.includes("youtu.be")) {
+      return u.pathname.replace(/^\//, "").split("/")[0];
+    }
+    if (u.hostname.includes("youtube.com")) {
+      if (u.searchParams.get("v")) return u.searchParams.get("v");
+      const embedMatch = u.pathname.match(/^\/(embed|shorts)\/([A-Za-z0-9_-]{6,20})/);
+      if (embedMatch) return embedMatch[2];
+    }
+  } catch {
+    return "";
+  }
+  return "";
+}
 
 const GOV_COUNTRIES = [
   "India",
@@ -192,6 +214,7 @@ router.post(
       ? String(req.body.level).trim()
       : "Zero → Hero";
     const url = req.body.url ? String(req.body.url).trim() : "";
+    const videoId = extractYouTubeId(url);
     const description = req.body.description
       ? String(req.body.description).trim()
       : "";
@@ -210,6 +233,7 @@ router.post(
       provider,
       level,
       url,
+      videoId,
       description,
       authorId: req.user.id,
     });
@@ -291,12 +315,14 @@ router.get(
     const city = req.query.city ? String(req.query.city).trim() : "";
     const country = req.query.country ? String(req.query.country).trim() : "";
     const search = req.query.q ? String(req.query.q).trim() : "";
+    const abroad = req.query.abroad ? String(req.query.abroad).trim() : "";
 
     const peers = await store.listPeers({
       domain,
       state,
       city,
       country,
+      studyAbroadCountry: abroad,
       search,
       excludeUserId: req.user ? req.user.id : "",
     });
@@ -305,11 +331,13 @@ router.get(
       pageTitle: "Peers & District Connect — LinkedIn & Private Chat",
       activeNav: "people",
       domains: LEARNING_DOMAINS,
+      abroadCountries: ABROAD_COUNTRIES,
       peers,
       domain,
       state,
       city,
       country,
+      abroad,
       search,
       districtLockActive: Boolean(state || city),
     });
@@ -1006,6 +1034,212 @@ router.post(
       url
     );
     return res.json({ ok: true, ...result });
+  })
+);
+
+// 11. Study Abroad Global Hub (Free explore; Login to ask Public/Private queries, answer & save checklist)
+router.get(
+  "/abroad",
+  asyncHandler(async (req, res) => {
+    const country = req.query.country ? String(req.query.country).trim() : "";
+    const search = req.query.q ? String(req.query.q).trim() : "";
+
+    const [queries, abroadPeers, completedIds] = await Promise.all([
+      store.listAbroadQueries({
+        country,
+        search,
+        viewer: req.user || null,
+      }),
+      store.listPeers({
+        studyAbroadCountry: country && country !== "All" ? country : "",
+        excludeUserId: req.user ? req.user.id : "",
+      }),
+      req.user ? store.getRoadmapProgress(req.user.id) : [],
+    ]);
+
+    const completedSet = new Set(completedIds);
+    const checklist = ABROAD_CHECKLIST.map((item) => ({
+      ...item,
+      done: completedSet.has(item.id),
+    }));
+    const destinations =
+      country && country !== "All"
+        ? ABROAD_COUNTRIES.filter(
+            (c) => c.country.toLowerCase() === country.toLowerCase()
+          )
+        : ABROAD_COUNTRIES;
+    const filteredAbroadPeers = abroadPeers.filter(
+      (p) => Boolean(p.study_abroad_country) || (p.country && p.country !== "India")
+    );
+
+    return res.render("abroad", {
+      pageTitle: "Study Abroad Global Hub — Universities, Visas & Peer Q&A",
+      activeNav: "abroad",
+      countries: ABROAD_COUNTRIES,
+      destinations,
+      queries,
+      abroadPeers: filteredAbroadPeers,
+      checklist,
+      country,
+      search,
+      asked: req.query.asked === "1",
+      answered: req.query.answered === "1",
+    });
+  })
+);
+
+router.post(
+  "/abroad/queries",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const country = req.body.country ? String(req.body.country).trim() : "United States";
+    const topic = req.body.topic ? String(req.body.topic).trim() : "Admissions & Visa";
+    const title = req.body.title ? String(req.body.title).trim() : "";
+    const body = req.body.body ? String(req.body.body).trim() : "";
+    const visibility = req.body.visibility === "private" ? "private" : "public";
+
+    if (!title || !body) {
+      return res.redirect("/abroad");
+    }
+
+    await store.createAbroadQuery({
+      country,
+      topic,
+      title,
+      body,
+      visibility,
+      ownerId: req.user.id,
+      authorName: req.user.username,
+    });
+    return res.redirect(`/abroad?country=${encodeURIComponent(country)}&asked=1`);
+  })
+);
+
+router.post(
+  "/abroad/queries/:id/answer",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const query = await store.findAbroadQueryById(req.params.id);
+    if (!query) {
+      return res.status(404).send("Study Abroad query not found");
+    }
+    const isMentor = /(mentor|teacher|coach|guide|alumni|professor)/i.test(
+      req.user.role || ""
+    );
+    if (query.visibility === "private" && query.owner_id !== req.user.id && !isMentor) {
+      return res.status(403).send("Only the author or a Mentor/Guide can answer private queries.");
+    }
+
+    const body = req.body.body ? String(req.body.body).trim() : "";
+    if (!body) {
+      return res.redirect("/abroad");
+    }
+
+    await store.createAbroadAnswer({
+      queryId: query.id,
+      authorId: req.user.id,
+      authorName: req.user.username,
+      body,
+    });
+    return res.redirect(`/abroad?country=${encodeURIComponent(query.country)}&answered=1`);
+  })
+);
+
+// 12. Department & Campus Communities
+router.get(
+  "/communities",
+  asyncHandler(async (req, res) => {
+    const group = req.query.group ? String(req.query.group).trim() : "";
+    let communities = await store.listCommunitiesSummary(
+      req.user ? req.user.id : ""
+    );
+    if (group && group !== "All") {
+      communities = communities.filter(
+        (c) => c.domain_group.toLowerCase() === group.toLowerCase()
+      );
+    }
+
+    return res.render("communities", {
+      pageTitle: "Department & Campus Communities",
+      activeNav: "communities",
+      domainGroups: DOMAIN_GROUPS,
+      communities,
+      group,
+    });
+  })
+);
+
+router.get(
+  "/communities/:slug",
+  asyncHandler(async (req, res) => {
+    const summaryList = await store.listCommunitiesSummary(
+      req.user ? req.user.id : ""
+    );
+    const community = summaryList.find((c) => c.slug === req.params.slug);
+    if (!community) {
+      return res.status(404).send("Community not found");
+    }
+
+    const posts = await store.listCommunityPosts({
+      slug: community.slug,
+      viewer: req.user || null,
+      isMember: community.joined,
+    });
+
+    return res.render("community_detail", {
+      pageTitle: `${community.name} — Community`,
+      activeNav: "communities",
+      community,
+      posts,
+      posted: req.query.posted === "1",
+    });
+  })
+);
+
+router.post(
+  "/communities/:slug/join",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const community = DEPARTMENTS_LIST.find((d) => d.slug === req.params.slug);
+    if (!community) {
+      return res.status(404).send("Community not found");
+    }
+    await store.toggleCommunityMembership({
+      slug: community.slug,
+      userId: req.user.id,
+    });
+    const back = req.body.back === "list" ? "/communities" : `/communities/${community.slug}`;
+    return res.redirect(back);
+  })
+);
+
+router.post(
+  "/communities/:slug/posts",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const community = DEPARTMENTS_LIST.find((d) => d.slug === req.params.slug);
+    if (!community) {
+      return res.status(404).send("Community not found");
+    }
+    const title = req.body.title ? String(req.body.title).trim() : "";
+    const body = req.body.body ? String(req.body.body).trim() : "";
+    const postType = req.body.post_type ? String(req.body.post_type).trim() : "Discussion";
+    const visibility = req.body.visibility === "members" ? "members" : "public";
+
+    if (!title || !body) {
+      return res.redirect(`/communities/${community.slug}`);
+    }
+
+    await store.createCommunityPost({
+      slug: community.slug,
+      title,
+      body,
+      postType,
+      visibility,
+      authorId: req.user.id,
+      authorName: req.user.username,
+    });
+    return res.redirect(`/communities/${community.slug}?posted=1`);
   })
 );
 

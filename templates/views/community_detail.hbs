@@ -1,0 +1,102 @@
+{{>header}}
+
+<section class="page-hero">
+  <div class="container-vc">
+    <div class="tags-row" style="margin-bottom: 10px;">
+      <a href="/communities" class="pill-vc">← All Department Chapters</a>
+      <span class="pill-vc pill-blue">{{community.domain_group}}</span>
+      <span class="pill-vc pill-purple">{{community.badge}}</span>
+      <span class="pill-vc pill-green">{{community.memberCount}} Members · {{community.postCount}} Posts</span>
+    </div>
+    <h1 class="hero-title">{{community.name}}</h1>
+    <p class="hero-subtitle">{{community.tagline}}</p>
+    <div style="margin-top: 14px;">
+      {{#if currentUser}}
+        <form action="/communities/{{community.slug}}/join" method="POST" style="display: inline-block;">
+          <button type="submit" class="btn-vc {{#if community.joined}}btn-vc-secondary{{else}}btn-vc-primary{{/if}} btn-vc-sm">
+            {{#if community.joined}}✓ Joined Chapter (Click to Leave){{else}}+ Join {{community.short_name}} Chapter (+10 XP){{/if}}
+          </button>
+        </form>
+      {{else}}
+        <a href="/login?next=/communities/{{community.slug}}" class="btn-vc btn-vc-primary btn-vc-sm">Sign In to Join &amp; Post</a>
+      {{/if}}
+    </div>
+  </div>
+</section>
+
+<section class="section-block">
+  <div class="container-vc">
+    {{#if posted}}
+      <div class="alert-vc alert-success">Discussion published to {{community.short_name}}! (+15 XP)</div>
+    {{/if}}
+
+    <div class="split-layout">
+      <div style="display: flex; flex-direction: column; gap: 16px;">
+        {{#if posts.length}}
+          {{#each posts}}
+          <div class="card-vc">
+            <div class="meta-row">
+              <div class="tags-row">
+                <span class="pill-vc pill-blue">{{post_type}}</span>
+                {{#if (eq visibility 'members')}}
+                  <span class="pill-vc pill-amber">🔒 Chapter Members Only</span>
+                {{else}}
+                  <span class="pill-vc pill-green">🌐 Public Post</span>
+                {{/if}}
+              </div>
+              <span>By <strong>{{author_name}}</strong></span>
+            </div>
+            <h3 style="margin: 2px 0;">{{title}}</h3>
+            <p style="color: var(--muted); font-size: 0.92rem; margin: 0; white-space: pre-line;">{{body}}</p>
+          </div>
+          {{/each}}
+        {{else}}
+          <div class="card-vc">
+            <p style="color: var(--muted); margin: 0;">No discussions in this chapter yet. Start the first conversation on the right!</p>
+          </div>
+        {{/if}}
+      </div>
+
+      <div class="card-vc">
+        <h3>Post to {{community.short_name}}</h3>
+        {{#if currentUser}}
+          <form action="/communities/{{community.slug}}/posts" method="POST" style="display: flex; flex-direction: column; gap: 12px;">
+            <div class="form-grid">
+              <div class="field-vc">
+                <label>Post Type</label>
+                <select class="select-vc" name="post_type">
+                  <option>Discussion</option>
+                  <option>Study Circle</option>
+                  <option>Project / Hackathon Partner</option>
+                  <option>Notes &amp; Resources</option>
+                  <option>Campus / Hostel Tip</option>
+                </select>
+              </div>
+              <div class="field-vc">
+                <label>Visibility</label>
+                <select class="select-vc" name="visibility">
+                  <option value="public">🌐 Public — All visitors</option>
+                  <option value="members">🔒 Members Only — Joined peers &amp; mentors</option>
+                </select>
+              </div>
+            </div>
+            <div class="field-vc">
+              <label>Title</label>
+              <input class="input-vc" type="text" name="title" placeholder="e.g. Looking for 2 members for SIH Robotics problem statement" required />
+            </div>
+            <div class="field-vc">
+              <label>Details</label>
+              <textarea class="textarea-vc" name="body" placeholder="Share context, timings, or links..." required></textarea>
+            </div>
+            <button type="submit" class="btn-vc btn-vc-primary">Publish Post (+15 XP)</button>
+          </form>
+        {{else}}
+          <p style="color: var(--muted); margin: 0;">Join {{community.short_name}} to post study circles, partner requests, and notes (+15 XP).</p>
+          <a href="/login?next=/communities/{{community.slug}}" class="btn-vc btn-vc-primary">Sign In to Post</a>
+        {{/if}}
+      </div>
+    </div>
+  </div>
+</section>
+
+{{>footer}}

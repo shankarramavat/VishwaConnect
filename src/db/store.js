@@ -187,10 +187,10 @@ async function listUsers() {
 }
 
 // Q&A
-async function findQuestionsByCategory(category) {
+async function findQuestionsByCategory(category, viewer = null) {
   const backend = requireBackend();
   if (backend === "postgres") {
-    return postgres.findQuestionsByCategory(category);
+    return postgres.findQuestionsByCategory(category, viewer);
   }
   await connectMongo();
   const questions = await Question.find({ category });
@@ -223,10 +223,10 @@ async function findQuestionById(id) {
     : null;
 }
 
-async function createQuestion({ question, category, ownerId }) {
+async function createQuestion({ question, category, ownerId, visibility = "public" }) {
   const backend = requireBackend();
   if (backend === "postgres") {
-    return postgres.createQuestion({ question, category, ownerId });
+    return postgres.createQuestion({ question, category, ownerId, visibility });
   }
   await connectMongo();
   const ownerObjectId = new mongoose.Types.ObjectId(ownerId);
@@ -404,4 +404,22 @@ module.exports = {
       ? postgres.getPrivateMessages(...args)
       : [],
   sendPrivateMessage: (...args) => postgres.sendPrivateMessage(...args),
+  listAbroadQueries: (...args) =>
+    getBackendType() === "postgres"
+      ? postgres.listAbroadQueries(...args)
+      : seedData.STARTER_ABROAD_QUERIES,
+  findAbroadQueryById: (...args) =>
+    getBackendType() === "postgres" ? postgres.findAbroadQueryById(...args) : null,
+  createAbroadQuery: (...args) => postgres.createAbroadQuery(...args),
+  createAbroadAnswer: (...args) => postgres.createAbroadAnswer(...args),
+  listCommunitiesSummary: (userId) =>
+    getBackendType() === "postgres"
+      ? postgres.listCommunitiesSummary(userId)
+      : seedData.DEPARTMENTS_LIST.map((d) => ({ ...d, memberCount: 0, postCount: 0, joined: false })),
+  toggleCommunityMembership: (...args) => postgres.toggleCommunityMembership(...args),
+  listCommunityPosts: (...args) =>
+    getBackendType() === "postgres"
+      ? postgres.listCommunityPosts(...args)
+      : seedData.STARTER_COMMUNITY_POSTS,
+  createCommunityPost: (...args) => postgres.createCommunityPost(...args),
 };

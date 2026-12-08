@@ -10,36 +10,36 @@
 
 <section class="section-block">
   <div class="container-vc">
-    <div class="section-head">
+    <div class="section-head" style="margin-bottom: 12px;">
       <div>
         <h2>Find a Mentor or Teacher</h2>
         <p>Filter by Domain Group, State, City/District, Free/Paid service, or search topic.</p>
       </div>
-      <form action="/mentors" method="GET" class="filter-bar" style="margin: 0;">
-        <select class="select-vc" name="group">
-          <option value="">All Domain Categories</option>
-          {{#each domainGroups}}
-            <option value="{{this}}" {{#if (eq ../domainGroup this)}}selected{{/if}}>{{this}}</option>
-          {{/each}}
-        </select>
-        <select class="select-vc" name="state" data-state-select="mentor-filter">
-          <option value="">All States</option>
-          {{#each statesList}}
-            <option value="{{this}}" {{#if (eq ../state this)}}selected{{/if}}>{{this}}</option>
-          {{/each}}
-        </select>
-        <select class="select-vc" name="city" data-city-select="mentor-filter" data-selected-city="{{city}}" data-city-placeholder="All Cities / Districts">
-          <option value="">All Cities / Districts</option>
-        </select>
-        <select class="select-vc" name="service">
-          <option value="">Free + Paid</option>
-          <option value="Free" {{#if (eq serviceType 'Free')}}selected{{/if}}>Free Only</option>
-          <option value="Paid" {{#if (eq serviceType 'Paid')}}selected{{/if}}>Paid (1st Session Free)</option>
-        </select>
-        <input class="input-vc" type="text" name="q" value="{{search}}" placeholder="Search DSA, Figma, Finance, SOP..." />
-        <button class="btn-vc btn-vc-primary btn-vc-sm" type="submit">Find Mentors</button>
-      </form>
     </div>
+    <form action="/mentors" method="GET" class="filter-bar">
+      <select class="select-vc" name="group">
+        <option value="">All Domain Categories</option>
+        {{#each domainGroups}}
+          <option value="{{this}}" {{#if (eq ../domainGroup this)}}selected{{/if}}>{{this}}</option>
+        {{/each}}
+      </select>
+      <select class="select-vc" name="state" data-state-select="mentor-filter">
+        <option value="">All States</option>
+        {{#each statesList}}
+          <option value="{{this}}" {{#if (eq ../state this)}}selected{{/if}}>{{this}}</option>
+        {{/each}}
+      </select>
+      <select class="select-vc" name="city" data-city-select="mentor-filter" data-selected-city="{{city}}" data-city-placeholder="All Cities / Districts">
+        <option value="">All Cities / Districts</option>
+      </select>
+      <select class="select-vc" name="service">
+        <option value="">Free + Paid</option>
+        <option value="Free" {{#if (eq serviceType 'Free')}}selected{{/if}}>Free Only</option>
+        <option value="Paid" {{#if (eq serviceType 'Paid')}}selected{{/if}}>Paid (1st Session Free)</option>
+      </select>
+      <input class="input-vc" type="text" name="q" value="{{search}}" placeholder="Search DSA, Figma, Finance, SOP..." />
+      <button class="btn-vc btn-vc-primary btn-vc-sm" type="submit">Find Mentors</button>
+    </form>
 
     {{#if registered}}
       <div class="alert-vc alert-success">Welcome to the Mentor &amp; Teacher directory! Your profile is now live (+20 XP).</div>

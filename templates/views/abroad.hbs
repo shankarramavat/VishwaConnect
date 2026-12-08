@@ -1,0 +1,218 @@
+{{>header}}
+
+<section class="page-hero">
+  <div class="container-vc">
+    <div class="hero-eyebrow">Global Admissions, Scholarships, Visas &amp; Senior Peer Network</div>
+    <h1 class="hero-title">Study Abroad Global Hub</h1>
+    <p class="hero-subtitle">Compare universities, tuition &amp; scholarships across 7 countries, talk directly with global seniors, and ask Study Abroad queries with <strong>Public or Private</strong> visibility.</p>
+  </div>
+</section>
+
+<section class="section-block">
+  <div class="container-vc">
+    <div class="section-head" style="margin-bottom: 12px;">
+      <div>
+        <h2>Country Guides, Universities &amp; Scholarships</h2>
+        <p>Filter by destination country or keyword (APS, GRE, Chevening, OPT, Blocked Account).</p>
+      </div>
+    </div>
+    <form action="/abroad" method="GET" class="filter-bar">
+      <select class="select-vc" name="country">
+        <option value="">All Destinations (7 Countries)</option>
+        {{#each countries}}
+          <option value="{{country}}" {{#if (eq ../country country)}}selected{{/if}}>{{country}} ({{code}})</option>
+        {{/each}}
+      </select>
+      <input class="input-vc" type="text" name="q" value="{{search}}" placeholder="Search APS, GRE, SOP, scholarship, visa..." />
+      <button class="btn-vc btn-vc-primary btn-vc-sm" type="submit">Explore Destination</button>
+      {{#if country}}<a href="/abroad" class="btn-vc btn-vc-secondary btn-vc-sm">Show All</a>{{/if}}
+    </form>
+
+    {{#if asked}}
+      <div class="alert-vc alert-success">Study Abroad query posted! (+10 XP) Peers, seniors &amp; mentors can reply below.</div>
+    {{/if}}
+    {{#if answered}}
+      <div class="alert-vc alert-success">Your Study Abroad answer has been published! (+15 XP)</div>
+    {{/if}}
+
+    <div class="grid-auto-2" style="margin-bottom: 32px;">
+      {{#each destinations}}
+      <div class="card-vc">
+        <div class="meta-row">
+          <div class="tags-row">
+            <span class="pill-vc pill-blue">{{code}}</span>
+            <h3 style="margin: 0;">{{country}}</h3>
+          </div>
+          <span class="pill-vc pill-green">{{avg_tuition}}</span>
+        </div>
+        <p style="color: var(--muted); font-size: 0.9rem; margin: 0;">{{tagline}}</p>
+        <div style="font-size: 0.85rem;"><strong>Living Est.:</strong> {{avg_living}}</div>
+        <div style="font-size: 0.85rem;"><strong>Exams &amp; Docs:</strong> {{popular_exams}}</div>
+        <div style="font-size: 0.85rem;"><strong>Post-Study Work Visa:</strong> {{work_visa}}</div>
+        <div style="font-size: 0.85rem;"><strong>Scholarships:</strong> {{top_scholarships}}</div>
+        <div class="comment-box" style="font-size: 0.84rem;">
+          <div><strong>Reach:</strong> {{reach_universities}}</div>
+          <div><strong>Target:</strong> {{target_universities}}</div>
+          <div><strong>Safe:</strong> {{safe_universities}}</div>
+        </div>
+        <div class="meta-row" style="margin-top: auto;">
+          <a href="/people?abroad={{country}}" class="btn-vc btn-vc-secondary btn-vc-sm">Find {{country}} Peers</a>
+          <a href="{{official_visa_url}}" target="_blank" rel="noopener" class="btn-vc btn-vc-primary btn-vc-sm">Official Visa Info ↗</a>
+        </div>
+      </div>
+      {{/each}}
+    </div>
+
+    <div class="split-layout">
+      <div style="display: flex; flex-direction: column; gap: 20px;">
+        <div class="card-vc">
+          <h3>Ask a Study Abroad Question (Public or Private)</h3>
+          {{#if currentUser}}
+            <form action="/abroad/queries" method="POST" style="display: flex; flex-direction: column; gap: 12px;">
+              <div class="form-grid">
+                <div class="field-vc">
+                  <label>Target Country</label>
+                  <select class="select-vc" name="country">
+                    {{#each countries}}
+                      <option value="{{country}}" {{#if (eq ../country country)}}selected{{/if}}>{{country}}</option>
+                    {{/each}}
+                  </select>
+                </div>
+                <div class="field-vc">
+                  <label>Topic</label>
+                  <select class="select-vc" name="topic">
+                    <option>Admissions &amp; Shortlisting</option>
+                    <option>SOP / LOR Review</option>
+                    <option>Scholarships &amp; Education Loan</option>
+                    <option>APS, Visa &amp; Blocked Account</option>
+                    <option>Housing &amp; Part-Time Jobs</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field-vc">
+                <label>Question Headline</label>
+                <input class="input-vc" type="text" name="title" placeholder="e.g. Should I retake IELTS or apply with 6.5 band for TU Berlin?" required />
+              </div>
+              <div class="field-vc">
+                <label>Details (CGPA, branch, intake, budget)</label>
+                <textarea class="textarea-vc" name="body" placeholder="Share your background so seniors &amp; mentors can give accurate feedback..." required></textarea>
+              </div>
+              <div class="form-grid">
+                <div class="field-vc">
+                  <label>Query Visibility</label>
+                  <select class="select-vc" name="visibility">
+                    <option value="public">🌐 Public — Visible to all students &amp; alumni</option>
+                    <option value="private">🔒 Private — Only you, Mentors &amp; Abroad Guides</option>
+                  </select>
+                </div>
+                <div>
+                  <button class="btn-vc btn-vc-primary" type="submit" style="width: 100%;">Post Query (+10 XP)</button>
+                </div>
+              </div>
+            </form>
+          {{else}}
+            <p style="color: var(--muted); margin: 0;">Explore questions &amp; university tiers freely. <a href="/login?next=/abroad" style="color: var(--accent); font-weight: 700;">Sign in</a> to ask Public/Private questions, reply to peers, and save your pre-departure checklist.</p>
+            <a href="/login?next=/abroad" class="btn-vc btn-vc-primary btn-vc-sm" style="align-self: flex-start;">Sign In to Ask or Reply</a>
+          {{/if}}
+        </div>
+
+        <div class="section-head" style="margin-bottom: 0;">
+          <div>
+            <h2>Study Abroad Q&amp;A Board</h2>
+            <p>Anyone signed in can answer public doubts; private queries stay confidential with Mentors &amp; Alumni Guides.</p>
+          </div>
+        </div>
+
+        {{#if queries.length}}
+          {{#each queries}}
+          <div class="card-vc">
+            <div class="meta-row">
+              <div class="tags-row">
+                <span class="pill-vc pill-blue">{{country}}</span>
+                <span class="pill-vc pill-purple">{{topic}}</span>
+                {{#if isPrivate}}
+                  <span class="pill-vc pill-amber">🔒 Private</span>
+                {{else}}
+                  <span class="pill-vc pill-green">🌐 Public</span>
+                {{/if}}
+              </div>
+              <span>By <strong>{{author_name}}</strong></span>
+            </div>
+            <h3 style="margin: 2px 0;">{{title}}</h3>
+            <p style="color: var(--muted); font-size: 0.92rem; margin: 0;">{{body}}</p>
+
+            {{#if answers.length}}
+              <div style="display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--border); padding-top: 10px;">
+                {{#each answers}}
+                  <div class="comment-box">
+                    <strong>{{author_name}}:</strong> {{body}}
+                  </div>
+                {{/each}}
+              </div>
+            {{/if}}
+
+            {{#if ../currentUser}}
+              <form action="/abroad/queries/{{id}}/answer" method="POST" style="display: flex; gap: 8px; margin-top: 6px;">
+                <input class="input-vc" type="text" name="body" placeholder="Share helpful advice or answer (+15 XP)..." required />
+                <button class="btn-vc btn-vc-secondary btn-vc-sm" type="submit">Answer</button>
+              </form>
+            {{else}}
+              <div style="font-size: 0.84rem; color: var(--muted);">
+                <a href="/login?next=/abroad" style="color: var(--accent); font-weight: 600;">Sign in</a> to reply to this query.
+              </div>
+            {{/if}}
+          </div>
+          {{/each}}
+        {{else}}
+          <div class="card-vc">
+            <p style="color: var(--muted); margin: 0;">No Study Abroad queries matched that filter yet. Post yours above!</p>
+          </div>
+        {{/if}}
+      </div>
+
+      <aside style="display: flex; flex-direction: column; gap: 20px;">
+        <div class="card-vc">
+          <h3>Visa &amp; Pre-Departure Checklist</h3>
+          <p style="color: var(--muted); font-size: 0.86rem; margin: 0;">Track your admission milestones (progress saves to your Dashboard).</p>
+          <div style="display: flex; flex-direction: column; gap: 8px;">
+            {{#each checklist}}
+              <label class="checklist-item {{#if done}}done{{/if}}">
+                <input type="checkbox" data-roadmap-step="{{id}}" {{#if done}}checked{{/if}} />
+                <span>{{label}}</span>
+              </label>
+            {{/each}}
+          </div>
+        </div>
+
+        <div class="card-vc">
+          <h3>Global Seniors &amp; Abroad Peers</h3>
+          {{#if abroadPeers.length}}
+            {{#each abroadPeers}}
+              <div class="comment-box" style="display: flex; flex-direction: column; gap: 6px;">
+                <div class="meta-row">
+                  <strong><a href="/profile/{{id}}">{{username}}</a></strong>
+                  <span class="pill-vc pill-blue">{{#if study_abroad_country}}{{study_abroad_country}}{{else}}{{country}}{{/if}}</span>
+                </div>
+                <div style="font-size: 0.82rem; color: var(--muted);">{{city}}{{#if state}}, {{state}}{{/if}} · {{college}}</div>
+                <div class="tags-row">
+                  {{#if ../currentUser}}
+                    <a href="/chat/{{id}}" class="btn-vc btn-vc-primary btn-vc-sm">Chat</a>
+                  {{else}}
+                    <a href="/login?next=/chat/{{id}}" class="btn-vc btn-vc-primary btn-vc-sm">Sign in to Chat</a>
+                  {{/if}}
+                  {{#if linkedin_url}}
+                    <a href="{{linkedin_url}}" target="_blank" rel="noopener" class="btn-vc btn-vc-secondary btn-vc-sm">LinkedIn ↗</a>
+                  {{/if}}
+                </div>
+              </div>
+            {{/each}}
+          {{else}}
+            <p style="color: var(--muted); margin: 0;">No peers listed for that destination yet. Set your Study Abroad Target in your <a href="/profile" style="color: var(--accent);">Profile</a>!</p>
+          {{/if}}
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+{{>footer}}

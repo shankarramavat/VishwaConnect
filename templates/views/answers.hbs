@@ -5,6 +5,11 @@
     <div class="tags-row" style="margin-bottom: 10px;">
       <a href="/questions{{#if userId}}/{{userId}}{{/if}}?cat={{category}}" class="pill-vc">← Back to {{category}}</a>
       <span class="pill-vc pill-green">{{no_of_answers}} Answers</span>
+      {{#if isPrivate}}
+        <span class="pill-vc pill-amber">🔒 Private Question</span>
+      {{else}}
+        <span class="pill-vc pill-blue">🌐 Public Question</span>
+      {{/if}}
     </div>
     <h1 class="hero-title" style="font-size: clamp(1.5rem, 3vw, 2.2rem);">{{q_txt}}</h1>
     <div class="tags-row">

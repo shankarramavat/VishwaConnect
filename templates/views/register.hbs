@@ -76,7 +76,7 @@
 
       <div class="form-grid">
         <div class="field-vc">
-          <label for="target_domain">Primary Domain (Tech / Design / Finance / Non-Tech)</label>
+          <label for="target_domain">Primary Domain</label>
           <select class="select-vc" name="target_domain" id="target_domain">
             <option value="">Select primary domain</option>
             {{#each domains}}
@@ -87,6 +87,25 @@
         <div class="field-vc">
           <label for="linkedin_url">LinkedIn Profile URL</label>
           <input class="input-vc" type="url" name="linkedin_url" id="linkedin_url" placeholder="https://linkedin.com/in/..." />
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="field-vc">
+          <label for="study_abroad_country">Study Abroad Target (Optional)</label>
+          <select class="select-vc" name="study_abroad_country" id="study_abroad_country">
+            <option value="">India / Domestic Only</option>
+            {{#each abroadCountries}}
+              <option value="{{country}}">{{country}}</option>
+            {{/each}}
+          </select>
+        </div>
+        <div class="field-vc">
+          <label for="profile_visibility">Account Privacy</label>
+          <select class="select-vc" name="profile_visibility" id="profile_visibility">
+            <option value="public">🌐 Public Profile (Listed for peers &amp; teams)</option>
+            <option value="private">🔒 Private Profile (Hidden from public Peer directory)</option>
+          </select>
         </div>
       </div>
 

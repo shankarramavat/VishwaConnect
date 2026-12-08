@@ -10,39 +10,39 @@
 
 <section class="section-block">
   <div class="container-vc">
-    <div class="section-head">
+    <div class="section-head" style="margin-bottom: 12px;">
       <div>
         <h2>Explore by Category, Domain &amp; Format</h2>
-        <p>Filter freely. Sign in to upvote, save to dashboard, or recommend resources.</p>
+        <p>Watch embedded YouTube courses directly or open free websites &amp; paid certifications. Sign in to upvote, save, or recommend.</p>
       </div>
-      <form action="/resources" method="GET" class="filter-bar" style="margin: 0;">
-        <select class="select-vc" name="group">
-          <option value="">All Categories</option>
-          {{#each domainGroups}}
-            <option value="{{this}}" {{#if (eq ../domainGroup this)}}selected{{/if}}>{{this}}</option>
-          {{/each}}
-        </select>
-        <select class="select-vc" name="domain">
-          <option value="">All Domains</option>
-          {{#each domains}}
-            <option value="{{this}}" {{#if (eq ../domain this)}}selected{{/if}}>{{this}}</option>
-          {{/each}}
-        </select>
-        <select class="select-vc" name="type">
-          <option value="">All Formats</option>
-          <option value="YouTube" {{#if (eq resourceType 'YouTube')}}selected{{/if}}>YouTube Videos</option>
-          <option value="Website" {{#if (eq resourceType 'Website')}}selected{{/if}}>Free Websites</option>
-          <option value="Paid Course" {{#if (eq resourceType 'Paid Course')}}selected{{/if}}>Paid Courses</option>
-        </select>
-        <select class="select-vc" name="pricing">
-          <option value="">Free + Paid</option>
-          <option value="free" {{#if (eq pricing 'free')}}selected{{/if}}>Free Only</option>
-          <option value="paid" {{#if (eq pricing 'paid')}}selected{{/if}}>Paid Only</option>
-        </select>
-        <input class="input-vc" type="text" name="q" value="{{search}}" placeholder="Search resource..." />
-        <button class="btn-vc btn-vc-primary btn-vc-sm" type="submit">Filter</button>
-      </form>
     </div>
+    <form action="/resources" method="GET" class="filter-bar">
+      <select class="select-vc" name="group">
+        <option value="">All Categories</option>
+        {{#each domainGroups}}
+          <option value="{{this}}" {{#if (eq ../domainGroup this)}}selected{{/if}}>{{this}}</option>
+        {{/each}}
+      </select>
+      <select class="select-vc" name="domain">
+        <option value="">All Domains</option>
+        {{#each domains}}
+          <option value="{{this}}" {{#if (eq ../domain this)}}selected{{/if}}>{{this}}</option>
+        {{/each}}
+      </select>
+      <select class="select-vc" name="type">
+        <option value="">All Formats</option>
+        <option value="YouTube" {{#if (eq resourceType 'YouTube')}}selected{{/if}}>YouTube Videos</option>
+        <option value="Website" {{#if (eq resourceType 'Website')}}selected{{/if}}>Free Websites</option>
+        <option value="Paid Course" {{#if (eq resourceType 'Paid Course')}}selected{{/if}}>Paid Courses</option>
+      </select>
+      <select class="select-vc" name="pricing">
+        <option value="">Free + Paid</option>
+        <option value="free" {{#if (eq pricing 'free')}}selected{{/if}}>Free Only</option>
+        <option value="paid" {{#if (eq pricing 'paid')}}selected{{/if}}>Paid Only</option>
+      </select>
+      <input class="input-vc" type="text" name="q" value="{{search}}" placeholder="Search resource..." />
+      <button class="btn-vc btn-vc-primary btn-vc-sm" type="submit">Filter</button>
+    </form>
 
     {{#if posted}}
       <div class="alert-vc alert-success">Resource added to the Domain Hub! (+15 XP)</div>
@@ -68,6 +68,19 @@
             <div style="font-size: 0.8rem; color: var(--secondary); font-weight: 700;">{{domain}}</div>
             <h3 style="margin: 0;">{{title}}</h3>
             <div style="font-size: 0.85rem; color: var(--muted);">By {{provider}}</div>
+            {{#if video_id}}
+              <div class="video-preview-wrap">
+                <button
+                  type="button"
+                  class="video-preview-poster"
+                  data-video-embed="{{video_id}}"
+                  data-video-title="{{title}}"
+                  aria-label="Play {{title}} inside VishwaConnect">
+                  <img src="https://i.ytimg.com/vi/{{video_id}}/hqdefault.jpg" alt="{{title}}" loading="lazy" />
+                  <span class="video-play-btn">▶ Play Video Here</span>
+                </button>
+              </div>
+            {{/if}}
             <p style="color: var(--muted); font-size: 0.9rem; margin: 0;">{{description}}</p>
             <div class="meta-row" style="margin-top: auto;">
               <div class="tags-row">

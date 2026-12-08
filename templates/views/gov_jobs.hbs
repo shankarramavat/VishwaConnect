@@ -10,29 +10,29 @@
 
 <section class="section-block">
   <div class="container-vc">
-    <div class="section-head">
+    <div class="section-head" style="margin-bottom: 12px;">
       <div>
         <h2>Verified Government Job Portals &amp; Exams</h2>
         <p>Select your country or search by agency, exam, or degree eligibility.</p>
       </div>
-      <form action="/gov-jobs" method="GET" class="filter-bar" style="margin: 0;">
-        <input class="input-vc" type="text" name="q" value="{{search}}" placeholder="Search ISRO, USAJOBS, GATE..." />
-        <select class="select-vc" name="country">
-          <option value="">All Countries</option>
-          {{#each countries}}
-            <option value="{{this}}" {{#if (eq ../country this)}}selected{{/if}}>{{this}}</option>
-          {{/each}}
-        </select>
-        <select class="select-vc" name="category">
-          <option value="">All Categories</option>
-          <option value="Engineering" {{#if (eq category 'Engineering')}}selected{{/if}}>Engineering &amp; IT</option>
-          <option value="Research" {{#if (eq category 'Research')}}selected{{/if}}>Research &amp; Fellowships</option>
-          <option value="Defense" {{#if (eq category 'Defense')}}selected{{/if}}>Defense &amp; Space</option>
-          <option value="Civil" {{#if (eq category 'Civil')}}selected{{/if}}>Civil Services &amp; Finance</option>
-        </select>
-        <button class="btn-vc btn-vc-secondary btn-vc-sm" type="submit">Filter</button>
-      </form>
     </div>
+    <form action="/gov-jobs" method="GET" class="filter-bar">
+      <input class="input-vc" type="text" name="q" value="{{search}}" placeholder="Search ISRO, USAJOBS, GATE..." />
+      <select class="select-vc" name="country">
+        <option value="">All Countries</option>
+        {{#each countries}}
+          <option value="{{this}}" {{#if (eq ../country this)}}selected{{/if}}>{{this}}</option>
+        {{/each}}
+      </select>
+      <select class="select-vc" name="category">
+        <option value="">All Categories</option>
+        <option value="Engineering" {{#if (eq category 'Engineering')}}selected{{/if}}>Engineering &amp; IT</option>
+        <option value="Research" {{#if (eq category 'Research')}}selected{{/if}}>Research &amp; Fellowships</option>
+        <option value="Defense" {{#if (eq category 'Defense')}}selected{{/if}}>Defense &amp; Space</option>
+        <option value="Civil" {{#if (eq category 'Civil')}}selected{{/if}}>Civil Services &amp; Finance</option>
+      </select>
+      <button class="btn-vc btn-vc-primary btn-vc-sm" type="submit">Apply Filter</button>
+    </form>
 
     {{#if posted}}
       <div class="alert-vc alert-success">Government job listing published! (+15 XP)</div>

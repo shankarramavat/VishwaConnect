@@ -10,34 +10,42 @@
 
 <section class="section-block">
   <div class="container-vc">
-    <div class="section-head">
+    <div class="section-head" style="margin-bottom: 12px;">
       <div>
         <h2>Peers Directory</h2>
-        <p>Filter by State, City/District, Domain (Tech, Design, Finance, Non-Tech), or Skills.</p>
+        <p>Filter by State, City/District, Domain (Tech, Design, Finance, Non-Tech), Study Abroad goal, or Skills.</p>
       </div>
-      <form action="/people" method="GET" class="filter-bar" style="margin: 0;">
-        <select class="select-vc" name="state" data-state-select="people-filter">
-          <option value="">All States / Regions</option>
-          {{#each statesList}}
-            <option value="{{this}}" {{#if (eq ../state this)}}selected{{/if}}>{{this}}</option>
-          {{/each}}
-        </select>
-        <select class="select-vc" name="city" data-city-select="people-filter" data-selected-city="{{city}}" data-city-placeholder="All Cities / Districts">
-          <option value="">All Cities / Districts</option>
-        </select>
-        <select class="select-vc" name="domain">
-          <option value="">All Domains</option>
-          {{#each domains}}
-            <option value="{{this}}" {{#if (eq ../domain this)}}selected{{/if}}>{{this}}</option>
-          {{/each}}
-        </select>
-        <input class="input-vc" type="text" name="q" value="{{search}}" placeholder="Search name, skills, college..." />
+    </div>
+    <form action="/people" method="GET" class="filter-bar">
+      <select class="select-vc" name="state" data-state-select="people-filter">
+        <option value="">All States / Regions</option>
+        {{#each statesList}}
+          <option value="{{this}}" {{#if (eq ../state this)}}selected{{/if}}>{{this}}</option>
+        {{/each}}
+      </select>
+      <select class="select-vc" name="city" data-city-select="people-filter" data-selected-city="{{city}}" data-city-placeholder="All Cities / Districts">
+        <option value="">All Cities / Districts</option>
+      </select>
+      <select class="select-vc" name="domain">
+        <option value="">All Domains</option>
+        {{#each domains}}
+          <option value="{{this}}" {{#if (eq ../domain this)}}selected{{/if}}>{{this}}</option>
+        {{/each}}
+      </select>
+      <select class="select-vc" name="abroad">
+        <option value="">All Study Abroad Targets</option>
+        {{#each abroadCountries}}
+          <option value="{{country}}" {{#if (eq ../abroad country)}}selected{{/if}}>Studying / Targeting {{country}}</option>
+        {{/each}}
+      </select>
+      <input class="input-vc" type="text" name="q" value="{{search}}" placeholder="Search name, skills, college..." />
+      <div class="tags-row" style="flex-wrap: nowrap;">
         <button class="btn-vc btn-vc-primary btn-vc-sm" type="submit">Apply Filter</button>
         {{#if districtLockActive}}
           <a href="/people" class="btn-vc btn-vc-secondary btn-vc-sm">Reset</a>
         {{/if}}
-      </form>
-    </div>
+      </div>
+    </form>
 
     {{#if districtLockActive}}
       <div class="alert-vc alert-success">
@@ -75,6 +83,7 @@
           <div class="tags-row">
             {{#if target_domain}}<span class="pill-vc pill-blue">{{target_domain}}</span>{{/if}}
             {{#if city}}<span class="pill-vc pill-amber">{{city}}{{#if state}}, {{state}}{{/if}}</span>{{else}}{{#if country}}<span class="pill-vc">{{country}}</span>{{/if}}{{/if}}
+            {{#if study_abroad_country}}<span class="pill-vc pill-purple">Study Abroad: {{study_abroad_country}}</span>{{/if}}
           </div>
 
           {{#if bio}}

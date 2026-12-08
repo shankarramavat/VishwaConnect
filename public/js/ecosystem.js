@@ -325,5 +325,60 @@
         populateCities("");
       });
     });
+
+    // Navbar dropdown toggles (click support for keyboard + touch + desktop)
+    const dropdownItems = Array.from(document.querySelectorAll(".vc-nav-item"));
+    function closeAllDropdowns(exceptItem) {
+      dropdownItems.forEach((item) => {
+        if (item !== exceptItem) {
+          item.classList.remove("open");
+          const btn = item.querySelector("[data-dropdown-toggle]");
+          if (btn) btn.setAttribute("aria-expanded", "false");
+        }
+      });
+    }
+
+    dropdownItems.forEach((item) => {
+      const btn = item.querySelector("[data-dropdown-toggle]");
+      if (!btn) return;
+      btn.addEventListener("click", function (event) {
+        event.preventDefault();
+        event.stopPropagation();
+        const willOpen = !item.classList.contains("open");
+        closeAllDropdowns(item);
+        item.classList.toggle("open", willOpen);
+        btn.setAttribute("aria-expanded", willOpen ? "true" : "false");
+      });
+    });
+
+    document.addEventListener("click", function (event) {
+      if (!event.target.closest(".vc-nav-item")) {
+        closeAllDropdowns(null);
+      }
+    });
+
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape") {
+        closeAllDropdowns(null);
+      }
+    });
+
+    // Click-to-play embedded YouTube video previews
+    document.addEventListener("click", function (event) {
+      const trigger = event.target.closest("[data-video-embed]");
+      if (!trigger) return;
+      const videoId = String(trigger.getAttribute("data-video-embed") || "").trim();
+      const title = trigger.getAttribute("data-video-title") || "Course video";
+      if (!/^[A-Za-z0-9_-]{6,20}$/.test(videoId)) return;
+
+      const iframe = document.createElement("iframe");
+      iframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}?autoplay=1&rel=0`;
+      iframe.title = title;
+      iframe.allow =
+        "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+      iframe.allowFullscreen = true;
+      iframe.loading = "lazy";
+      trigger.replaceWith(iframe);
+    });
   });
 })();

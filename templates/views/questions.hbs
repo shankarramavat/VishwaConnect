@@ -26,8 +26,17 @@
             <input type="hidden" name="userId" value="{{userId}}" />
             <input type="hidden" name="category" value="{{title}}" />
             <textarea class="textarea-vc" placeholder="Type your question clearly (campus, hostel, mess, code, or career)..." name="question" required></textarea>
-            <div>
-              <button type="submit" class="btn-vc btn-vc-primary {{disabled}}" {{disabled}}>Submit Question (+10 XP)</button>
+            <div class="form-grid" style="align-items: end;">
+              <div class="field-vc">
+                <label>Visibility</label>
+                <select class="select-vc" name="visibility">
+                  <option value="public">🌐 Public — Visible to all students</option>
+                  <option value="private">🔒 Private — Visible only to you &amp; Mentors/Teachers</option>
+                </select>
+              </div>
+              <div>
+                <button type="submit" class="btn-vc btn-vc-primary {{disabled}}" style="width: 100%;" {{disabled}}>Submit Question (+10 XP)</button>
+              </div>
             </div>
           </form>
         </div>
@@ -36,7 +45,14 @@
           {{#each questions_arr}}
           <div class="card-vc">
             <div class="meta-row">
-              <span class="pill-vc pill-blue">Question {{index}}</span>
+              <div class="tags-row">
+                <span class="pill-vc pill-blue">Question {{index}}</span>
+                {{#if isPrivate}}
+                  <span class="pill-vc pill-amber">🔒 Private</span>
+                {{else}}
+                  <span class="pill-vc pill-green">🌐 Public</span>
+                {{/if}}
+              </div>
               <span>Asked by <strong>{{author_name}}</strong> · {{answer_count}} answers</span>
             </div>
             <h3 style="margin: 4px 0;">{{q_txt}}</h3>

@@ -10,6 +10,12 @@
           <span class="pill-vc pill-blue">{{profile.xp}} XP</span>
           {{#if profile.city}}<span class="pill-vc">{{profile.city}}{{#if profile.state}}, {{profile.state}}{{/if}}</span>{{/if}}
           {{#if profile.country}}<span class="pill-vc">{{profile.country}}</span>{{/if}}
+          {{#if profile.study_abroad_country}}<span class="pill-vc pill-purple">Study Abroad: {{profile.study_abroad_country}}</span>{{/if}}
+          {{#if (eq profile.profile_visibility 'private')}}
+            <span class="pill-vc pill-amber">🔒 Private Profile</span>
+          {{else}}
+            <span class="pill-vc pill-green">🌐 Public Profile</span>
+          {{/if}}
         </div>
         <h1 style="margin-bottom: 4px;">{{profile.username}}</h1>
         <p style="color: var(--muted); margin: 0;">{{#if profile.college}}{{profile.college}}{{else}}Global VishwaConnect Member{{/if}}{{#if profile.grad_year}} · Class of {{profile.grad_year}}{{/if}}</p>
@@ -74,13 +80,31 @@
                 <input class="input-vc" type="text" name="grad_year" value="{{profile.grad_year}}" placeholder="2027" />
               </div>
             </div>
+            <div class="form-grid">
+              <div class="field-vc">
+                <label>Primary Learning Domain</label>
+                <select class="select-vc" name="target_domain">
+                  <option value="">Select domain</option>
+                  {{#each domains}}
+                    <option value="{{this}}" {{#if (eq ../profile.target_domain this)}}selected{{/if}}>{{this}}</option>
+                  {{/each}}
+                </select>
+              </div>
+              <div class="field-vc">
+                <label>Study Abroad Goal</label>
+                <select class="select-vc" name="study_abroad_country">
+                  <option value="">India / Domestic Only</option>
+                  {{#each abroadCountries}}
+                    <option value="{{country}}" {{#if (eq ../profile.study_abroad_country country)}}selected{{/if}}>{{country}}</option>
+                  {{/each}}
+                </select>
+              </div>
+            </div>
             <div class="field-vc">
-              <label>Primary Learning Domain</label>
-              <select class="select-vc" name="target_domain">
-                <option value="">Select domain</option>
-                {{#each domains}}
-                  <option value="{{this}}" {{#if (eq ../profile.target_domain this)}}selected{{/if}}>{{this}}</option>
-                {{/each}}
+              <label>Profile Visibility</label>
+              <select class="select-vc" name="profile_visibility">
+                <option value="public" {{#if (eq profile.profile_visibility 'public')}}selected{{/if}}>🌐 Public — Listed in Peer &amp; Study Abroad directories</option>
+                <option value="private" {{#if (eq profile.profile_visibility 'private')}}selected{{/if}}>🔒 Private — Hidden from public Peer directory</option>
               </select>
             </div>
             <div class="field-vc">

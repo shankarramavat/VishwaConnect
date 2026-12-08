@@ -382,3 +382,270 @@ test("sortMethods and verifyToken behave reliably", () => {
   });
   assert.equal(nextCalled, true);
 });
+
+test("Study Abroad hub, Communities, Public/Private visibility & YouTube embeds work end-to-end", async (t) => {
+  const studentAId = "64b1f1f1f1f1f1f1f1f1f201";
+  const studentBId = "64b1f1f1f1f1f1f1f1f1f202";
+  const mentorId = "64b1f1f1f1f1f1f1f1f1f203";
+
+  let postedAbroadQuery = null;
+  let joinedCommunity = null;
+  let createdCommunityPost = null;
+
+  stubStore(t, {
+    findUserById: async (id) => {
+      if (id === studentAId) {
+        return {
+          id: studentAId,
+          username: "student_a",
+          role: "student",
+          profile_visibility: "private",
+          xp: 30,
+        };
+      }
+      if (id === studentBId) {
+        return {
+          id: studentBId,
+          username: "student_b",
+          role: "student",
+          profile_visibility: "public",
+          xp: 20,
+        };
+      }
+      if (id === mentorId) {
+        return {
+          id: mentorId,
+          username: "dr_mentor",
+          role: "mentor",
+          profile_visibility: "public",
+          xp: 90,
+        };
+      }
+      return null;
+    },
+    listPeers: async () => [
+      {
+        id: mentorId,
+        username: "dr_mentor",
+        role: "Alumni / Senior",
+        college: "RWTH Aachen",
+        country: "Germany",
+        state: "NRW",
+        city: "Aachen",
+        study_abroad_country: "Germany",
+        target_domain: "AI / ML & Data Science",
+        linkedin_url: "https://linkedin.com/in/mentor",
+        xp: 90,
+      },
+    ],
+    listDomainResources: async () => [
+      {
+        id: "res_dsa_yt1",
+        domain_group: "Technical",
+        domain: "DSA & Coding Interviews",
+        resource_type: "YouTube",
+        is_paid: false,
+        price_label: "Free",
+        title: "Striver A2Z DSA",
+        provider: "take U forward",
+        level: "Zero → Hero",
+        url: "https://www.youtube.com/watch?v=0bHoB32fuj0",
+        video_id: "0bHoB32fuj0",
+        description: "Complete DSA.",
+        upvotes: 42,
+      },
+    ],
+    getRoadmapProgress: async () => ["abroad_exam"],
+    listAbroadQueries: async ({ viewer }) => {
+      const items = [
+        {
+          id: "aq_pub",
+          country: "Germany",
+          topic: "APS",
+          title: "Public APS query",
+          body: "How long does APS take?",
+          visibility: "public",
+          isPrivate: false,
+          owner_id: studentAId,
+          author_name: "student_a",
+          answers: [],
+        },
+        {
+          id: "aq_priv",
+          country: "United States",
+          topic: "SOP",
+          title: "Private GPA mitigation advice",
+          body: "Confidential profile review",
+          visibility: "private",
+          isPrivate: true,
+          owner_id: studentAId,
+          author_name: "student_a",
+          answers: [],
+        },
+      ];
+      return items.filter(
+        (q) =>
+          q.visibility === "public" ||
+          (viewer && (viewer.id === q.owner_id || viewer.role === "mentor"))
+      );
+    },
+    findAbroadQueryById: async (id) =>
+      id === "aq_priv"
+        ? {
+            id: "aq_priv",
+            country: "United States",
+            visibility: "private",
+            owner_id: studentAId,
+          }
+        : null,
+    createAbroadQuery: async (payload) => {
+      postedAbroadQuery = payload;
+      return { id: "aq_new", ...payload };
+    },
+    listCommunitiesSummary: async () => [
+      {
+        slug: "cse-it",
+        name: "CSE & Information Technology",
+        short_name: "CSE / IT",
+        domain_group: "Technical",
+        badge: "Software",
+        tagline: "DSA & projects",
+        memberCount: 5,
+        postCount: 2,
+        joined: true,
+      },
+    ],
+    toggleCommunityMembership: async (payload) => {
+      joinedCommunity = payload;
+      return { joined: true };
+    },
+    listCommunityPosts: async () => [
+      {
+        id: "cp_1",
+        community_slug: "cse-it",
+        title: "Sunday Mock Circle",
+        body: "Join at 10 AM IST.",
+        post_type: "Study Circle",
+        visibility: "public",
+        author_name: "student_b",
+      },
+    ],
+    createCommunityPost: async (payload) => {
+      createdCommunityPost = payload;
+      return { id: "cp_new", ...payload };
+    },
+    findQuestionById: async (id) =>
+      id === "64b1f1f1f1f1f1f1f1f1f299"
+        ? {
+            id: "64b1f1f1f1f1f1f1f1f1f299",
+            question: "Private career dilemma",
+            category: "Placements",
+            visibility: "private",
+            owner_id: studentAId,
+          }
+        : null,
+    findAnswersByQuestion: async () => [],
+  });
+
+  const server = await startTestServer(t);
+  const cookieA = `vc_token=${encodeURIComponent(signUserToken(studentAId))}`;
+  const cookieB = `vc_token=${encodeURIComponent(signUserToken(studentBId))}`;
+
+  // 1. Playable YouTube embed preview renders on /resources
+  const resPage = await request(server, "GET", "/resources");
+  assert.equal(resPage.status, 200);
+  assert.match(resPage.body, /data-video-embed="0bHoB32fuj0"/);
+
+  // 2. Study Abroad visibility filtering: studentB does NOT see studentA's private query, studentA DOES
+  const abroadB = await request(server, "GET", "/abroad", {
+    headers: { cookie: cookieB },
+  });
+  assert.equal(abroadB.status, 200);
+  assert.match(abroadB.body, /Public APS query/);
+  assert.doesNotMatch(abroadB.body, /Private GPA mitigation advice/);
+
+  const abroadA = await request(server, "GET", "/abroad", {
+    headers: { cookie: cookieA },
+  });
+  assert.equal(abroadA.status, 200);
+  assert.match(abroadA.body, /Private GPA mitigation advice/);
+
+  // 3. StudentB cannot answer StudentA's private Abroad query
+  const forbiddenAbroadReply = await request(
+    server,
+    "POST",
+    "/abroad/queries/aq_priv/answer",
+    {
+      body: "body=Attempt+unauthorized+reply",
+      headers: { cookie: cookieB },
+    }
+  );
+  assert.equal(forbiddenAbroadReply.status, 403);
+
+  // 4. Posting a private Study Abroad query works
+  const askRes = await request(server, "POST", "/abroad/queries", {
+    body: "country=Germany&topic=APS&title=My+Private+APS+Q&body=Details+here&visibility=private",
+    headers: { cookie: cookieA },
+  });
+  assert.equal(askRes.status, 302);
+  assert.equal(postedAbroadQuery.visibility, "private");
+  assert.equal(postedAbroadQuery.country, "Germany");
+
+  // 5. Communities directory, detail page, join & post work
+  const commList = await request(server, "GET", "/communities");
+  assert.equal(commList.status, 200);
+  assert.match(commList.body, /CSE &amp; Information Technology|CSE & Information Technology/);
+
+  const commDetail = await request(server, "GET", "/communities/cse-it", {
+    headers: { cookie: cookieB },
+  });
+  assert.equal(commDetail.status, 200);
+  assert.match(commDetail.body, /Sunday Mock Circle/);
+
+  const joinRes = await request(server, "POST", "/communities/cse-it/join", {
+    body: "",
+    headers: { cookie: cookieB },
+  });
+  assert.equal(joinRes.status, 302);
+  assert.equal(joinedCommunity.slug, "cse-it");
+
+  const postCommRes = await request(server, "POST", "/communities/cse-it/posts", {
+    body: "post_type=Study+Circle&visibility=members&title=Weekend+System+Design&body=Join+Sunday",
+    headers: { cookie: cookieB },
+  });
+  assert.equal(postCommRes.status, 302);
+  assert.equal(createdCommunityPost.visibility, "members");
+
+  // 6. Private Q&A & Private profile access control
+  const privAnsDenied = await request(
+    server,
+    "GET",
+    "/answers?q_id=64b1f1f1f1f1f1f1f1f1f299",
+    { headers: { cookie: cookieB } }
+  );
+  assert.equal(privAnsDenied.status, 403);
+
+  const privAnsOwner = await request(
+    server,
+    "GET",
+    "/answers?q_id=64b1f1f1f1f1f1f1f1f1f299",
+    { headers: { cookie: cookieA } }
+  );
+  assert.equal(privAnsOwner.status, 200);
+
+  const privProfileDenied = await request(
+    server,
+    "GET",
+    `/profile/${studentAId}`,
+    { headers: { cookie: cookieB } }
+  );
+  assert.equal(privProfileDenied.status, 403);
+
+  const privProfileOwner = await request(
+    server,
+    "GET",
+    `/profile/${studentAId}`,
+    { headers: { cookie: cookieA } }
+  );
+  assert.equal(privProfileOwner.status, 200);
+});

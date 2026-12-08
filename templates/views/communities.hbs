@@ -1,0 +1,62 @@
+{{>header}}
+
+<section class="page-hero">
+  <div class="container-vc">
+    <div class="hero-eyebrow">Department Chapters, Interest Circles &amp; Campus Life</div>
+    <h1 class="hero-title">Department &amp; Campus Communities</h1>
+    <p class="hero-subtitle">Collaborate with peers inside your branch or cross-disciplinary interest circle — CSE/IT, AI &amp; DS, E&amp;TC, Mechanical &amp; Civil, UI/UX Design, Finance &amp; MBA, Civil Services, Study Abroad, and Campus Life.</p>
+  </div>
+</section>
+
+<section class="section-block">
+  <div class="container-vc">
+    <div class="section-head" style="margin-bottom: 12px;">
+      <div>
+        <h2>Active Department Chapters</h2>
+        <p>Explore any chapter freely, or join to unlock member-only study discussions and earn +10 XP.</p>
+      </div>
+    </div>
+    <form action="/communities" method="GET" class="filter-bar">
+      <select class="select-vc" name="group">
+        <option value="">All Disciplines</option>
+        {{#each domainGroups}}
+          <option value="{{this}}" {{#if (eq ../group this)}}selected{{/if}}>{{this}}</option>
+        {{/each}}
+      </select>
+      <button class="btn-vc btn-vc-primary btn-vc-sm" type="submit">Filter Chapters</button>
+      {{#if group}}<a href="/communities" class="btn-vc btn-vc-secondary btn-vc-sm">Show All</a>{{/if}}
+    </form>
+
+    <div class="grid-auto-3">
+      {{#each communities}}
+      <div class="card-vc">
+        <div class="meta-row">
+          <span class="pill-vc pill-blue">{{domain_group}}</span>
+          <span class="pill-vc pill-purple">{{badge}}</span>
+        </div>
+        <h3 style="margin: 2px 0;"><a href="/communities/{{slug}}">{{name}}</a></h3>
+        <p style="color: var(--muted); font-size: 0.9rem; margin: 0;">{{tagline}}</p>
+        <div class="meta-row" style="font-size: 0.84rem; color: var(--muted);">
+          <span><strong>{{memberCount}}</strong> members joined</span>
+          <span><strong>{{postCount}}</strong> discussions</span>
+        </div>
+        <div class="meta-row" style="margin-top: auto;">
+          <a href="/communities/{{slug}}" class="btn-vc btn-vc-secondary btn-vc-sm">Open Chapter →</a>
+          {{#if ../currentUser}}
+            <form action="/communities/{{slug}}/join" method="POST" style="margin: 0;">
+              <input type="hidden" name="back" value="list" />
+              <button type="submit" class="btn-vc {{#if joined}}btn-vc-secondary{{else}}btn-vc-primary{{/if}} btn-vc-sm">
+                {{#if joined}}✓ Joined{{else}}Join (+10 XP){{/if}}
+              </button>
+            </form>
+          {{else}}
+            <a href="/login?next=/communities/{{slug}}" class="btn-vc btn-vc-primary btn-vc-sm">Sign in to Join</a>
+          {{/if}}
+        </div>
+      </div>
+      {{/each}}
+    </div>
+  </div>
+</section>
+
+{{>footer}}

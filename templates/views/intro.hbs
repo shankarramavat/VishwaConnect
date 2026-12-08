@@ -91,7 +91,19 @@
       <a href="/resources" class="card-vc card-vc-interactive">
         <span class="pill-vc pill-blue">YouTube + Free + Paid</span>
         <h3>Domain Video &amp; Course Library</h3>
-        <p style="color: var(--muted); margin: 0;">Curated YouTube playlists, complete free websites, and top paid courses &amp; certifications for every engineering domain.</p>
+        <p style="color: var(--muted); margin: 0;">Embedded playable YouTube tutorials, complete free websites, and top paid courses across Tech, Design, Finance &amp; Non-Tech.</p>
+      </a>
+
+      <a href="/abroad" class="card-vc card-vc-interactive">
+        <span class="pill-vc pill-purple">Global Admissions &amp; Visas</span>
+        <h3>Study Abroad Global Hub</h3>
+        <p style="color: var(--muted); margin: 0;">Explore USA, UK, Germany, Canada &amp; 7 countries, university tiers, scholarships, visa checklists, and peer/mentor Q&amp;A (Public or Private).</p>
+      </a>
+
+      <a href="/communities" class="card-vc card-vc-interactive">
+        <span class="pill-vc pill-green">Department Chapters</span>
+        <h3>Department &amp; Campus Communities</h3>
+        <p style="color: var(--muted); margin: 0;">Join CSE/IT, AI &amp; DS, E&amp;TC, Mech/Civil, Design, Finance &amp; Study Abroad circles to collaborate with peers and mentors.</p>
       </a>
 
       <a href="/gov-jobs" class="card-vc card-vc-interactive">
@@ -129,9 +141,9 @@
         </div>
         <h3 style="margin-bottom: 2px;">{{title}}</h3>
         <p style="color: var(--muted); font-size: 0.9rem; margin: 0;">{{description}}</p>
-        <div class="meta-row" style="margin-top: auto;">
+        <div class="meta-row" style="margin-top: auto; flex-wrap: wrap;">
           <span class="pill-vc pill-green">{{prize}}</span>
-          <a href="/hackathons" style="color: var(--accent); font-weight: 600;">Explore →</a>
+          <a href="/hackathons" style="color: var(--accent); font-weight: 600; white-space: nowrap;">Explore →</a>
         </div>
       </div>
       {{/each}}
@@ -187,14 +199,17 @@
           <a href="mailto:vcacs@gmail.com" style="color: var(--accent); font-weight: 600;">vcacs@gmail.com</a>
           <span>+91 9550993733</span>
         </div>
-        <iframe
-          title="VCACS Campus Map"
-          src="https://www.google.com/maps?q=18.4602915,73.8831676&z=15&output=embed"
-          width="100%"
-          height="230"
-          style="border:0; border-radius: 12px;"
-          allowfullscreen=""
-          loading="lazy"></iframe>
+        <div class="map-frame-wrap">
+          <iframe
+            title="VCACS Campus Map"
+            src="https://maps.google.com/maps?q=18.4602915,73.8831676&t=&z=15&ie=UTF8&iwloc=&output=embed"
+            width="100%"
+            height="240"
+            style="border:0; display:block;"
+            allowfullscreen=""
+            loading="lazy"
+            referrerpolicy="no-referrer-when-downgrade"></iframe>
+        </div>
       </div>
     </div>
   </div>

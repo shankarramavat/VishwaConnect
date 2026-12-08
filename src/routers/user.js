@@ -3,7 +3,11 @@ const router = new express.Router();
 const bcrypt = require("bcryptjs");
 const { sortByQuestions, sortByAnswers } = require("../functions/sortMethods");
 const store = require("../db/store");
-const { QNA_CATEGORIES, LEARNING_DOMAINS } = require("../db/seedData");
+const {
+  QNA_CATEGORIES,
+  LEARNING_DOMAINS,
+  ABROAD_COUNTRIES,
+} = require("../db/seedData");
 const {
   setAuthCookie,
   clearAuthCookie,
@@ -12,13 +16,11 @@ const {
 } = require("../middleware/auth");
 
 function isValidId(id) {
-  return (
-    typeof id === "string" &&
-    (/^[a-f0-9]{24}$/i.test(id) ||
-      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
-        id
-      ))
-  );
+  return typeof id === "string" && /^[a-z0-9_-]{3,64}$/i.test(id);
+}
+
+function isMentorOrGuideRole(role) {
+  return /(mentor|teacher|coach|guide|alumni|professor)/i.test(String(role || ""));
 }
 
 function sanitizeRedirectTarget(rawNext, fallback) {
@@ -119,7 +121,7 @@ async function renderQuestionsPage(req, res, { paramUserId = "" }) {
   }
 
   const [questions, users] = await Promise.all([
-    store.findQuestionsByCategory(category),
+    store.findQuestionsByCategory(category, req.user || null),
     store.listUsers(),
   ]);
 
@@ -131,6 +133,8 @@ async function renderQuestionsPage(req, res, { paramUserId = "" }) {
     q_id: question.id,
     q_txt: question.question,
     author_name: question.author_name || "Community",
+    visibility: question.visibility || "public",
+    isPrivate: question.visibility === "private",
     answer_count: Number(question.answer_count || 0),
     index: idx + 1,
     disabled,
@@ -162,6 +166,15 @@ async function renderAnswersPage(req, res, { paramUserId = "" }) {
     return res.status(404).send("Question not found");
   }
 
+  const isPrivateQuestion = question.visibility === "private";
+  const viewerIsOwner = Boolean(req.user && question.owner_id === req.user.id);
+  const viewerIsMentor = Boolean(req.user && isMentorOrGuideRole(req.user.role));
+  if (isPrivateQuestion && !viewerIsOwner && !viewerIsMentor) {
+    return res
+      .status(403)
+      .send("This question is private and visible only to the author and mentors.");
+  }
+
   const activeUserId = await resolveActiveUserId(req, paramUserId);
   const canInteract = Boolean(activeUserId);
   const disabled = canInteract ? "" : "disabled";
@@ -174,6 +187,8 @@ async function renderAnswersPage(req, res, { paramUserId = "" }) {
     canInteract,
     q_txt: question.question,
     author_name: question.author_name || "Community",
+    visibility: question.visibility || "public",
+    isPrivate: isPrivateQuestion,
     answers_list,
     no_of_answers: answers_list.length,
     q_id: qId,
@@ -259,6 +274,7 @@ router.get("/register", (req, res) => {
     pageTitle: "Create Account",
     activeNav: "register",
     domains: LEARNING_DOMAINS,
+    abroadCountries: ABROAD_COUNTRIES,
     next,
     loginNotice: Boolean(next),
   });
@@ -294,6 +310,11 @@ router.post(
       : "";
     const targetDomain = req.body.target_domain
       ? String(req.body.target_domain).trim()
+      : "";
+    const profileVisibility =
+      req.body.profile_visibility === "private" ? "private" : "public";
+    const studyAbroadCountry = req.body.study_abroad_country
+      ? String(req.body.study_abroad_country).trim()
       : "";
     const nextUrl = sanitizeRedirectTarget(req.body.next, "");
 
@@ -354,6 +375,8 @@ router.post(
         skills,
         linkedinUrl,
         targetDomain,
+        profileVisibility,
+        studyAbroadCountry,
       });
       const token = signUserToken(savedUser.id);
       setAuthCookie(res, token);
@@ -472,6 +495,7 @@ router.get(
       activeNav: "profile",
       profile: req.user,
       domains: LEARNING_DOMAINS,
+      abroadCountries: ABROAD_COUNTRIES,
       isOwnProfile: true,
       saved: req.query.saved === "1",
     });
@@ -499,6 +523,11 @@ router.post(
     const targetDomain = req.body.target_domain
       ? String(req.body.target_domain).trim()
       : "";
+    const profileVisibility =
+      req.body.profile_visibility === "private" ? "private" : "public";
+    const studyAbroadCountry = req.body.study_abroad_country
+      ? String(req.body.study_abroad_country).trim()
+      : "";
 
     await store.updateUserProfile(req.user.id, {
       role,
@@ -512,6 +541,8 @@ router.post(
       githubUrl,
       linkedinUrl,
       targetDomain,
+      profileVisibility,
+      studyAbroadCountry,
     });
     return res.redirect("/profile?saved=1");
   })
@@ -527,12 +558,20 @@ router.get(
     if (!profile) {
       return res.status(404).send("Profile not found");
     }
+    const isOwnProfile = Boolean(req.user && req.user.id === profile.id);
+    const isMentor = Boolean(req.user && isMentorOrGuideRole(req.user.role));
+    if (profile.profile_visibility === "private" && !isOwnProfile && !isMentor) {
+      return res
+        .status(403)
+        .send("This member has set their profile visibility to Private.");
+    }
     res.render("profile", {
       pageTitle: `${profile.username} — Profile`,
       activeNav: "profile",
       profile,
       domains: LEARNING_DOMAINS,
-      isOwnProfile: Boolean(req.user && req.user.id === profile.id),
+      abroadCountries: ABROAD_COUNTRIES,
+      isOwnProfile,
     });
   })
 );
@@ -595,10 +634,12 @@ router.post(
       );
     }
 
+    const visibility = req.body.visibility === "private" ? "private" : "public";
     await store.createQuestion({
       question: questionText,
       category: category || "Others",
       ownerId: userId,
+      visibility,
     });
 
     return res.redirect(

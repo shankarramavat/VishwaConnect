@@ -11,7 +11,15 @@ const {
   STARTER_QUESTIONS,
   STARTER_GOV_JOBS,
   STARTER_DOMAIN_RESOURCES,
+  STARTER_ABROAD_QUERIES,
+  DEPARTMENTS_LIST,
+  STARTER_COMMUNITY_POSTS,
+  STARTER_COMMUNITY_USERS,
 } = require("./seedData");
+
+function isMentorOrGuideRole(role) {
+  return /(mentor|teacher|coach|guide|alumni|professor)/i.test(String(role || ""));
+}
 
 function getDatabaseUrl() {
   return process.env.DATABASE_URL || process.env.POSTGRES_URL || "";
@@ -81,6 +89,8 @@ async function ensureSchema() {
     await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS target_domain TEXT NOT NULL DEFAULT ''`;
     await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS state TEXT NOT NULL DEFAULT ''`;
     await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS city TEXT NOT NULL DEFAULT ''`;
+    await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS profile_visibility TEXT NOT NULL DEFAULT 'public'`;
+    await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS study_abroad_country TEXT NOT NULL DEFAULT ''`;
     await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS xp INTEGER NOT NULL DEFAULT 0`;
 
     await sql`
@@ -88,10 +98,12 @@ async function ensureSchema() {
         id TEXT PRIMARY KEY,
         question TEXT NOT NULL,
         category TEXT NOT NULL,
+        visibility TEXT NOT NULL DEFAULT 'public',
         owner_id TEXT REFERENCES users(id) ON DELETE SET NULL,
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       )
     `;
+    await sql`ALTER TABLE questions ADD COLUMN IF NOT EXISTS visibility TEXT NOT NULL DEFAULT 'public'`;
     await sql`CREATE INDEX IF NOT EXISTS idx_questions_category ON questions(category)`;
 
     await sql`
@@ -497,6 +509,7 @@ async function ensureSchema() {
         provider TEXT NOT NULL DEFAULT '',
         level TEXT NOT NULL DEFAULT 'Beginner → Hero',
         url TEXT NOT NULL,
+        video_id TEXT NOT NULL DEFAULT '',
         description TEXT NOT NULL DEFAULT '',
         author_id TEXT REFERENCES users(id) ON DELETE SET NULL,
         upvotes INTEGER NOT NULL DEFAULT 0,
@@ -504,12 +517,88 @@ async function ensureSchema() {
       )
     `;
     await sql`ALTER TABLE domain_resources ADD COLUMN IF NOT EXISTS domain_group TEXT NOT NULL DEFAULT 'Technical'`;
+    await sql`ALTER TABLE domain_resources ADD COLUMN IF NOT EXISTS video_id TEXT NOT NULL DEFAULT ''`;
 
     for (const r of STARTER_DOMAIN_RESOURCES) {
       await sql`
-        INSERT INTO domain_resources (id, domain_group, domain, resource_type, is_paid, price_label, title, provider, level, url, description, upvotes)
-        VALUES (${r.id}, ${r.domain_group || "Technical"}, ${r.domain}, ${r.resource_type}, ${r.is_paid}, ${r.price_label}, ${r.title}, ${r.provider}, ${r.level}, ${r.url}, ${r.description}, ${r.upvotes})
-        ON CONFLICT (id) DO UPDATE SET domain_group = EXCLUDED.domain_group
+        INSERT INTO domain_resources (id, domain_group, domain, resource_type, is_paid, price_label, title, provider, level, url, video_id, description, upvotes)
+        VALUES (${r.id}, ${r.domain_group || "Technical"}, ${r.domain}, ${r.resource_type}, ${r.is_paid}, ${r.price_label}, ${r.title}, ${r.provider}, ${r.level}, ${r.url}, ${r.video_id || ""}, ${r.description}, ${r.upvotes})
+        ON CONFLICT (id) DO UPDATE
+        SET domain_group = EXCLUDED.domain_group,
+            url = EXCLUDED.url,
+            video_id = EXCLUDED.video_id,
+            title = EXCLUDED.title,
+            provider = EXCLUDED.provider
+      `;
+    }
+
+    const LEGACY_YOUTUBE_BACKFILL = [
+      ["res_dsa_yt2", "J19Ye-l1oJ8"],
+      ["res_ai_yt2", "aircAruvnKk"],
+      ["res_res_yt", "ZA-tUyM_y7s"],
+      ["res_sec_yt", "yFC8pb2TPdc"],
+      ["res_app_yt", "dzUc9vrsldM"],
+    ];
+    for (const [legacyId, vid] of LEGACY_YOUTUBE_BACKFILL) {
+      await sql`
+        UPDATE domain_resources
+        SET video_id = ${vid},
+            url = ${`https://www.youtube.com/watch?v=${vid}`}
+        WHERE id = ${legacyId}
+      `;
+    }
+
+    for (const g of STARTER_GOV_JOBS) {
+      await sql`
+        INSERT INTO gov_jobs (id, country, agency, role_title, category, eligibility, cycle, official_url, summary)
+        VALUES (${g.id}, ${g.country}, ${g.agency}, ${g.role_title}, ${g.category}, ${g.eligibility}, ${g.cycle}, ${g.official_url}, ${g.summary})
+        ON CONFLICT (id) DO UPDATE SET official_url = EXCLUDED.official_url
+      `;
+    }
+
+    for (const s of STARTER_STARTUPS) {
+      await sql`
+        UPDATE startups SET apply_url = ${s.apply_url}
+        WHERE id = ${s.id} AND apply_url LIKE '%.example.com%'
+      `;
+    }
+
+    for (const m of STARTER_MENTORS) {
+      await sql`
+        UPDATE mentors SET linkedin_url = ${m.linkedin_url}
+        WHERE id = ${m.id} AND linkedin_url = 'https://www.linkedin.com/'
+      `;
+    }
+
+    for (const u of STARTER_COMMUNITY_USERS) {
+      await sql`
+        INSERT INTO users (
+          id, username, email, password, role, college, country, state, city,
+          grad_year, skills, bio, linkedin_url, target_domain, profile_visibility, study_abroad_country, xp
+        )
+        VALUES (
+          ${u.id},
+          ${u.name},
+          ${u.email},
+          '!seed_profile_no_login!',
+          ${u.role},
+          ${u.department},
+          ${u.country},
+          ${u.state},
+          ${u.city},
+          ${u.year},
+          ${u.skills},
+          ${u.bio},
+          ${u.linkedin_url},
+          ${u.target_domain},
+          ${u.profile_visibility || "public"},
+          ${u.study_abroad_country || ""},
+          45
+        )
+        ON CONFLICT (id) DO UPDATE
+        SET study_abroad_country = EXCLUDED.study_abroad_country,
+            profile_visibility = EXCLUDED.profile_visibility,
+            linkedin_url = EXCLUDED.linkedin_url
       `;
     }
 
@@ -524,6 +613,99 @@ async function ensureSchema() {
       )
     `;
     await sql`CREATE INDEX IF NOT EXISTS idx_pm_pair ON private_messages(sender_id, receiver_id, created_at)`;
+
+    // Study Abroad Queries & Answers
+    await sql`
+      CREATE TABLE IF NOT EXISTS abroad_queries (
+        id TEXT PRIMARY KEY,
+        country TEXT NOT NULL,
+        topic TEXT NOT NULL DEFAULT 'Admissions & Visa',
+        title TEXT NOT NULL,
+        body TEXT NOT NULL,
+        visibility TEXT NOT NULL DEFAULT 'public',
+        owner_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+        author_name TEXT NOT NULL DEFAULT 'Student',
+        status TEXT NOT NULL DEFAULT 'Open',
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `;
+    await sql`CREATE INDEX IF NOT EXISTS idx_abroad_queries_country ON abroad_queries(country)`;
+
+    await sql`
+      CREATE TABLE IF NOT EXISTS abroad_answers (
+        id TEXT PRIMARY KEY,
+        query_id TEXT NOT NULL REFERENCES abroad_queries(id) ON DELETE CASCADE,
+        author_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+        author_name TEXT NOT NULL DEFAULT 'Community Peer',
+        body TEXT NOT NULL,
+        upvotes INTEGER NOT NULL DEFAULT 0,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `;
+    await sql`CREATE INDEX IF NOT EXISTS idx_abroad_answers_qid ON abroad_answers(query_id)`;
+
+    await seedTableIfEmpty(
+      sql,
+      "abroad_queries",
+      (s) => s`SELECT COUNT(*) AS count FROM abroad_queries`,
+      async (s) => {
+        for (const q of STARTER_ABROAD_QUERIES) {
+          await s`
+            INSERT INTO abroad_queries (id, country, topic, title, body, visibility, author_name, status)
+            VALUES (${q.id}, ${q.country}, ${q.topic}, ${q.title}, ${q.body}, ${q.visibility || "public"}, ${q.author_name}, ${q.status || "Open"})
+            ON CONFLICT (id) DO NOTHING
+          `;
+          for (const a of q.answers || []) {
+            await s`
+              INSERT INTO abroad_answers (id, query_id, author_name, body, upvotes)
+              VALUES (${a.id}, ${q.id}, ${a.author_name}, ${a.body}, 5)
+              ON CONFLICT (id) DO NOTHING
+            `;
+          }
+        }
+      }
+    );
+
+    // Department & Campus Communities
+    await sql`
+      CREATE TABLE IF NOT EXISTS community_members (
+        community_slug TEXT NOT NULL,
+        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        joined_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        PRIMARY KEY (community_slug, user_id)
+      )
+    `;
+
+    await sql`
+      CREATE TABLE IF NOT EXISTS community_posts (
+        id TEXT PRIMARY KEY,
+        community_slug TEXT NOT NULL,
+        title TEXT NOT NULL,
+        body TEXT NOT NULL,
+        post_type TEXT NOT NULL DEFAULT 'Discussion',
+        visibility TEXT NOT NULL DEFAULT 'public',
+        author_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+        author_name TEXT NOT NULL DEFAULT 'Member',
+        upvotes INTEGER NOT NULL DEFAULT 0,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `;
+    await sql`CREATE INDEX IF NOT EXISTS idx_community_posts_slug ON community_posts(community_slug, created_at DESC)`;
+
+    await seedTableIfEmpty(
+      sql,
+      "community_posts",
+      (s) => s`SELECT COUNT(*) AS count FROM community_posts`,
+      async (s) => {
+        for (const p of STARTER_COMMUNITY_POSTS) {
+          await s`
+            INSERT INTO community_posts (id, community_slug, title, body, post_type, visibility, author_name, upvotes)
+            VALUES (${p.id}, ${p.community_slug}, ${p.title}, ${p.body}, ${p.post_type}, ${p.visibility || "public"}, ${p.author_name}, ${p.upvotes || 0})
+            ON CONFLICT (id) DO NOTHING
+          `;
+        }
+      }
+    );
   })().catch((err) => {
     schemaReadyPromise = null;
     schemaReadyForUrl = null;
@@ -558,6 +740,7 @@ async function getEcosystemStats() {
     mentors: Number(m[0]?.c || 0),
     blogs: Number(b[0]?.c || 0),
     members: Number(u[0]?.c || 0),
+    communities: DEPARTMENTS_LIST.length,
   };
 }
 
@@ -566,7 +749,7 @@ async function findUserById(id) {
   await ensureSchema();
   const sql = getSql();
   const rows = await sql`
-    SELECT id, username, email, password, role, college, country, state, city, grad_year, skills, bio, github_url, linkedin_url, target_domain, question_count, answer_count, xp
+    SELECT id, username, email, password, role, college, country, state, city, grad_year, skills, bio, github_url, linkedin_url, target_domain, profile_visibility, study_abroad_country, question_count, answer_count, xp
     FROM users
     WHERE id = ${id}
     LIMIT 1
@@ -578,7 +761,7 @@ async function findUserByEmail(email) {
   await ensureSchema();
   const sql = getSql();
   const rows = await sql`
-    SELECT id, username, email, password, role, college, country, state, city, grad_year, skills, bio, github_url, linkedin_url, target_domain, question_count, answer_count, xp
+    SELECT id, username, email, password, role, college, country, state, city, grad_year, skills, bio, github_url, linkedin_url, target_domain, profile_visibility, study_abroad_country, question_count, answer_count, xp
     FROM users
     WHERE LOWER(email) = LOWER(${email})
     LIMIT 1
@@ -590,7 +773,7 @@ async function findUserByUsername(username) {
   await ensureSchema();
   const sql = getSql();
   const rows = await sql`
-    SELECT id, username, email, password, role, college, country, state, city, grad_year, skills, bio, github_url, linkedin_url, target_domain, question_count, answer_count, xp
+    SELECT id, username, email, password, role, college, country, state, city, grad_year, skills, bio, github_url, linkedin_url, target_domain, profile_visibility, study_abroad_country, question_count, answer_count, xp
     FROM users
     WHERE username = ${username}
     LIMIT 1
@@ -611,14 +794,17 @@ async function createUser({
   skills = "",
   linkedinUrl = "",
   targetDomain = "",
+  profileVisibility = "public",
+  studyAbroadCountry = "",
 }) {
   await ensureSchema();
   const sql = getSql();
   const id = generateId();
+  const safeVisibility = profileVisibility === "private" ? "private" : "public";
   const rows = await sql`
-    INSERT INTO users (id, username, email, password, role, college, country, state, city, grad_year, skills, linkedin_url, target_domain, question_count, answer_count, xp)
-    VALUES (${id}, ${username}, ${email.toLowerCase()}, ${passwordHash}, ${role}, ${college}, ${country}, ${state}, ${city}, ${gradYear}, ${skills}, ${linkedinUrl}, ${targetDomain}, 0, 0, 10)
-    RETURNING id, username, email, role, college, country, state, city, grad_year, skills, bio, github_url, linkedin_url, target_domain, question_count, answer_count, xp
+    INSERT INTO users (id, username, email, password, role, college, country, state, city, grad_year, skills, linkedin_url, target_domain, profile_visibility, study_abroad_country, question_count, answer_count, xp)
+    VALUES (${id}, ${username}, ${email.toLowerCase()}, ${passwordHash}, ${role}, ${college}, ${country}, ${state}, ${city}, ${gradYear}, ${skills}, ${linkedinUrl}, ${targetDomain}, ${safeVisibility}, ${studyAbroadCountry}, 0, 0, 10)
+    RETURNING id, username, email, role, college, country, state, city, grad_year, skills, bio, github_url, linkedin_url, target_domain, profile_visibility, study_abroad_country, question_count, answer_count, xp
   `;
   return rows[0];
 }
@@ -637,10 +823,13 @@ async function updateUserProfile(
     githubUrl,
     linkedinUrl,
     targetDomain = "",
+    profileVisibility = "public",
+    studyAbroadCountry = "",
   }
 ) {
   await ensureSchema();
   const sql = getSql();
+  const safeVisibility = profileVisibility === "private" ? "private" : "public";
   const rows = await sql`
     UPDATE users
     SET role = ${role},
@@ -653,9 +842,11 @@ async function updateUserProfile(
         bio = ${bio},
         github_url = ${githubUrl},
         linkedin_url = ${linkedinUrl},
-        target_domain = ${targetDomain}
+        target_domain = ${targetDomain},
+        profile_visibility = ${safeVisibility},
+        study_abroad_country = ${studyAbroadCountry}
     WHERE id = ${id}
-    RETURNING id, username, email, role, college, country, state, city, grad_year, skills, bio, github_url, linkedin_url, target_domain, question_count, answer_count, xp
+    RETURNING id, username, email, role, college, country, state, city, grad_year, skills, bio, github_url, linkedin_url, target_domain, profile_visibility, study_abroad_country, question_count, answer_count, xp
   `;
   return rows[0] || null;
 }
@@ -664,17 +855,17 @@ async function listUsers() {
   await ensureSchema();
   const sql = getSql();
   return sql`
-    SELECT id, username, role, college, country, state, city, skills, linkedin_url, target_domain, question_count, answer_count, xp
+    SELECT id, username, role, college, country, state, city, skills, linkedin_url, target_domain, profile_visibility, study_abroad_country, question_count, answer_count, xp
     FROM users
   `;
 }
 
 // Questions & Answers + Comments
-async function findQuestionsByCategory(category) {
+async function findQuestionsByCategory(category, viewer = null) {
   await ensureSchema();
   const sql = getSql();
-  return sql`
-    SELECT q.id, q.question, q.category, q.owner_id, q.created_at,
+  const rows = await sql`
+    SELECT q.id, q.question, q.category, COALESCE(q.visibility, 'public') AS visibility, q.owner_id, q.created_at,
            COALESCE(u.username, 'Community') AS author_name,
            (SELECT COUNT(*) FROM answers a WHERE a.ref_question = q.id) AS answer_count
     FROM questions q
@@ -682,13 +873,20 @@ async function findQuestionsByCategory(category) {
     WHERE q.category = ${category}
     ORDER BY q.created_at DESC
   `;
+  const viewerId = viewer?.id || "";
+  const isMentor = isMentorOrGuideRole(viewer?.role);
+  return rows.filter(
+    (q) =>
+      q.visibility !== "private" ||
+      (viewerId && (q.owner_id === viewerId || isMentor))
+  );
 }
 
 async function findQuestionById(id) {
   await ensureSchema();
   const sql = getSql();
   const rows = await sql`
-    SELECT q.id, q.question, q.category, q.owner_id, q.created_at,
+    SELECT q.id, q.question, q.category, COALESCE(q.visibility, 'public') AS visibility, q.owner_id, q.created_at,
            COALESCE(u.username, 'Community') AS author_name
     FROM questions q
     LEFT JOIN users u ON q.owner_id = u.id
@@ -698,14 +896,15 @@ async function findQuestionById(id) {
   return rows[0] || null;
 }
 
-async function createQuestion({ question, category, ownerId }) {
+async function createQuestion({ question, category, ownerId, visibility = "public" }) {
   await ensureSchema();
   const sql = getSql();
   const id = generateId();
+  const safeVisibility = visibility === "private" ? "private" : "public";
   const rows = await sql`
-    INSERT INTO questions (id, question, category, owner_id)
-    VALUES (${id}, ${question}, ${category}, ${ownerId})
-    RETURNING id, question, category, owner_id
+    INSERT INTO questions (id, question, category, visibility, owner_id)
+    VALUES (${id}, ${question}, ${category}, ${safeVisibility}, ${ownerId})
+    RETURNING id, question, category, visibility, owner_id
   `;
   await sql`
     UPDATE users
@@ -1510,6 +1709,7 @@ async function createDomainResource({
   provider,
   level,
   url,
+  videoId = "",
   description,
   authorId,
 }) {
@@ -1517,8 +1717,8 @@ async function createDomainResource({
   const sql = getSql();
   const id = generateId();
   const rows = await sql`
-    INSERT INTO domain_resources (id, domain_group, domain, resource_type, is_paid, price_label, title, provider, level, url, description, author_id)
-    VALUES (${id}, ${domainGroup}, ${domain}, ${resourceType}, ${isPaid}, ${priceLabel}, ${title}, ${provider}, ${level}, ${url}, ${description}, ${authorId})
+    INSERT INTO domain_resources (id, domain_group, domain, resource_type, is_paid, price_label, title, provider, level, url, video_id, description, author_id)
+    VALUES (${id}, ${domainGroup}, ${domain}, ${resourceType}, ${isPaid}, ${priceLabel}, ${title}, ${provider}, ${level}, ${url}, ${videoId}, ${description}, ${authorId})
     RETURNING *
   `;
   if (authorId) {
@@ -1533,18 +1733,21 @@ async function listPeers({
   state = "",
   city = "",
   country = "",
+  studyAbroadCountry = "",
   search = "",
   excludeUserId = "",
+  includeAll = false,
 } = {}) {
   await ensureSchema();
   const sql = getSql();
   const rows = await sql`
-    SELECT id, username, role, college, country, state, city, grad_year, skills, bio, github_url, linkedin_url, target_domain, xp
+    SELECT id, username, role, college, country, state, city, grad_year, skills, bio, github_url, linkedin_url, target_domain, COALESCE(profile_visibility, 'public') AS profile_visibility, COALESCE(study_abroad_country, '') AS study_abroad_country, xp
     FROM users
     ORDER BY xp DESC, created_at DESC
   `;
   return rows.filter((u) => {
     if (excludeUserId && u.id === excludeUserId) return false;
+    if (!includeAll && u.profile_visibility === "private") return false;
     const matchDomain =
       !domain ||
       domain === "All" ||
@@ -1561,12 +1764,18 @@ async function listPeers({
       !country ||
       country === "All" ||
       u.country.toLowerCase().includes(country.toLowerCase());
+    const matchAbroad =
+      !studyAbroadCountry ||
+      studyAbroadCountry === "All" ||
+      `${u.study_abroad_country} ${u.country}`
+        .toLowerCase()
+        .includes(studyAbroadCountry.toLowerCase());
     const matchSearch =
       !search ||
-      `${u.username} ${u.college} ${u.country} ${u.state || ""} ${u.city || ""} ${u.skills} ${u.target_domain} ${u.bio}`
+      `${u.username} ${u.college} ${u.country} ${u.state || ""} ${u.city || ""} ${u.skills} ${u.target_domain} ${u.bio} ${u.study_abroad_country || ""}`
         .toLowerCase()
         .includes(search.toLowerCase());
-    return matchDomain && matchState && matchCity && matchCountry && matchSearch;
+    return matchDomain && matchState && matchCity && matchCountry && matchAbroad && matchSearch;
   });
 }
 
@@ -1637,6 +1846,199 @@ async function sendPrivateMessage({ senderId, receiverId, body }) {
   return rows[0];
 }
 
+// Study Abroad Queries & Answers
+async function listAbroadQueries({
+  country = "",
+  search = "",
+  viewer = null,
+} = {}) {
+  await ensureSchema();
+  const sql = getSql();
+  const [queries, answers] = await Promise.all([
+    sql`
+      SELECT id, country, topic, title, body, COALESCE(visibility, 'public') AS visibility, owner_id, author_name, status, created_at
+      FROM abroad_queries
+      ORDER BY created_at DESC
+    `,
+    sql`
+      SELECT id, query_id, author_id, author_name, body, upvotes, created_at
+      FROM abroad_answers
+      ORDER BY upvotes DESC, created_at ASC
+    `,
+  ]);
+
+  const answerMap = {};
+  for (const ans of answers) {
+    if (!answerMap[ans.query_id]) answerMap[ans.query_id] = [];
+    answerMap[ans.query_id].push(ans);
+  }
+
+  const viewerId = viewer?.id || "";
+  const isMentor = isMentorOrGuideRole(viewer?.role);
+
+  return queries
+    .filter((q) => {
+      if (
+        q.visibility === "private" &&
+        !(viewerId && (q.owner_id === viewerId || isMentor))
+      ) {
+        return false;
+      }
+      const matchCountry =
+        !country ||
+        country === "All" ||
+        q.country.toLowerCase() === country.toLowerCase();
+      const matchSearch =
+        !search ||
+        `${q.title} ${q.body} ${q.topic} ${q.country} ${q.author_name}`
+          .toLowerCase()
+          .includes(search.toLowerCase());
+      return matchCountry && matchSearch;
+    })
+    .map((q) => ({
+      ...q,
+      isPrivate: q.visibility === "private",
+      answers: answerMap[q.id] || [],
+    }));
+}
+
+async function findAbroadQueryById(id) {
+  await ensureSchema();
+  const sql = getSql();
+  const rows = await sql`
+    SELECT id, country, topic, title, body, COALESCE(visibility, 'public') AS visibility, owner_id, author_name, status, created_at
+    FROM abroad_queries
+    WHERE id = ${id}
+    LIMIT 1
+  `;
+  return rows[0] || null;
+}
+
+async function createAbroadQuery({
+  country,
+  topic = "Admissions & Visa",
+  title,
+  body,
+  visibility = "public",
+  ownerId,
+  authorName,
+}) {
+  await ensureSchema();
+  const sql = getSql();
+  const id = generateId();
+  const safeVisibility = visibility === "private" ? "private" : "public";
+  const rows = await sql`
+    INSERT INTO abroad_queries (id, country, topic, title, body, visibility, owner_id, author_name, status)
+    VALUES (${id}, ${country}, ${topic}, ${title}, ${body}, ${safeVisibility}, ${ownerId}, ${authorName}, 'Open')
+    RETURNING *
+  `;
+  if (ownerId) {
+    await sql`UPDATE users SET xp = xp + 10 WHERE id = ${ownerId}`;
+  }
+  return rows[0];
+}
+
+async function createAbroadAnswer({ queryId, authorId, authorName, body }) {
+  await ensureSchema();
+  const sql = getSql();
+  const id = generateId();
+  const rows = await sql`
+    INSERT INTO abroad_answers (id, query_id, author_id, author_name, body)
+    VALUES (${id}, ${queryId}, ${authorId}, ${authorName}, ${body})
+    RETURNING *
+  `;
+  await sql`UPDATE abroad_queries SET status = 'Answered' WHERE id = ${queryId}`;
+  if (authorId) {
+    await sql`UPDATE users SET xp = xp + 15, answer_count = answer_count + 1 WHERE id = ${authorId}`;
+  }
+  return rows[0];
+}
+
+// Department & Campus Communities
+async function listCommunitiesSummary(userId = "") {
+  await ensureSchema();
+  const sql = getSql();
+  const [memberCounts, postCounts, userMemberships] = await Promise.all([
+    sql`SELECT community_slug, COUNT(*) AS c FROM community_members GROUP BY community_slug`,
+    sql`SELECT community_slug, COUNT(*) AS c FROM community_posts GROUP BY community_slug`,
+    userId
+      ? sql`SELECT community_slug FROM community_members WHERE user_id = ${userId}`
+      : Promise.resolve([]),
+  ]);
+  const mcMap = Object.fromEntries(memberCounts.map((r) => [r.community_slug, Number(r.c || 0)]));
+  const pcMap = Object.fromEntries(postCounts.map((r) => [r.community_slug, Number(r.c || 0)]));
+  const joinedSet = new Set(userMemberships.map((r) => r.community_slug));
+
+  return DEPARTMENTS_LIST.map((d) => ({
+    ...d,
+    memberCount: mcMap[d.slug] || 0,
+    postCount: pcMap[d.slug] || 0,
+    joined: joinedSet.has(d.slug),
+  }));
+}
+
+async function toggleCommunityMembership({ slug, userId }) {
+  await ensureSchema();
+  const sql = getSql();
+  const existing = await sql`
+    SELECT 1 FROM community_members WHERE community_slug = ${slug} AND user_id = ${userId} LIMIT 1
+  `;
+  if (existing.length > 0) {
+    await sql`DELETE FROM community_members WHERE community_slug = ${slug} AND user_id = ${userId}`;
+    return { joined: false };
+  }
+  await sql`
+    INSERT INTO community_members (community_slug, user_id)
+    VALUES (${slug}, ${userId})
+    ON CONFLICT DO NOTHING
+  `;
+  await sql`UPDATE users SET xp = xp + 10 WHERE id = ${userId}`;
+  return { joined: true };
+}
+
+async function listCommunityPosts({ slug, viewer = null, isMember = false }) {
+  await ensureSchema();
+  const sql = getSql();
+  const rows = await sql`
+    SELECT id, community_slug, title, body, post_type, COALESCE(visibility, 'public') AS visibility, author_id, author_name, upvotes, created_at
+    FROM community_posts
+    WHERE community_slug = ${slug}
+    ORDER BY upvotes DESC, created_at DESC
+  `;
+  const viewerId = viewer?.id || "";
+  const isMentor = isMentorOrGuideRole(viewer?.role);
+  return rows.filter(
+    (p) =>
+      p.visibility !== "members" && p.visibility !== "private"
+        ? true
+        : isMember || (viewerId && (p.author_id === viewerId || isMentor))
+  );
+}
+
+async function createCommunityPost({
+  slug,
+  title,
+  body,
+  postType = "Discussion",
+  visibility = "public",
+  authorId,
+  authorName,
+}) {
+  await ensureSchema();
+  const sql = getSql();
+  const id = generateId();
+  const safeVisibility = visibility === "members" || visibility === "private" ? "members" : "public";
+  const rows = await sql`
+    INSERT INTO community_posts (id, community_slug, title, body, post_type, visibility, author_id, author_name)
+    VALUES (${id}, ${slug}, ${title}, ${body}, ${postType}, ${safeVisibility}, ${authorId}, ${authorName})
+    RETURNING *
+  `;
+  if (authorId) {
+    await sql`UPDATE users SET xp = xp + 15 WHERE id = ${authorId}`;
+  }
+  return rows[0];
+}
+
 module.exports = {
   getDatabaseUrl,
   ensureSchema,
@@ -1692,4 +2094,12 @@ module.exports = {
   listChatConversations,
   getPrivateMessages,
   sendPrivateMessage,
+  listAbroadQueries,
+  findAbroadQueryById,
+  createAbroadQuery,
+  createAbroadAnswer,
+  listCommunitiesSummary,
+  toggleCommunityMembership,
+  listCommunityPosts,
+  createCommunityPost,
 };
