@@ -1,0 +1,132 @@
+{{>header}}
+
+<section class="page-hero">
+  <div class="container-vc">
+    <div class="hero-eyebrow">Campus Mind Companion · Confidential · Free 24/7 Student Support</div>
+    <h1 class="hero-title">Mental Wellbeing &amp; Exam-Stress Support</h1>
+    <p class="hero-subtitle">Preparing for placements, GATE, UPSC, CA, medical school, or moving abroad can weigh heavily on your mind. Chat confidentially, try a guided breathing reset, keep private mood reflections, or reach verified 24/7 helplines anytime.</p>
+  </div>
+</section>
+
+<section class="section-block">
+  <div class="container-vc">
+    <div class="alert-vc alert-success">
+      <strong>Privacy &amp; Safety Note:</strong> Chatbot conversations stay inside your browser session and are not published publicly. This supportive wellness tool does not replace professional therapy or medical care — please use the verified crisis helplines anytime you need live human support.
+    </div>
+
+    {{#if savedCheckin}}
+      <div class="alert-vc alert-success">Private mood reflection saved safely (visible only to you).</div>
+    {{/if}}
+
+    <div class="split-layout">
+      <div class="card-vc">
+        <div class="meta-row">
+          <h3 style="margin: 0;">Interactive Support Companion</h3>
+          <span class="pill-vc pill-green">Confidential Session</span>
+        </div>
+
+        <div class="breathing-panel">
+          <div>
+            <strong>4-4-4-4 Box Breathing Reset</strong>
+            <div id="breathing-status" style="font-size: 0.85rem; color: var(--muted);">Tap Start when anxiety, racing thoughts, or exam panic hits.</div>
+          </div>
+          <button type="button" id="breathing-btn" class="btn-vc btn-vc-secondary btn-vc-sm">Start 60s Breathing</button>
+        </div>
+
+        <div class="tags-row">
+          <button type="button" class="pill-vc pill-blue" data-wellness-chip="I am feeling super stressed about upcoming exams and mock scores.">Exam Stress</button>
+          <button type="button" class="pill-vc pill-purple" data-wellness-chip="I feel burnt out, exhausted, and overwhelmed by everything on my plate.">Burnout &amp; Fatigue</button>
+          <button type="button" class="pill-vc pill-amber" data-wellness-chip="I feel anxious and my heart is racing before interviews.">Interview Anxiety</button>
+          <button type="button" class="pill-vc" data-wellness-chip="Feeling lonely in hostel / away from home while everyone else seems ahead.">Homesick / Lonely</button>
+        </div>
+
+        <div class="wellness-messages" id="wellness-messages">
+          <div class="chat-bubble chat-bubble-bot">
+            Hi{{#if currentUser}} {{currentUser.username}}{{/if}} — I’m glad you paused to check in. You can share what’s weighing on you (exams, study-abroad pressure, burnout, sleep, loneliness), or tap one of the quick topics above. How are you holding up right now?
+          </div>
+        </div>
+
+        <form id="wellness-chat-form" style="display: flex; gap: 10px; align-items: center;">
+          <input
+            class="input-vc"
+            type="text"
+            id="wellness-input"
+            placeholder="Type how you feel or ask for a gentle 15-minute reset plan..."
+            required />
+          <button class="btn-vc btn-vc-primary" type="submit">Send</button>
+        </form>
+      </div>
+
+      <aside style="display: flex; flex-direction: column; gap: 18px;">
+        <div class="card-vc">
+          <h3>24/7 Verified Free Helplines</h3>
+          <p style="color: var(--muted); font-size: 0.86rem; margin: 0;">Real, free, confidential human support if things ever feel overwhelming.</p>
+          {{#each helplines}}
+            <div class="comment-box">
+              <div class="meta-row">
+                <strong style="color: var(--text);">{{name}}</strong>
+                <span class="pill-vc pill-amber">{{region}}</span>
+              </div>
+              <div style="font-weight: 700; color: var(--accent); margin-top: 4px;">{{contact}}</div>
+              <div style="font-size: 0.82rem; color: var(--muted); margin-top: 2px;">{{note}}</div>
+            </div>
+          {{/each}}
+        </div>
+
+        <div class="card-vc">
+          <h3>Private Daily Mood Check-In</h3>
+          {{#if currentUser}}
+            <form action="/wellness/checkin" method="POST" style="display: flex; flex-direction: column; gap: 10px;">
+              <div class="form-grid">
+                <div class="field-vc">
+                  <label>Current Mood</label>
+                  <select class="select-vc" name="mood">
+                    <option value="Calm & Focused">Calm &amp; Focused</option>
+                    <option value="Balanced">Balanced</option>
+                    <option value="Tired / Low Energy">Tired / Low Energy</option>
+                    <option value="Anxious / Stressed">Anxious / Stressed</option>
+                    <option value="Overwhelmed">Overwhelmed</option>
+                  </select>
+                </div>
+                <div class="field-vc">
+                  <label>Energy (1–5)</label>
+                  <select class="select-vc" name="energy_level">
+                    <option value="5">5 — Energized</option>
+                    <option value="4">4 — Good</option>
+                    <option value="3" selected>3 — Steady</option>
+                    <option value="2">2 — Low</option>
+                    <option value="1">1 — Drained</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field-vc">
+                <label>Private Note (Strictly visible only to you)</label>
+                <textarea class="textarea-vc" name="note" placeholder="One thought or win from today..."></textarea>
+              </div>
+              <button class="btn-vc btn-vc-primary btn-vc-sm" type="submit">Save Private Check-In</button>
+            </form>
+
+            {{#if checkins.length}}
+              <div style="border-top: 1px solid var(--border); padding-top: 10px; display: flex; flex-direction: column; gap: 8px;">
+                <strong style="font-size: 0.82rem; color: var(--muted);">Your Recent Private Check-Ins:</strong>
+                {{#each checkins}}
+                  <div class="comment-box" style="font-size: 0.84rem;">
+                    <div class="meta-row">
+                      <strong>{{mood}}</strong>
+                      <span class="pill-vc pill-blue">Energy {{energy_level}}/5</span>
+                    </div>
+                    {{#if note}}<div style="color: var(--muted); margin-top: 3px;">{{note}}</div>{{/if}}
+                  </div>
+                {{/each}}
+              </div>
+            {{/if}}
+          {{else}}
+            <p style="color: var(--muted); margin: 0;">Chat freely above anytime. <a href="/login?next=/wellness" style="color: var(--accent); font-weight: 600;">Sign in</a> if you'd like to keep a strictly private mood reflection journal.</p>
+          {{/if}}
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+{{>footer}}

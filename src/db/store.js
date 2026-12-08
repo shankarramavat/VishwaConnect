@@ -422,4 +422,18 @@ module.exports = {
       ? postgres.listCommunityPosts(...args)
       : seedData.STARTER_COMMUNITY_POSTS,
   createCommunityPost: (...args) => postgres.createCommunityPost(...args),
+  listEvents: (...args) =>
+    getBackendType() === "postgres"
+      ? postgres.listEvents(...args)
+      : seedData.STARTER_EVENTS,
+  createEvent: (...args) => postgres.createEvent(...args),
+  toggleEventRsvp: (...args) => postgres.toggleEventRsvp(...args),
+  listExamTips: (...args) =>
+    getBackendType() === "postgres" ? postgres.listExamTips(...args) : [],
+  createExamTip: (...args) => postgres.createExamTip(...args),
+  listWellnessCheckins: (userId) =>
+    getBackendType() === "postgres" && userId
+      ? postgres.listWellnessCheckins(userId)
+      : [],
+  createWellnessCheckin: (...args) => postgres.createWellnessCheckin(...args),
 };

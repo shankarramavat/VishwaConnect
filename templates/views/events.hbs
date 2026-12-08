@@ -1,0 +1,173 @@
+{{>header}}
+
+<section class="page-hero">
+  <div class="container-vc">
+    <div class="hero-eyebrow">Campus Fests, Workshops, Study Abroad Fairs &amp; Peer Meetups</div>
+    <h1 class="hero-title">Organize &amp; Join Campus Events</h1>
+    <p class="hero-subtitle">Host technical workshops, moot courts, finance case summits, exam seminars, psychology circles, or inter-college fests in your State &amp; District (or globally online) with 1-click RSVP tracking.</p>
+  </div>
+</section>
+
+<section class="section-block">
+  <div class="container-vc">
+    <div class="section-head" style="margin-bottom: 12px;">
+      <div>
+        <h2>Upcoming Student &amp; Club Events</h2>
+        <p>Filter by Category, Format (In-Person/Online/Hybrid), State, District, or keyword.</p>
+      </div>
+    </div>
+    <form action="/events" method="GET" class="filter-bar">
+      <select class="select-vc" name="category">
+        <option value="">All Event Categories</option>
+        {{#each eventCategories}}
+          <option value="{{this}}" {{#if (eq ../category this)}}selected{{/if}}>{{this}}</option>
+        {{/each}}
+      </select>
+      <select class="select-vc" name="mode">
+        <option value="">All Formats</option>
+        <option value="In-Person" {{#if (eq mode 'In-Person')}}selected{{/if}}>In-Person</option>
+        <option value="Online" {{#if (eq mode 'Online')}}selected{{/if}}>Online</option>
+        <option value="Hybrid" {{#if (eq mode 'Hybrid')}}selected{{/if}}>Hybrid</option>
+      </select>
+      <select class="select-vc" name="state" data-state-select="event-filter">
+        <option value="">All States</option>
+        {{#each statesList}}
+          <option value="{{this}}" {{#if (eq ../state this)}}selected{{/if}}>{{this}}</option>
+        {{/each}}
+      </select>
+      <select class="select-vc" name="city" data-city-select="event-filter" data-selected-city="{{city}}" data-city-placeholder="All Cities / Districts">
+        <option value="">All Cities / Districts</option>
+      </select>
+      <input class="input-vc" type="text" name="q" value="{{search}}" placeholder="Search Pune, AI, Law, Exam..." />
+      <button class="btn-vc btn-vc-primary btn-vc-sm" type="submit">Filter Events</button>
+    </form>
+
+    {{#if created}}
+      <div class="alert-vc alert-success">Event published live! Students can now RSVP and track it on their Dashboard (+20 XP).</div>
+    {{/if}}
+    {{#if rsvped}}
+      <div class="alert-vc alert-success">Your event RSVP status has been updated! (+10 XP on join)</div>
+    {{/if}}
+
+    <div class="split-layout">
+      <div class="grid-auto-2">
+        {{#if events.length}}
+          {{#each events}}
+          <div class="card-vc">
+            <div class="meta-row">
+              <span class="pill-vc pill-blue">{{category}}</span>
+              <span class="pill-vc {{#if (eq mode 'Online')}}pill-green{{else}}pill-amber{{/if}}">{{mode}}</span>
+            </div>
+            <h3 style="margin: 2px 0;">{{title}}</h3>
+            <div style="font-size: 0.85rem; color: var(--muted);">
+              <strong>When:</strong> {{event_date}}{{#if time_slot}} · {{time_slot}}{{/if}}
+            </div>
+            <div style="font-size: 0.85rem; color: var(--muted);">
+              <strong>Location:</strong> {{#if city}}{{city}}, {{/if}}{{#if state}}{{state}}{{else}}Online Worldwide{{/if}} · By <strong>{{organizer_name}}</strong>
+            </div>
+            <p style="color: var(--muted); font-size: 0.9rem; margin: 0;">{{description}}</p>
+            <div class="meta-row" style="margin-top: auto;">
+              <span class="pill-vc pill-purple">{{rsvp_count}} / {{capacity}} Attending</span>
+              <div class="tags-row">
+                {{#if ../currentUser}}
+                  <form action="/events/{{id}}/rsvp" method="POST" style="margin: 0;">
+                    <button type="submit" class="btn-vc {{#if isRsvped}}btn-vc-secondary{{else}}btn-vc-primary{{/if}} btn-vc-sm">
+                      {{#if isRsvped}}✓ Going (Cancel){{else}}RSVP Now (+10 XP){{/if}}
+                    </button>
+                  </form>
+                {{else}}
+                  <a href="/login?next=/events" class="btn-vc btn-vc-primary btn-vc-sm">Sign in to RSVP</a>
+                {{/if}}
+                {{#if external_link}}
+                  <a href="{{external_link}}" target="_blank" rel="noopener" class="btn-vc btn-vc-secondary btn-vc-sm">Event Link ↗</a>
+                {{/if}}
+              </div>
+            </div>
+          </div>
+          {{/each}}
+        {{else}}
+          <div class="card-vc">
+            <p style="color: var(--muted); margin: 0;">No events found in that filter. Clear filters or organize one on the right!</p>
+          </div>
+        {{/if}}
+      </div>
+
+      <div class="card-vc">
+        <h3>Organize a Student Event</h3>
+        {{#if currentUser}}
+          <form action="/events" method="POST" style="display: flex; flex-direction: column; gap: 10px;">
+            <div class="field-vc">
+              <label>Event Title</label>
+              <input class="input-vc" type="text" name="title" placeholder="e.g. Pune Medical & Psych Research Jam" required />
+            </div>
+            <div class="form-grid">
+              <div class="field-vc">
+                <label>Category</label>
+                <select class="select-vc" name="category">
+                  {{#each eventCategories}}
+                    <option value="{{this}}">{{this}}</option>
+                  {{/each}}
+                </select>
+              </div>
+              <div class="field-vc">
+                <label>Mode</label>
+                <select class="select-vc" name="mode">
+                  <option>In-Person</option>
+                  <option>Online</option>
+                  <option>Hybrid</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-grid">
+              <div class="field-vc">
+                <label>State / Region</label>
+                <select class="select-vc" name="state" data-state-select="event-create">
+                  <option value="">Online / Global</option>
+                  {{#each statesList}}
+                    <option value="{{this}}">{{this}}</option>
+                  {{/each}}
+                </select>
+              </div>
+              <div class="field-vc">
+                <label>City / District</label>
+                <select class="select-vc" name="city" data-city-select="event-create" data-city-placeholder="Select City / District">
+                  <option value="">Any / Online</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-grid">
+              <div class="field-vc">
+                <label>Date</label>
+                <input class="input-vc" type="text" name="event_date" placeholder="e.g. 22 Dec 2026" required />
+              </div>
+              <div class="field-vc">
+                <label>Time Slot</label>
+                <input class="input-vc" type="text" name="time_slot" placeholder="5:00 PM – 7:00 PM IST" />
+              </div>
+            </div>
+            <div class="form-grid">
+              <div class="field-vc">
+                <label>Seat Capacity</label>
+                <input class="input-vc" type="number" name="capacity" value="100" min="5" max="10000" />
+              </div>
+              <div class="field-vc">
+                <label>Meet / Form Link (optional)</label>
+                <input class="input-vc" type="url" name="external_link" placeholder="https://..." />
+              </div>
+            </div>
+            <div class="field-vc">
+              <label>Description &amp; Agenda</label>
+              <textarea class="textarea-vc" name="description" placeholder="Who should attend, speakers, prerequisites..." required></textarea>
+            </div>
+            <button class="btn-vc btn-vc-primary" type="submit">Publish Event (+20 XP)</button>
+          </form>
+        {{else}}
+          <p style="color: var(--muted); margin: 0;">Sign in to organize a workshop, seminar, club meetup, or campus fest (+20 XP).</p>
+          <a href="/login?next=/events" class="btn-vc btn-vc-primary">Sign In to Organize</a>
+        {{/if}}
+      </div>
+    </div>
+  </div>
+</section>
+
+{{>footer}}

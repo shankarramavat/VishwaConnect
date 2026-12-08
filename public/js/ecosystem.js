@@ -380,5 +380,184 @@
       iframe.loading = "lazy";
       trigger.replaceWith(iframe);
     });
+
+    // Generic checklist / exam prep toggles (abroad.hbs & exams.hbs)
+    document.querySelectorAll("[data-roadmap-step]").forEach((el) => {
+      const stepId = el.getAttribute("data-roadmap-step");
+      if (!stepId) return;
+
+      if (!isAuthed) {
+        try {
+          const saved = new Set(
+            JSON.parse(localStorage.getItem(LOCAL_ROADMAP_KEY) || "[]")
+          );
+          if (saved.has(stepId)) {
+            if (el.tagName === "INPUT") {
+              el.checked = true;
+              el.closest(".checklist-item, .step-item")?.classList.add("done");
+            } else {
+              el.textContent = "✓ Tracking Prep";
+              el.classList.add("btn-vc-primary");
+              el.classList.remove("btn-vc-secondary");
+            }
+          }
+        } catch (err) {}
+      }
+
+      const handler = async function () {
+        if (!isAuthed) {
+          const saved = new Set(
+            JSON.parse(localStorage.getItem(LOCAL_ROADMAP_KEY) || "[]")
+          );
+          const nowDone = el.tagName === "INPUT" ? el.checked : !saved.has(stepId);
+          if (nowDone) saved.add(stepId);
+          else saved.delete(stepId);
+          localStorage.setItem(LOCAL_ROADMAP_KEY, JSON.stringify([...saved]));
+          if (el.tagName === "INPUT") {
+            el.closest(".checklist-item, .step-item")?.classList.toggle("done", nowDone);
+          } else {
+            el.textContent = nowDone ? "✓ Tracking Prep" : "☆ Track This Exam";
+            el.classList.toggle("btn-vc-primary", nowDone);
+            el.classList.toggle("btn-vc-secondary", !nowDone);
+          }
+          showToast("Saved locally (sign in to sync across devices)");
+          return;
+        }
+
+        try {
+          const res = await fetch("/api/roadmaps/toggle", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ stepId }),
+          });
+          const data = await res.json();
+          if (data.ok) {
+            if (el.tagName === "INPUT") {
+              el.checked = Boolean(data.completed);
+              el.closest(".checklist-item, .step-item")?.classList.toggle("done", Boolean(data.completed));
+            } else {
+              el.textContent = data.completed ? "✓ Tracking Prep" : "☆ Track This Exam";
+              el.classList.toggle("btn-vc-primary", Boolean(data.completed));
+              el.classList.toggle("btn-vc-secondary", !data.completed);
+            }
+            showToast(data.completed ? "Milestone tracked (+5 XP)" : "Milestone unchecked");
+          }
+        } catch (err) {
+          showToast("Failed to save milestone");
+        }
+      };
+
+      el.addEventListener(el.tagName === "INPUT" ? "change" : "click", handler);
+    });
+
+    // Mental Wellbeing Support Companion Chatbot & 4-4-4-4 Breathing Timer
+    const wellnessForm = document.getElementById("wellness-chat-form");
+    const wellnessInput = document.getElementById("wellness-input");
+    const wellnessMessages = document.getElementById("wellness-messages");
+    const breathingBtn = document.getElementById("breathing-btn");
+    const breathingStatus = document.getElementById("breathing-status");
+
+    let breathingInterval = null;
+    function startBoxBreathing() {
+      if (!breathingStatus || !breathingBtn) return;
+      if (breathingInterval) {
+        clearInterval(breathingInterval);
+        breathingInterval = null;
+        breathingBtn.textContent = "Start 60s Breathing";
+        breathingStatus.textContent = "Paused whenever you're ready.";
+        return;
+      }
+      const phases = [
+        "Inhale slowly through your nose…",
+        "Hold gently…",
+        "Exhale softly through your mouth…",
+        "Rest comfortably before the next breath…",
+      ];
+      let sec = 0;
+      breathingBtn.textContent = "Stop Breathing Guide";
+      breathingInterval = setInterval(() => {
+        if (sec >= 64) {
+          clearInterval(breathingInterval);
+          breathingInterval = null;
+          breathingBtn.textContent = "Start 60s Breathing";
+          breathingStatus.textContent = "Great job completing a 1-minute reset. Notice how your shoulders feel.";
+          return;
+        }
+        const phase = phases[Math.floor((sec % 16) / 4)];
+        const count = (sec % 4) + 1;
+        breathingStatus.textContent = `${phase} (${count}/4)`;
+        sec += 1;
+      }, 1000);
+    }
+
+    if (breathingBtn) {
+      breathingBtn.addEventListener("click", startBoxBreathing);
+    }
+
+    async function sendWellnessMessage(text) {
+      if (!wellnessMessages || !text.trim()) return;
+      const userBubble = document.createElement("div");
+      userBubble.className = "chat-bubble chat-bubble-user";
+      userBubble.textContent = text;
+      wellnessMessages.appendChild(userBubble);
+      wellnessMessages.scrollTop = wellnessMessages.scrollHeight;
+
+      try {
+        const res = await fetch("/api/wellness/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: text }),
+        });
+        const data = await res.json();
+        const botBubble = document.createElement("div");
+        botBubble.className = `chat-bubble chat-bubble-bot${data.isCrisis ? " chat-bubble-crisis" : ""}`;
+        botBubble.textContent = data.reply || "Take one slow breath — I am here to support you.";
+        wellnessMessages.appendChild(botBubble);
+
+        if (Array.isArray(data.suggestedActions) && data.suggestedActions.length) {
+          const actionsWrap = document.createElement("div");
+          actionsWrap.className = "tags-row";
+          data.suggestedActions.forEach((act) => {
+            if (act.action === "breathe") {
+              const b = document.createElement("button");
+              b.type = "button";
+              b.className = "btn-vc btn-vc-secondary btn-vc-sm";
+              b.textContent = act.label;
+              b.addEventListener("click", () => {
+                if (!breathingInterval) startBoxBreathing();
+              });
+              actionsWrap.appendChild(b);
+            } else if (act.url || act.href) {
+              const a = document.createElement("a");
+              a.className = "btn-vc btn-vc-secondary btn-vc-sm";
+              a.href = act.url || act.href;
+              a.textContent = act.label;
+              actionsWrap.appendChild(a);
+            }
+          });
+          wellnessMessages.appendChild(actionsWrap);
+        }
+        wellnessMessages.scrollTop = wellnessMessages.scrollHeight;
+      } catch (err) {
+        showToast("Could not connect to support assistant right now.");
+      }
+    }
+
+    if (wellnessForm && wellnessInput) {
+      wellnessForm.addEventListener("submit", async function (e) {
+        e.preventDefault();
+        const text = wellnessInput.value.trim();
+        if (!text) return;
+        wellnessInput.value = "";
+        await sendWellnessMessage(text);
+      });
+
+      document.querySelectorAll("[data-wellness-chip]").forEach((chip) => {
+        chip.addEventListener("click", async function () {
+          const text = chip.getAttribute("data-wellness-chip") || "";
+          await sendWellnessMessage(text);
+        });
+      });
+    }
   });
 })();

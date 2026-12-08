@@ -7,6 +7,10 @@
     <p class="hero-subtitle">Track your Zero-to-Hero placement progress, saved bookmarks, hackathon team requests, startup applications, and mentorship sessions.</p>
     <div class="stats-bar">
       <div class="stat-tile">
+        <div class="stat-num">{{recommendations.stats.readinessScore}}%</div>
+        <div class="stat-label">Career Readiness</div>
+      </div>
+      <div class="stat-tile">
         <div class="stat-num">{{overallProgress}}%</div>
         <div class="stat-label">Roadmaps ({{completedTrackSteps}}/{{totalRoadmapSteps}})</div>
       </div>
@@ -16,15 +20,15 @@
       </div>
       <div class="stat-tile">
         <div class="stat-num">{{mentorRequests.length}}</div>
-        <div class="stat-label">Mentor Requests</div>
+        <div class="stat-label">Mentor Sessions</div>
       </div>
       <div class="stat-tile">
-        <div class="stat-num">{{teamRequests.length}}</div>
-        <div class="stat-label">Hackathon Team Pings</div>
+        <div class="stat-num">{{recommendations.stats.eventsJoinedCount}}</div>
+        <div class="stat-label">Events RSVPed</div>
       </div>
       <div class="stat-tile">
-        <div class="stat-num">{{applications.length}}</div>
-        <div class="stat-label">Startup Applications</div>
+        <div class="stat-num">{{recommendations.stats.communitiesCount}}</div>
+        <div class="stat-label">Chapters Joined</div>
       </div>
     </div>
   </div>
@@ -32,6 +36,98 @@
 
 <section class="section-block">
   <div class="container-vc">
+    <div class="card-vc" style="margin-bottom: 24px;">
+      <div class="meta-row">
+        <div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap;">
+          <div class="rec-ring">{{recommendations.stats.readinessScore}}%</div>
+          <div>
+            <h2 style="margin: 0;">Learning Analytics &amp; Smart Recommendations</h2>
+            <p style="color: var(--muted); margin: 4px 0 0;">
+              Personalized suggestions generated from your domain (<strong>{{#if currentUser.target_domain}}{{currentUser.target_domain}}{{else}}Not Set{{/if}}</strong>), location (<strong>{{#if currentUser.city}}{{currentUser.city}}, {{/if}}{{#if currentUser.state}}{{currentUser.state}}{{else}}Global{{/if}}</strong>), and progress ({{recommendations.stats.profilePct}}% profile · {{overallProgress}}% roadmaps).
+            </p>
+          </div>
+        </div>
+        <a href="/profile" class="btn-vc btn-vc-secondary btn-vc-sm">Update Preferences</a>
+      </div>
+
+      {{#if recommendations.nextSteps.length}}
+        <div class="grid-auto-2" style="margin-top: 8px;">
+          {{#each recommendations.nextSteps}}
+            <div class="comment-box" style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
+              <div>
+                <span class="pill-vc pill-purple" style="margin-bottom: 4px;">{{badge}}</span>
+                <div style="font-weight: 600;">{{title}}</div>
+              </div>
+              <a href="{{url}}" class="btn-vc btn-vc-primary btn-vc-sm">{{actionText}} →</a>
+            </div>
+          {{/each}}
+        </div>
+      {{/if}}
+    </div>
+
+    <div class="grid-auto-3" style="margin-bottom: 26px;">
+      <div class="card-vc">
+        <div class="meta-row">
+          <h3 style="margin: 0;">Recommended Courses &amp; Videos</h3>
+          <a href="/resources" class="btn-vc btn-vc-secondary btn-vc-sm">All</a>
+        </div>
+        {{#each recommendations.recommendedResources}}
+          <a href="{{url}}" target="_blank" rel="noopener" class="comment-box">
+            <div class="meta-row" style="margin-bottom: 4px;">
+              <span class="pill-vc pill-blue">{{resource_type}}</span>
+              <span class="pill-vc {{#if is_paid}}pill-amber{{else}}pill-green{{/if}}">{{price_label}}</span>
+            </div>
+            <strong>{{title}}</strong>
+            <div style="font-size: 0.8rem; color: var(--muted);">{{domain}} · {{provider}}</div>
+          </a>
+        {{/each}}
+      </div>
+
+      <div class="card-vc">
+        <div class="meta-row">
+          <h3 style="margin: 0;">Suggested Local &amp; Domain Mentors</h3>
+          <a href="/mentors" class="btn-vc btn-vc-secondary btn-vc-sm">Directory</a>
+        </div>
+        {{#each recommendations.recommendedMentors}}
+          <div class="comment-box">
+            <div class="meta-row">
+              <strong>{{name}}</strong>
+              <span class="pill-vc pill-green">1st Free</span>
+            </div>
+            <div style="font-size: 0.82rem; color: var(--muted);">{{domain}} · {{city}}, {{state}}</div>
+            <div style="margin-top: 6px;">
+              <a href="/mentors?state={{state}}&city={{city}}" style="color: var(--accent); font-size: 0.82rem; font-weight: 600;">Book Free Session →</a>
+            </div>
+          </div>
+        {{/each}}
+      </div>
+
+      <div class="card-vc">
+        <div class="meta-row">
+          <h3 style="margin: 0;">Suggested Exams &amp; Events</h3>
+          <a href="/exams" class="btn-vc btn-vc-secondary btn-vc-sm">Exam Hub</a>
+        </div>
+        {{#each recommendations.recommendedExams}}
+          <a href="/exams?q={{short_name}}" class="comment-box">
+            <div class="meta-row">
+              <strong>{{name}}</strong>
+              <span class="pill-vc pill-blue">{{short_name}}</span>
+            </div>
+            <div style="font-size: 0.8rem; color: var(--muted);">{{audience}}</div>
+          </a>
+        {{/each}}
+        {{#each recommendations.recommendedEvents}}
+          <a href="/events" class="comment-box">
+            <div class="meta-row">
+              <strong>{{title}}</strong>
+              <span class="pill-vc pill-amber">{{mode}}</span>
+            </div>
+            <div style="font-size: 0.8rem; color: var(--muted);">{{event_date}} · {{city}}</div>
+          </a>
+        {{/each}}
+      </div>
+    </div>
+
     <div class="grid-auto-2">
       <div class="card-vc">
         <div class="meta-row">
@@ -106,6 +202,23 @@
           {{/each}}
         {{else}}
           <p style="color: var(--muted); margin: 0;">No startup applications submitted yet.</p>
+        {{/if}}
+      </div>
+
+      <div class="card-vc">
+        <div class="meta-row">
+          <h3 style="margin: 0;">My RSVPed &amp; Organized Events</h3>
+          <a href="/events" class="btn-vc btn-vc-secondary btn-vc-sm">Events Hub</a>
+        </div>
+        {{#if rsvpedEvents.length}}
+          {{#each rsvpedEvents}}
+            <div class="comment-box">
+              <strong>{{title}}</strong> · <span class="pill-vc pill-blue">{{mode}}</span>
+              <div style="color: var(--muted); font-size: 0.84rem; margin-top: 4px;">{{event_date}} · {{time_slot}} · {{city}}</div>
+            </div>
+          {{/each}}
+        {{else}}
+          <p style="color: var(--muted); margin: 0;">No event RSVPs yet. Explore or host workshops on <a href="/events" style="color: var(--accent);">/events</a>.</p>
         {{/if}}
       </div>
     </div>

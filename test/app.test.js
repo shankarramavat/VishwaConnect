@@ -649,3 +649,217 @@ test("Study Abroad hub, Communities, Public/Private visibility & YouTube embeds 
   );
   assert.equal(privProfileOwner.status, 200);
 });
+
+test("Landing quote, Exams Hub, Event Organizing, Wellness Chatbot & Student Analytics Recommendations work", async (t) => {
+  const userId = "64b1f1f1f1f1f1f1f1f1f301";
+  let createdEvent = null;
+  let toggledRsvp = null;
+  let savedExamTip = null;
+  let savedCheckin = null;
+
+  stubStore(t, {
+    findUserById: async () => ({
+      id: userId,
+      username: "shankar_pune",
+      role: "student",
+      state: "Maharashtra",
+      city: "Pune",
+      country: "India",
+      target_domain: "Finance, Investing & FinTech",
+      skills: "CFA, Valuation, Excel",
+      study_abroad_country: "United Kingdom",
+      question_count: 2,
+      answer_count: 3,
+      xp: 120,
+    }),
+    getEcosystemStats: async () => ({
+      questions: 5,
+      hackathons: 3,
+      startups: 3,
+      mentors: 5,
+      blogs: 3,
+      members: 6,
+      communities: 9,
+    }),
+    listHackathons: async () => [],
+    listExamTips: async () => [
+      {
+        id: "tip_1",
+        exam_id: "exam_cfa",
+        author_name: "CA Aditya",
+        resource_title: "ICAI & Valuation Notes",
+        resource_type: "Free",
+        url: "https://www.cfainstitute.org/",
+        note: "Start with ethics and FSA early.",
+      },
+    ],
+    createExamTip: async (payload) => {
+      savedExamTip = payload;
+      return { id: "tip_new", ...payload };
+    },
+    listDomainResources: async () => [
+      {
+        id: "res_fin_yt",
+        domain_group: "Financial & Business",
+        domain: "Finance, Investing & FinTech",
+        resource_type: "YouTube",
+        is_paid: false,
+        price_label: "Free",
+        title: "Valuation Lecture Series",
+        provider: "NYU Stern",
+        url: "https://www.youtube.com/watch?v=LYGYvN5LUbA",
+        upvotes: 38,
+      },
+    ],
+    listMentors: async () => [
+      {
+        id: "mentor_04",
+        name: "CA Aditya Kulkarni",
+        domain_group: "Financial & Business",
+        domain: "Finance, Investing & FinTech",
+        state: "Maharashtra",
+        city: "Pune",
+        first_session_free: true,
+        topics: "DCF, CFA, Banking",
+        bio: "Pune mentor.",
+      },
+    ],
+    listEvents: async () => [
+      {
+        id: "evt_fin_case",
+        title: "FinSeed Valuation & Corporate Governance Case Evening",
+        category: "Case & Finance Summit",
+        organizer_name: "CA Aditya Kulkarni",
+        mode: "In-Person",
+        state: "Maharashtra",
+        city: "Pune",
+        event_date: "Friday",
+        time_slot: "5 PM IST",
+        capacity: 80,
+        rsvp_count: 29,
+        description: "Hands-on balance sheet session.",
+        isRsvped: false,
+      },
+    ],
+    createEvent: async (payload) => {
+      createdEvent = payload;
+      return { id: "evt_new", ...payload };
+    },
+    toggleEventRsvp: async (payload) => {
+      toggledRsvp = payload;
+      return { rsvped: true };
+    },
+    listWellnessCheckins: async () => [
+      { id: "wc_1", mood: "Calm & Focused", energy_level: 4, note: "Good study block" },
+    ],
+    createWellnessCheckin: async (payload) => {
+      savedCheckin = payload;
+      return { id: "wc_2", ...payload };
+    },
+    getUserDashboardData: async () => ({
+      bookmarks: [],
+      mentorRequests: [],
+      teamRequests: [],
+      applications: [],
+      completedSteps: ["dsa-1", "dsa-2"],
+      rsvpedEvents: [],
+      organizedEvents: [],
+      joinedCommunities: [],
+      wellnessCheckins: [],
+    }),
+  });
+
+  const server = await startTestServer(t);
+  const cookieHeader = `vc_token=${encodeURIComponent(signUserToken(userId))}`;
+
+  // 1. Landing hero displays inspiring Quote + About VishwaConnect explanation (not old copy)
+  const homeRes = await request(server, "GET", "/");
+  assert.equal(homeRes.status, 200);
+  assert.match(homeRes.body, /Education is the passport to the future/);
+  assert.match(homeRes.body, /About VishwaConnect:/);
+  assert.doesNotMatch(homeRes.body, /Explore Freely\. Sign In to Learn, Connect &amp; Launch/);
+
+  // 2. Competitive Exams Hub (GMAT, GRE, CAT, GATE, CA, CS, CFA, Law, UPSC, PhD, Psychology, Medical)
+  const examsRes = await request(server, "GET", "/exams");
+  assert.equal(examsRes.status, 200);
+  assert.match(examsRes.body, /GMAT Focus Edition/);
+  assert.match(examsRes.body, /GATE/);
+  assert.match(examsRes.body, /USMLE/);
+  assert.match(examsRes.body, /Psychology/);
+  assert.match(examsRes.body, /Central Civil Services/);
+
+  const tipRes = await request(server, "POST", "/exams/tips", {
+    body: "exam_id=exam_gate&resource_type=Free&resource_title=GateOverflow+PYQs&url=https%3A%2F%2Fnptel.ac.in%2F&note=Great+CS+archive",
+    headers: { cookie: cookieHeader },
+  });
+  assert.equal(tipRes.status, 302);
+  assert.equal(savedExamTip.examId, "exam_gate");
+
+  // 3. Events Hub organizing & RSVP
+  const eventsRes = await request(server, "GET", "/events");
+  assert.equal(eventsRes.status, 200);
+  assert.match(eventsRes.body, /FinSeed Valuation/);
+
+  const createEvtRes = await request(server, "POST", "/events", {
+    body: "title=Pune+Medical+Research+Symposium&category=Medical+%26+Psychology+Circle&mode=In-Person&state=Maharashtra&city=Pune&event_date=25+Dec&time_slot=4+PM&capacity=60&description=Student+research+talks",
+    headers: { cookie: cookieHeader },
+  });
+  assert.equal(createEvtRes.status, 302);
+  assert.equal(createdEvent.city, "Pune");
+
+  const rsvpRes = await request(server, "POST", "/events/evt_fin_case/rsvp", {
+    body: "",
+    headers: { cookie: cookieHeader },
+  });
+  assert.equal(rsvpRes.status, 302);
+  assert.equal(toggledRsvp.eventId, "evt_fin_case");
+
+  // 4. Mental Wellbeing Chatbot & Private Check-In
+  const wellnessPage = await request(server, "GET", "/wellness", {
+    headers: { cookie: cookieHeader },
+  });
+  assert.equal(wellnessPage.status, 200);
+  assert.match(wellnessPage.body, /4-4-4-4 Box Breathing Reset/);
+  assert.match(wellnessPage.body, /Tele-MANAS/);
+
+  const botExam = await request(server, "POST", "/api/wellness/chat", {
+    body: JSON.stringify({ message: "I am panicked about GATE and GRE mock scores" }),
+    headers: { "content-type": "application/json" },
+  });
+  assert.equal(botExam.status, 200);
+  const botExamJson = JSON.parse(botExam.body);
+  assert.equal(botExamJson.ok, true);
+  assert.equal(botExamJson.isCrisis, false);
+
+  const botCrisis = await request(server, "POST", "/api/wellness/chat", {
+    body: JSON.stringify({ message: "I feel hopeless and want to hurt myself" }),
+    headers: { "content-type": "application/json" },
+  });
+  const botCrisisJson = JSON.parse(botCrisis.body);
+  assert.equal(botCrisisJson.isCrisis, true);
+  assert.match(botCrisisJson.reply, /14416/);
+
+  const checkinRes = await request(server, "POST", "/wellness/checkin", {
+    body: "mood=Balanced&energy_level=4&note=Better+after+walk",
+    headers: { cookie: cookieHeader },
+  });
+  assert.equal(checkinRes.status, 302);
+  assert.equal(savedCheckin.mood, "Balanced");
+
+  // 5. Learning Analytics & Auto-Recommendations on /dashboard and /api/recommendations
+  const dashRes = await request(server, "GET", "/dashboard", {
+    headers: { cookie: cookieHeader },
+  });
+  assert.equal(dashRes.status, 200);
+  assert.match(dashRes.body, /Learning Analytics &amp; Smart Recommendations/);
+  assert.match(dashRes.body, /CA Aditya Kulkarni/);
+
+  const recApiRes = await request(server, "GET", "/api/recommendations", {
+    headers: { cookie: cookieHeader },
+  });
+  assert.equal(recApiRes.status, 200);
+  const recJson = JSON.parse(recApiRes.body);
+  assert.equal(recJson.ok, true);
+  assert.ok(recJson.stats.readinessScore > 0);
+  assert.equal(recJson.recommendedMentors[0].name, "CA Aditya Kulkarni");
+});

@@ -26,21 +26,23 @@
 
       <ul class="vc-nav-links" id="vc-nav-links">
         <li class="vc-nav-item">
-          <button type="button" class="vc-nav-link {{#if (eq activeNav 'placement')}}active{{/if}}{{#if (eq activeNav 'resources')}}active{{/if}}{{#if (eq activeNav 'blogs')}}active{{/if}}" data-dropdown-toggle>
+          <button type="button" class="vc-nav-link {{#if (eq activeNav 'placement')}}active{{/if}}{{#if (eq activeNav 'exams')}}active{{/if}}{{#if (eq activeNav 'resources')}}active{{/if}}{{#if (eq activeNav 'blogs')}}active{{/if}}" data-dropdown-toggle>
             Learn ▾
           </button>
           <div class="vc-dropdown">
-            <a href="/placement" class="{{#if (eq activeNav 'placement')}}active{{/if}}">Placement &amp; Roadmaps</a>
-            <a href="/resources" class="{{#if (eq activeNav 'resources')}}active{{/if}}">YouTube &amp; Courses Hub</a>
+            <a href="/exams" class="{{#if (eq activeNav 'exams')}}active{{/if}}">Competitive Exams (GMAT/GRE/CAT/GATE/CA/Law/Med)</a>
+            <a href="/placement" class="{{#if (eq activeNav 'placement')}}active{{/if}}">Placement &amp; Career Roadmaps</a>
+            <a href="/resources" class="{{#if (eq activeNav 'resources')}}active{{/if}}">YouTube, Free &amp; Paid Resources</a>
             <a href="/blogs" class="{{#if (eq activeNav 'blogs')}}active{{/if}}">Learning Blogs</a>
           </div>
         </li>
 
         <li class="vc-nav-item">
-          <button type="button" class="vc-nav-link {{#if (eq activeNav 'hackathons')}}active{{/if}}{{#if (eq activeNav 'startups')}}active{{/if}}{{#if (eq activeNav 'govjobs')}}active{{/if}}" data-dropdown-toggle>
+          <button type="button" class="vc-nav-link {{#if (eq activeNav 'events')}}active{{/if}}{{#if (eq activeNav 'hackathons')}}active{{/if}}{{#if (eq activeNav 'startups')}}active{{/if}}{{#if (eq activeNav 'govjobs')}}active{{/if}}" data-dropdown-toggle>
             Opportunities ▾
           </button>
           <div class="vc-dropdown">
+            <a href="/events" class="{{#if (eq activeNav 'events')}}active{{/if}}">Organize &amp; Join Campus Events</a>
             <a href="/hackathons" class="{{#if (eq activeNav 'hackathons')}}active{{/if}}">Hackathons &amp; Partner Finder</a>
             <a href="/startups" class="{{#if (eq activeNav 'startups')}}active{{/if}}">Startup Openings &amp; Projects</a>
             <a href="/gov-jobs" class="{{#if (eq activeNav 'govjobs')}}active{{/if}}">Country-Wise Gov Jobs</a>
@@ -60,13 +62,14 @@
         </li>
 
         <li class="vc-nav-item">
-          <button type="button" class="vc-nav-link {{#if (eq activeNav 'people')}}active{{/if}}{{#if (eq activeNav 'chat')}}active{{/if}}{{#if (eq activeNav 'qna')}}active{{/if}}" data-dropdown-toggle>
+          <button type="button" class="vc-nav-link {{#if (eq activeNav 'people')}}active{{/if}}{{#if (eq activeNav 'chat')}}active{{/if}}{{#if (eq activeNav 'qna')}}active{{/if}}{{#if (eq activeNav 'wellness')}}active{{/if}}" data-dropdown-toggle>
             Connect ▾
           </button>
           <div class="vc-dropdown">
             <a href="/people" class="{{#if (eq activeNav 'people')}}active{{/if}}">Peers &amp; LinkedIn Connect</a>
             <a href="/chat" class="{{#if (eq activeNav 'chat')}}active{{/if}}">Private 1-on-1 Chat</a>
             <a href="/cards" class="{{#if (eq activeNav 'qna')}}active{{/if}}">Campus &amp; Domain Q&amp;A</a>
+            <a href="/wellness" class="{{#if (eq activeNav 'wellness')}}active{{/if}}">Mental Wellbeing Support</a>
           </div>
         </li>
 

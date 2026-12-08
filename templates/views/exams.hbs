@@ -1,0 +1,154 @@
+{{>header}}
+
+<section class="page-hero">
+  <div class="container-vc">
+    <div class="hero-eyebrow">GMAT · GRE · CAT · GATE · CA · CS · CFA · Law · UPSC · State PSC · PhD · Psychology · Medical</div>
+    <h1 class="hero-title">All-Stream Competitive Exams &amp; Free / Paid Resources Hub</h1>
+    <p class="hero-subtitle">Comprehensive syllabi, official portals, free open lectures (NPTEL, ICAI BOS, Rodha, Ninja Nerd, CrashCourse), and structured paid test series across every discipline.</p>
+  </div>
+</section>
+
+<section class="section-block">
+  <div class="container-vc">
+    <div class="section-head" style="margin-bottom: 12px;">
+      <div>
+        <h2>Find Your Exam Track</h2>
+        <p>Filter by exam stream or keyword, check off target tracks to save prep status, and browse matched learning resources.</p>
+      </div>
+    </div>
+    <form action="/exams" method="GET" class="filter-bar">
+      <select class="select-vc" name="category">
+        <option value="">All Exam Streams (14 Tracks)</option>
+        {{#each examCategories}}
+          <option value="{{this}}" {{#if (eq ../category this)}}selected{{/if}}>{{this}}</option>
+        {{/each}}
+      </select>
+      <input class="input-vc" type="text" name="q" value="{{search}}" placeholder="Search GMAT, GRE, GATE, CA, Law, UPSC, NEET, USMLE, PhD..." />
+      <button class="btn-vc btn-vc-primary btn-vc-sm" type="submit">Filter Exams</button>
+      {{#if category}}<a href="/exams" class="btn-vc btn-vc-secondary btn-vc-sm">Reset</a>{{/if}}
+    </form>
+
+    {{#if added}}
+      <div class="alert-vc alert-success">Exam strategy or resource shared! (+15 XP)</div>
+    {{/if}}
+
+    <div class="split-layout">
+      <div style="display: flex; flex-direction: column; gap: 18px;">
+        {{#if tracks.length}}
+          {{#each tracks}}
+          <div class="card-vc">
+            <div class="meta-row">
+              <div class="tags-row">
+                <span class="pill-vc pill-blue">{{short_name}}</span>
+                <span class="pill-vc pill-purple">{{category}}</span>
+              </div>
+              <button
+                type="button"
+                class="btn-vc {{#if done}}btn-vc-primary{{else}}btn-vc-secondary{{/if}} btn-vc-sm"
+                data-roadmap-step="{{stepId}}">
+                {{#if done}}✓ Tracking Prep{{else}}☆ Track This Exam{{/if}}
+              </button>
+            </div>
+            <h3 style="margin: 2px 0;">{{name}}</h3>
+            <div style="font-size: 0.86rem; color: var(--muted);">
+              <strong>For:</strong> {{audience}} · <strong>Body:</strong> {{conducting_body}}
+            </div>
+            <div class="comment-box" style="font-size: 0.86rem;">
+              <div><strong>Core Syllabus:</strong> {{syllabus_focus}}</div>
+              <div style="margin-top: 4px; color: var(--accent);"><strong>Free Resources:</strong> {{free_resources}}</div>
+              <div style="margin-top: 4px; color: var(--amber);"><strong>Paid Options:</strong> {{paid_options}}</div>
+            </div>
+
+            {{#if tips.length}}
+              <div style="display: flex; flex-direction: column; gap: 6px;">
+                <strong style="font-size: 0.82rem; color: var(--muted);">Community &amp; Topper Shared Resources:</strong>
+                {{#each tips}}
+                  <div class="comment-box" style="font-size: 0.84rem;">
+                    <div class="meta-row">
+                      <strong>{{resource_title}}</strong>
+                      <span class="pill-vc {{#if (eq resource_type 'Free')}}pill-green{{else}}pill-amber{{/if}}">{{resource_type}}</span>
+                    </div>
+                    {{#if note}}<div style="color: var(--muted); margin-top: 3px;">{{note}}</div>{{/if}}
+                    <div class="meta-row" style="margin-top: 4px;">
+                      <span>Shared by {{author_name}}</span>
+                      {{#if url}}<a href="{{url}}" target="_blank" rel="noopener" style="color: var(--accent); font-weight: 600;">Open Link ↗</a>{{/if}}
+                    </div>
+                  </div>
+                {{/each}}
+              </div>
+            {{/if}}
+
+            <div class="meta-row" style="margin-top: auto;">
+              <a href="/resources?q={{short_name}}" class="btn-vc btn-vc-secondary btn-vc-sm">Explore Related Videos &amp; Courses</a>
+              <a href="{{official_url}}" target="_blank" rel="noopener" class="btn-vc btn-vc-primary btn-vc-sm">Official Website ↗</a>
+            </div>
+          </div>
+          {{/each}}
+        {{else}}
+          <div class="card-vc">
+            <p style="color: var(--muted); margin: 0;">No exams matched that query. <a href="/exams" style="color: var(--accent);">Show all 14 exam tracks</a>.</p>
+          </div>
+        {{/if}}
+      </div>
+
+      <aside style="display: flex; flex-direction: column; gap: 18px;">
+        <div class="card-vc">
+          <h3>Share Free or Paid Exam Resource</h3>
+          {{#if currentUser}}
+            <form action="/exams/tips" method="POST" style="display: flex; flex-direction: column; gap: 10px;">
+              <div class="field-vc">
+                <label>Exam Track</label>
+                <select class="select-vc" name="exam_id">
+                  {{#each allExams}}
+                    <option value="{{id}}">{{short_name}} — {{name}}</option>
+                  {{/each}}
+                </select>
+              </div>
+              <div class="form-grid">
+                <div class="field-vc">
+                  <label>Cost</label>
+                  <select class="select-vc" name="resource_type">
+                    <option value="Free">Free</option>
+                    <option value="Paid">Paid</option>
+                  </select>
+                </div>
+                <div class="field-vc">
+                  <label>Title</label>
+                  <input class="input-vc" type="text" name="resource_title" placeholder="e.g. GateOverflow / GregMAT" required />
+                </div>
+              </div>
+              <div class="field-vc">
+                <label>Resource Link (optional)</label>
+                <input class="input-vc" type="url" name="url" placeholder="https://..." />
+              </div>
+              <div class="field-vc">
+                <label>Strategy / Notes</label>
+                <textarea class="textarea-vc" name="note" placeholder="How did this help your score or revision?"></textarea>
+              </div>
+              <button class="btn-vc btn-vc-primary" type="submit">Share Resource (+15 XP)</button>
+            </form>
+          {{else}}
+            <p style="color: var(--muted); margin: 0;">Sign in to track exams in your progress dashboard or share top prep resources (+15 XP).</p>
+            <a href="/login?next=/exams" class="btn-vc btn-vc-primary">Sign In to Contribute</a>
+          {{/if}}
+        </div>
+
+        <div class="card-vc">
+          <h3>Featured Exam Playlists &amp; Portals</h3>
+          {{#each examResources}}
+            <a href="{{url}}" target="_blank" rel="noopener" class="comment-box">
+              <div class="meta-row" style="margin-bottom: 4px;">
+                <span class="pill-vc pill-blue">{{resource_type}}</span>
+                <span class="pill-vc {{#if is_paid}}pill-amber{{else}}pill-green{{/if}}">{{price_label}}</span>
+              </div>
+              <strong>{{title}}</strong>
+              <div style="font-size: 0.8rem; color: var(--muted);">{{domain}}</div>
+            </a>
+          {{/each}}
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+{{>footer}}

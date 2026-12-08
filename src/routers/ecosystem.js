@@ -9,7 +9,13 @@ const {
   ABROAD_COUNTRIES,
   ABROAD_CHECKLIST,
   DEPARTMENTS_LIST,
+  EXAM_CATEGORIES,
+  EXAM_TRACKS,
+  EVENT_CATEGORIES,
+  WELLNESS_HELPLINES,
 } = require("../db/seedData");
+const { buildStudentRecommendations } = require("../functions/recommendations");
+const { generateSupportiveReply } = require("../functions/wellnessBot");
 const { requireAuth } = require("../middleware/auth");
 
 function extractYouTubeId(rawUrl) {
@@ -968,31 +974,56 @@ router.post(
   })
 );
 
-// 10. Personal Activity & Bookmarks Dashboard (Login required)
+// 10. Personal Activity, Learning Analytics & Auto-Recommendations Dashboard (Login required)
 router.get(
   "/dashboard",
   requireAuth,
   asyncHandler(async (req, res) => {
-    const data = await store.getUserDashboardData(req.user.id);
-    const totalRoadmapSteps = PLACEMENT_TRACKS.reduce(
-      (sum, t) => sum + t.steps.length,
-      0
-    );
-    const completedTrackSteps = data.completedSteps.filter((id) =>
-      PLACEMENT_TRACKS.some((t) => t.steps.some((s) => s.id === id))
-    ).length;
-    const overallProgress = totalRoadmapSteps
-      ? Math.round((completedTrackSteps / totalRoadmapSteps) * 100)
-      : 0;
+    const [data, allResources, allMentors, allEvents] = await Promise.all([
+      store.getUserDashboardData(req.user.id),
+      store.listDomainResources({}),
+      store.listMentors({}),
+      store.listEvents({ userId: req.user.id }),
+    ]);
+
+    const recommendations = buildStudentRecommendations({
+      user: req.user,
+      dashboardData: data,
+      allResources,
+      allMentors,
+      allEvents,
+    });
 
     res.render("dashboard", {
-      pageTitle: "My Zero-to-Hero Dashboard",
+      pageTitle: "My Zero-to-Hero Dashboard & Recommendations",
       activeNav: "dashboard",
       ...data,
-      overallProgress,
-      completedTrackSteps,
-      totalRoadmapSteps,
+      recommendations,
+      overallProgress: recommendations.stats.roadmapPct,
+      completedTrackSteps: recommendations.stats.completedTrackSteps,
+      totalRoadmapSteps: recommendations.stats.totalRoadmapSteps,
     });
+  })
+);
+
+router.get(
+  "/api/recommendations",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const [data, allResources, allMentors, allEvents] = await Promise.all([
+      store.getUserDashboardData(req.user.id),
+      store.listDomainResources({}),
+      store.listMentors({}),
+      store.listEvents({ userId: req.user.id }),
+    ]);
+    const recommendations = buildStudentRecommendations({
+      user: req.user,
+      dashboardData: data,
+      allResources,
+      allMentors,
+      allEvents,
+    });
+    return res.json({ ok: true, ...recommendations });
   })
 );
 
@@ -1240,6 +1271,227 @@ router.post(
       authorName: req.user.username,
     });
     return res.redirect(`/communities/${community.slug}?posted=1`);
+  })
+);
+
+// 13. Competitive Exams Hub (GMAT, GRE, CAT, GATE, CA, CS, CFA, Law, UPSC/State PSC, PhD, Psychology, Medical)
+router.get(
+  "/exams",
+  asyncHandler(async (req, res) => {
+    const category = req.query.category ? String(req.query.category).trim() : "";
+    const search = req.query.q ? String(req.query.q).trim() : "";
+
+    const [tips, resources, completedIds] = await Promise.all([
+      store.listExamTips(),
+      store.listDomainResources({}),
+      req.user ? store.getRoadmapProgress(req.user.id) : [],
+    ]);
+
+    const completedSet = new Set(completedIds);
+    const tipsByExam = {};
+    for (const t of tips) {
+      if (!tipsByExam[t.exam_id]) tipsByExam[t.exam_id] = [];
+      tipsByExam[t.exam_id].push(t);
+    }
+
+    const tracks = EXAM_TRACKS.filter((ex) => {
+      const matchCat =
+        !category ||
+        category === "All" ||
+        ex.category.toLowerCase() === category.toLowerCase();
+      const matchSearch =
+        !search ||
+        `${ex.name} ${ex.short_name} ${ex.category} ${ex.audience} ${ex.syllabus_focus} ${ex.free_resources} ${ex.paid_options}`
+          .toLowerCase()
+          .includes(search.toLowerCase());
+      return matchCat && matchSearch;
+    }).map((ex) => ({
+      ...ex,
+      stepId: `prep_${ex.id}`,
+      done: completedSet.has(`prep_${ex.id}`),
+      tips: tipsByExam[ex.id] || [],
+    }));
+
+    const examResources = resources.filter((r) =>
+      /(gate|cat|gmat|gre|ca |cs |cfa|upsc|mpsc|law|clat|psych|medical|neet|usmle|phd)/i.test(
+        `${r.domain} ${r.title}`
+      )
+    );
+
+    return res.render("exams", {
+      pageTitle: "Competitive Exams Hub — GMAT, GRE, CAT, GATE, CA/CS/CFA, Law, UPSC, PhD & Medical",
+      activeNav: "exams",
+      examCategories: EXAM_CATEGORIES,
+      allExams: EXAM_TRACKS,
+      tracks,
+      examResources,
+      category,
+      search,
+      added: req.query.added === "1",
+    });
+  })
+);
+
+router.post(
+  "/exams/tips",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const examId = req.body.exam_id ? String(req.body.exam_id).trim() : "";
+    const resourceTitle = req.body.resource_title
+      ? String(req.body.resource_title).trim()
+      : "";
+    const resourceType = req.body.resource_type === "Paid" ? "Paid" : "Free";
+    const url = req.body.url ? String(req.body.url).trim() : "";
+    const note = req.body.note ? String(req.body.note).trim() : "";
+
+    if (!examId || !resourceTitle) {
+      return res.redirect("/exams");
+    }
+
+    await store.createExamTip({
+      examId,
+      authorId: req.user.id,
+      authorName: req.user.username,
+      resourceTitle,
+      resourceType,
+      url,
+      note,
+    });
+    return res.redirect("/exams?added=1");
+  })
+);
+
+// 14. Campus & Student Events Organizing Hub
+router.get(
+  "/events",
+  asyncHandler(async (req, res) => {
+    const category = req.query.category ? String(req.query.category).trim() : "";
+    const mode = req.query.mode ? String(req.query.mode).trim() : "";
+    const state = req.query.state ? String(req.query.state).trim() : "";
+    const city = req.query.city ? String(req.query.city).trim() : "";
+    const search = req.query.q ? String(req.query.q).trim() : "";
+
+    const events = await store.listEvents({
+      category,
+      mode,
+      state,
+      city,
+      search,
+      userId: req.user ? req.user.id : "",
+    });
+
+    return res.render("events", {
+      pageTitle: "Campus & Student Events — Organize, Join & RSVP",
+      activeNav: "events",
+      eventCategories: EVENT_CATEGORIES,
+      events,
+      category,
+      mode,
+      state,
+      city,
+      search,
+      created: req.query.created === "1",
+      rsvped: req.query.rsvped === "1",
+    });
+  })
+);
+
+router.post(
+  "/events",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const title = req.body.title ? String(req.body.title).trim() : "";
+    const category = req.body.category
+      ? String(req.body.category).trim()
+      : EVENT_CATEGORIES[0];
+    const mode = req.body.mode ? String(req.body.mode).trim() : "Hybrid";
+    const state = req.body.state ? String(req.body.state).trim() : "";
+    const city = req.body.city ? String(req.body.city).trim() : "";
+    const eventDate = req.body.event_date ? String(req.body.event_date).trim() : "";
+    const timeSlot = req.body.time_slot ? String(req.body.time_slot).trim() : "";
+    const capacity = req.body.capacity ? Number(req.body.capacity) : 100;
+    const externalLink = req.body.external_link
+      ? String(req.body.external_link).trim()
+      : "";
+    const description = req.body.description
+      ? String(req.body.description).trim()
+      : "";
+
+    if (!title || !description) {
+      return res.redirect("/events");
+    }
+
+    await store.createEvent({
+      title,
+      category,
+      organizerId: req.user.id,
+      organizerName: req.user.username,
+      mode,
+      state,
+      city,
+      eventDate,
+      timeSlot,
+      capacity,
+      externalLink,
+      description,
+    });
+    return res.redirect("/events?created=1");
+  })
+);
+
+router.post(
+  "/events/:id/rsvp",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    await store.toggleEventRsvp({
+      eventId: req.params.id,
+      userId: req.user.id,
+    });
+    return res.redirect("/events?rsvped=1");
+  })
+);
+
+// 15. Mental Health & Wellbeing Support Chatbot (Confidential Exploration + Private Journal)
+router.get(
+  "/wellness",
+  asyncHandler(async (req, res) => {
+    const checkins = req.user
+      ? await store.listWellnessCheckins(req.user.id)
+      : [];
+
+    return res.render("wellness", {
+      pageTitle: "Mental Wellbeing & Support Companion — Campus Mind",
+      activeNav: "wellness",
+      helplines: WELLNESS_HELPLINES,
+      checkins,
+      savedCheckin: req.query.saved === "1",
+    });
+  })
+);
+
+router.post("/api/wellness/chat", (req, res) => {
+  const message = req.body && req.body.message ? String(req.body.message) : "";
+  const response = generateSupportiveReply(message);
+  return res.json({ ok: true, ...response });
+});
+
+router.post(
+  "/wellness/checkin",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const mood = req.body.mood ? String(req.body.mood).trim() : "Balanced";
+    const energyLevel = req.body.energy_level
+      ? Number(req.body.energy_level)
+      : 3;
+    const note = req.body.note ? String(req.body.note).trim() : "";
+
+    await store.createWellnessCheckin({
+      userId: req.user.id,
+      mood,
+      energyLevel,
+      note,
+    });
+    return res.redirect("/wellness?saved=1");
   })
 );
 

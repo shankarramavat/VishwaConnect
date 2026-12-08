@@ -15,6 +15,7 @@ const {
   DEPARTMENTS_LIST,
   STARTER_COMMUNITY_POSTS,
   STARTER_COMMUNITY_USERS,
+  STARTER_EVENTS,
 } = require("./seedData");
 
 function isMentorOrGuideRole(role) {
@@ -706,6 +707,81 @@ async function ensureSchema() {
         }
       }
     );
+
+    // Events Organizing & RSVPs
+    await sql`
+      CREATE TABLE IF NOT EXISTS events (
+        id TEXT PRIMARY KEY,
+        title TEXT NOT NULL,
+        category TEXT NOT NULL DEFAULT 'Tech Fest & Hackathon Workshop',
+        organizer_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+        organizer_name TEXT NOT NULL DEFAULT 'Student Organizer',
+        mode TEXT NOT NULL DEFAULT 'Hybrid',
+        state TEXT NOT NULL DEFAULT '',
+        city TEXT NOT NULL DEFAULT '',
+        event_date TEXT NOT NULL DEFAULT '',
+        time_slot TEXT NOT NULL DEFAULT '',
+        capacity INTEGER NOT NULL DEFAULT 100,
+        rsvp_count INTEGER NOT NULL DEFAULT 0,
+        external_link TEXT NOT NULL DEFAULT '',
+        description TEXT NOT NULL DEFAULT '',
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `;
+    await sql`CREATE INDEX IF NOT EXISTS idx_events_city ON events(state, city)`;
+
+    await sql`
+      CREATE TABLE IF NOT EXISTS event_rsvps (
+        event_id TEXT NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        PRIMARY KEY (event_id, user_id)
+      )
+    `;
+
+    await seedTableIfEmpty(
+      sql,
+      "events",
+      (s) => s`SELECT COUNT(*) AS count FROM events`,
+      async (s) => {
+        for (const e of STARTER_EVENTS) {
+          await s`
+            INSERT INTO events (id, title, category, organizer_name, mode, state, city, event_date, time_slot, capacity, rsvp_count, external_link, description)
+            VALUES (${e.id}, ${e.title}, ${e.category}, ${e.organizer_name}, ${e.mode}, ${e.state}, ${e.city}, ${e.event_date}, ${e.time_slot}, ${e.capacity}, ${e.rsvp_count}, ${e.external_link || ""}, ${e.description})
+            ON CONFLICT (id) DO NOTHING
+          `;
+        }
+      }
+    );
+
+    // Competitive Exam Strategy & Resource Contributions
+    await sql`
+      CREATE TABLE IF NOT EXISTS exam_tips (
+        id TEXT PRIMARY KEY,
+        exam_id TEXT NOT NULL,
+        author_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+        author_name TEXT NOT NULL DEFAULT 'Aspirant / Mentor',
+        resource_title TEXT NOT NULL,
+        resource_type TEXT NOT NULL DEFAULT 'Free',
+        url TEXT NOT NULL DEFAULT '',
+        note TEXT NOT NULL DEFAULT '',
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `;
+    await sql`CREATE INDEX IF NOT EXISTS idx_exam_tips_exam ON exam_tips(exam_id)`;
+
+    // Private Wellness Mood & Reflection Check-ins
+    await sql`
+      CREATE TABLE IF NOT EXISTS wellness_checkins (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        mood TEXT NOT NULL DEFAULT 'Balanced',
+        energy_level INTEGER NOT NULL DEFAULT 3,
+        note TEXT NOT NULL DEFAULT '',
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `;
+    await sql`CREATE INDEX IF NOT EXISTS idx_wellness_user ON wellness_checkins(user_id, created_at DESC)`;
   })().catch((err) => {
     schemaReadyPromise = null;
     schemaReadyForUrl = null;
@@ -1555,32 +1631,51 @@ async function toggleBookmark(userId, itemType, itemId, title, url) {
 async function getUserDashboardData(userId) {
   await ensureSchema();
   const sql = getSql();
-  const [bookmarks, mentorRequests, teamRequests, applications, completedSteps] =
-    await Promise.all([
-      sql`SELECT item_type, item_id, title, url, created_at FROM bookmarks WHERE user_id = ${userId} ORDER BY created_at DESC`,
-      sql`
-        SELECT mr.*, m.name AS mentor_name, m.domain AS mentor_domain
-        FROM mentorship_requests mr
-        JOIN mentors m ON mr.mentor_id = m.id
-        WHERE mr.student_id = ${userId} OR m.user_id = ${userId}
-        ORDER BY mr.created_at DESC
-      `,
-      sql`
-        SELECT jr.*, t.hackathon_title, t.role_needed, t.author_name AS team_owner
-        FROM team_join_requests jr
-        JOIN hackathon_teams t ON jr.team_id = t.id
-        WHERE jr.requester_id = ${userId} OR t.author_id = ${userId}
-        ORDER BY jr.created_at DESC
-      `,
-      sql`
-        SELECT sa.*, s.company, s.role_title
-        FROM startup_applications sa
-        JOIN startups s ON sa.startup_id = s.id
-        WHERE sa.applicant_id = ${userId} OR s.author_id = ${userId}
-        ORDER BY sa.created_at DESC
-      `,
-      getRoadmapProgress(userId),
-    ]);
+  const [
+    bookmarks,
+    mentorRequests,
+    teamRequests,
+    applications,
+    completedSteps,
+    rsvpedEvents,
+    organizedEvents,
+    joinedCommunities,
+    wellnessCheckins,
+  ] = await Promise.all([
+    sql`SELECT item_type, item_id, title, url, created_at FROM bookmarks WHERE user_id = ${userId} ORDER BY created_at DESC`,
+    sql`
+      SELECT mr.*, m.name AS mentor_name, m.domain AS mentor_domain
+      FROM mentorship_requests mr
+      JOIN mentors m ON mr.mentor_id = m.id
+      WHERE mr.student_id = ${userId} OR m.user_id = ${userId}
+      ORDER BY mr.created_at DESC
+    `,
+    sql`
+      SELECT jr.*, t.hackathon_title, t.role_needed, t.author_name AS team_owner
+      FROM team_join_requests jr
+      JOIN hackathon_teams t ON jr.team_id = t.id
+      WHERE jr.requester_id = ${userId} OR t.author_id = ${userId}
+      ORDER BY jr.created_at DESC
+    `,
+    sql`
+      SELECT sa.*, s.company, s.role_title
+      FROM startup_applications sa
+      JOIN startups s ON sa.startup_id = s.id
+      WHERE sa.applicant_id = ${userId} OR s.author_id = ${userId}
+      ORDER BY sa.created_at DESC
+    `,
+    getRoadmapProgress(userId),
+    sql`
+      SELECT e.*
+      FROM event_rsvps er
+      JOIN events e ON er.event_id = e.id
+      WHERE er.user_id = ${userId}
+      ORDER BY er.created_at DESC
+    `,
+    sql`SELECT * FROM events WHERE organizer_id = ${userId} ORDER BY created_at DESC`,
+    sql`SELECT community_slug, joined_at FROM community_members WHERE user_id = ${userId}`,
+    sql`SELECT id, mood, energy_level, note, created_at FROM wellness_checkins WHERE user_id = ${userId} ORDER BY created_at DESC LIMIT 8`,
+  ]);
 
   return {
     bookmarks,
@@ -1588,6 +1683,10 @@ async function getUserDashboardData(userId) {
     teamRequests,
     applications,
     completedSteps,
+    rsvpedEvents,
+    organizedEvents,
+    joinedCommunities,
+    wellnessCheckins,
   };
 }
 
@@ -2039,6 +2138,174 @@ async function createCommunityPost({
   return rows[0];
 }
 
+// Event Organizing & RSVPs
+async function listEvents({
+  category = "",
+  mode = "",
+  state = "",
+  city = "",
+  search = "",
+  userId = "",
+} = {}) {
+  await ensureSchema();
+  const sql = getSql();
+  const [rows, rsvpRows] = await Promise.all([
+    sql`SELECT * FROM events ORDER BY rsvp_count DESC, created_at DESC`,
+    userId
+      ? sql`SELECT event_id FROM event_rsvps WHERE user_id = ${userId}`
+      : Promise.resolve([]),
+  ]);
+  const rsvpSet = new Set(rsvpRows.map((r) => r.event_id));
+  return rows
+    .filter((e) => {
+      const matchCat =
+        !category ||
+        category === "All" ||
+        e.category.toLowerCase() === category.toLowerCase();
+      const matchMode =
+        !mode ||
+        mode === "All" ||
+        e.mode.toLowerCase() === mode.toLowerCase();
+      const matchState =
+        !state ||
+        state === "All" ||
+        (e.state || "").toLowerCase() === state.toLowerCase();
+      const matchCity =
+        !city ||
+        city === "All" ||
+        (e.city || "").toLowerCase() === city.toLowerCase();
+      const matchSearch =
+        !search ||
+        `${e.title} ${e.category} ${e.organizer_name} ${e.city} ${e.state} ${e.description}`
+          .toLowerCase()
+          .includes(search.toLowerCase());
+      return matchCat && matchMode && matchState && matchCity && matchSearch;
+    })
+    .map((e) => ({
+      ...e,
+      isRsvped: rsvpSet.has(e.id),
+    }));
+}
+
+async function createEvent({
+  title,
+  category,
+  organizerId,
+  organizerName,
+  mode = "Hybrid",
+  state = "",
+  city = "",
+  eventDate = "",
+  timeSlot = "",
+  capacity = 100,
+  externalLink = "",
+  description = "",
+}) {
+  await ensureSchema();
+  const sql = getSql();
+  const id = generateId();
+  const safeCap = Math.max(5, Math.min(10000, Number(capacity) || 100));
+  const rows = await sql`
+    INSERT INTO events (id, title, category, organizer_id, organizer_name, mode, state, city, event_date, time_slot, capacity, rsvp_count, external_link, description)
+    VALUES (${id}, ${title}, ${category}, ${organizerId}, ${organizerName}, ${mode}, ${state}, ${city}, ${eventDate}, ${timeSlot}, ${safeCap}, 1, ${externalLink}, ${description})
+    RETURNING *
+  `;
+  if (organizerId) {
+    await sql`
+      INSERT INTO event_rsvps (event_id, user_id)
+      VALUES (${id}, ${organizerId})
+      ON CONFLICT DO NOTHING
+    `;
+    await sql`UPDATE users SET xp = xp + 20 WHERE id = ${organizerId}`;
+  }
+  return rows[0];
+}
+
+async function toggleEventRsvp({ eventId, userId }) {
+  await ensureSchema();
+  const sql = getSql();
+  const existing = await sql`
+    SELECT 1 FROM event_rsvps WHERE event_id = ${eventId} AND user_id = ${userId} LIMIT 1
+  `;
+  if (existing.length > 0) {
+    await sql`DELETE FROM event_rsvps WHERE event_id = ${eventId} AND user_id = ${userId}`;
+    await sql`UPDATE events SET rsvp_count = GREATEST(0, rsvp_count - 1) WHERE id = ${eventId}`;
+    return { rsvped: false };
+  }
+  await sql`
+    INSERT INTO event_rsvps (event_id, user_id)
+    VALUES (${eventId}, ${userId})
+    ON CONFLICT DO NOTHING
+  `;
+  await sql`UPDATE events SET rsvp_count = rsvp_count + 1 WHERE id = ${eventId}`;
+  await sql`UPDATE users SET xp = xp + 10 WHERE id = ${userId}`;
+  return { rsvped: true };
+}
+
+// Exam Prep Contributions
+async function listExamTips(examId = "") {
+  await ensureSchema();
+  const sql = getSql();
+  if (examId) {
+    return sql`SELECT * FROM exam_tips WHERE exam_id = ${examId} ORDER BY created_at DESC`;
+  }
+  return sql`SELECT * FROM exam_tips ORDER BY created_at DESC`;
+}
+
+async function createExamTip({
+  examId,
+  authorId,
+  authorName,
+  resourceTitle,
+  resourceType = "Free",
+  url = "",
+  note = "",
+}) {
+  await ensureSchema();
+  const sql = getSql();
+  const id = generateId();
+  const rows = await sql`
+    INSERT INTO exam_tips (id, exam_id, author_id, author_name, resource_title, resource_type, url, note)
+    VALUES (${id}, ${examId}, ${authorId}, ${authorName}, ${resourceTitle}, ${resourceType}, ${url}, ${note})
+    RETURNING *
+  `;
+  if (authorId) {
+    await sql`UPDATE users SET xp = xp + 15 WHERE id = ${authorId}`;
+  }
+  return rows[0];
+}
+
+// Private Wellness Mood Check-ins
+async function listWellnessCheckins(userId) {
+  await ensureSchema();
+  const sql = getSql();
+  return sql`
+    SELECT id, mood, energy_level, note, created_at
+    FROM wellness_checkins
+    WHERE user_id = ${userId}
+    ORDER BY created_at DESC
+    LIMIT 10
+  `;
+}
+
+async function createWellnessCheckin({
+  userId,
+  mood = "Balanced",
+  energyLevel = 3,
+  note = "",
+}) {
+  await ensureSchema();
+  const sql = getSql();
+  const id = generateId();
+  const safeEnergy = Math.max(1, Math.min(5, Number(energyLevel) || 3));
+  const rows = await sql`
+    INSERT INTO wellness_checkins (id, user_id, mood, energy_level, note)
+    VALUES (${id}, ${userId}, ${mood}, ${safeEnergy}, ${note})
+    RETURNING id, mood, energy_level, note, created_at
+  `;
+  return rows[0];
+}
+
 module.exports = {
   getDatabaseUrl,
   ensureSchema,
@@ -2102,4 +2369,11 @@ module.exports = {
   toggleCommunityMembership,
   listCommunityPosts,
   createCommunityPost,
+  listEvents,
+  createEvent,
+  toggleEventRsvp,
+  listExamTips,
+  createExamTip,
+  listWellnessCheckins,
+  createWellnessCheckin,
 };
