@@ -4,6 +4,7 @@ const http = require("node:http");
 const jwt = require("jsonwebtoken");
 
 const app = require("../src/app");
+const store = require("../src/db/store");
 const verifyToken = require("../src/functions/verifyToken");
 const { sortByQuestions, sortByAnswers } = require("../src/functions/sortMethods");
 
@@ -50,7 +51,20 @@ function request(server, method, path, { body = null, headers = {} } = {}) {
   });
 }
 
-test("Express app renders public pages and handles redirects cleanly", async (t) => {
+function stubStore(t, overrides) {
+  const originals = new Map();
+  for (const [key, impl] of Object.entries(overrides)) {
+    originals.set(key, store[key]);
+    store[key] = impl;
+  }
+  t.after(() => {
+    for (const [key, orig] of originals.entries()) {
+      store[key] = orig;
+    }
+  });
+}
+
+async function startTestServer(t) {
   const server = await new Promise((resolve) => {
     const srv = app.listen(0, "127.0.0.1", () => resolve(srv));
   });
@@ -61,11 +75,24 @@ test("Express app renders public pages and handles redirects cleanly", async (t)
         server.close(resolve);
       })
   );
+  return server;
+}
+
+test("Express app renders public pages and handles redirects cleanly", async (t) => {
+  stubStore(t, {
+    checkHealth: async () => ({
+      dbConfigured: true,
+      dbBackend: "postgres",
+      dbConnected: true,
+    }),
+  });
+  const server = await startTestServer(t);
 
   const health = await request(server, "GET", "/health");
   assert.equal(health.status, 200);
   const healthJson = JSON.parse(health.body);
   assert.equal(healthJson.ok, true);
+  assert.equal(healthJson.dbConnected, true);
 
   const home = await request(server, "GET", "/");
   assert.equal(home.status, 200);
@@ -128,21 +155,18 @@ test("verifyToken validates auth-token header correctly", () => {
   const secret = process.env.JWT_SECRET || "Mylittlesecret";
   const token = jwt.sign({ _id: "507f1f77bcf86cd799439011" }, secret);
 
-  const makeRes = () => {
-    const res = {
-      statusCode: 200,
-      body: "",
-      status(code) {
-        this.statusCode = code;
-        return this;
-      },
-      send(msg) {
-        this.body = msg;
-        return this;
-      },
-    };
-    return res;
-  };
+  const makeRes = () => ({
+    statusCode: 200,
+    body: "",
+    status(code) {
+      this.statusCode = code;
+      return this;
+    },
+    send(msg) {
+      this.body = msg;
+      return this;
+    },
+  });
 
   const resMissing = makeRes();
   verifyToken({ header: () => undefined }, resMissing, () => {
@@ -165,87 +189,53 @@ test("verifyToken validates auth-token header correctly", () => {
   assert.equal(reqValid.user._id, "507f1f77bcf86cd799439011");
 });
 
-test("DB-backed GET routes render questions, leaderboards, and answers cleanly", async (t) => {
-  const mongoose = require("mongoose");
-  const User = require("../src/models/user");
-  const Question = require("../src/models/question");
-  const Answer = require("../src/models/answer");
+test("DB-backed GET and POST routes handle questions, answers, and leaderboards cleanly", async (t) => {
+  const user1Id = "507f1f77bcf86cd799439011";
+  const user2Id = "507f1f77bcf86cd799439012";
+  const q1Id = "507f1f77bcf86cd799439021";
 
-  const user1Id = new mongoose.Types.ObjectId("507f1f77bcf86cd799439011");
-  const user2Id = new mongoose.Types.ObjectId("507f1f77bcf86cd799439012");
-  const q1Id = new mongoose.Types.ObjectId("507f1f77bcf86cd799439021");
+  let createdQuestion = null;
+  let createdAnswer = null;
 
-  const origReadyStateDesc = Object.getOwnPropertyDescriptor(
-    mongoose.connection,
-    "readyState"
-  );
-  const origQuestionFind = Object.getOwnPropertyDescriptor(Question, "find");
-  const origQuestionFindById = Object.getOwnPropertyDescriptor(
-    Question,
-    "findById"
-  );
-  const origUserFind = Object.getOwnPropertyDescriptor(User, "find");
-  const origAnswerFind = Object.getOwnPropertyDescriptor(Answer, "find");
-
-  Object.defineProperty(mongoose.connection, "readyState", {
-    value: 1,
-    configurable: true,
+  stubStore(t, {
+    findQuestionsByCategory: async () => [
+      { id: q1Id, question: "How is hostel WiFi?", category: "Hostel" },
+    ],
+    listUsers: async () => [
+      { id: user1Id, username: "alice", question_count: 10, answer_count: 1 },
+      { id: user2Id, username: "bob", question_count: 2, answer_count: 20 },
+    ],
+    findQuestionById: async (id) =>
+      id === q1Id
+        ? { id: q1Id, question: "How is hostel WiFi?", category: "Hostel" }
+        : null,
+    findUserById: async (id) =>
+      id === user1Id ? { id: user1Id, username: "alice" } : null,
+    findAnswersByQuestion: async () => [
+      { ans_txt: "Works great in Block A", author: "bob" },
+      { ans_txt: "Check router settings", author: "Anonymous" },
+    ],
+    createQuestion: async (payload) => {
+      createdQuestion = payload;
+      return { id: q1Id, ...payload };
+    },
+    createAnswer: async (payload) => {
+      createdAnswer = payload;
+      return { id: "507f1f77bcf86cd799439031", ...payload };
+    },
   });
-  Question.find = async () => [
-    { _id: q1Id, question: "How is hostel WiFi?", category: "Hostel" },
-  ];
-  User.find = async (query) => {
-    if (query && query._id && query._id.$in) {
-      return [{ _id: user2Id, username: "bob" }];
-    }
-    return [
-      { _id: user1Id, username: "alice", question_count: 10, answer_count: 1 },
-      { _id: user2Id, username: "bob", question_count: 2, answer_count: 20 },
-    ];
-  };
-  Question.findById = async () => ({
-    _id: q1Id,
-    question: "How is hostel WiFi?",
-    category: "Hostel",
-  });
-  Answer.find = async () => [
-    { answer: { answer_txt: "Works great in Block A", author: user2Id } },
-    { answer: { answer_txt: "Check router settings", author: null } },
-  ];
 
-  const server = await new Promise((resolve) => {
-    const srv = app.listen(0, "127.0.0.1", () => resolve(srv));
-  });
-  t.after(() => {
-    const restore = (obj, key, desc) => {
-      if (desc) {
-        Object.defineProperty(obj, key, desc);
-      } else {
-        delete obj[key];
-      }
-    };
-    restore(mongoose.connection, "readyState", origReadyStateDesc);
-    restore(Question, "find", origQuestionFind);
-    restore(Question, "findById", origQuestionFindById);
-    restore(User, "find", origUserFind);
-    restore(Answer, "find", origAnswerFind);
-
-    return new Promise((resolve) => {
-      server.closeAllConnections?.();
-      server.close(resolve);
-    });
-  });
+  const server = await startTestServer(t);
 
   const qRes = await request(server, "GET", "/questions?cat=Hostel");
   assert.equal(qRes.status, 200);
   assert.match(qRes.body, /How is hostel WiFi\?/);
-  // Inquisitive Rankers should list alice as #1, Solutionists should list bob as #1
   const rankersSection = qRes.body.split("Solutionists")[0];
   const solutionistsSection = qRes.body.split("Solutionists")[1];
   assert.match(rankersSection, /1\. alice/);
   assert.match(solutionistsSection, /1\. bob/);
 
-  const aRes = await request(server, "GET", `/answers?q_id=${q1Id.toString()}`);
+  const aRes = await request(server, "GET", `/answers?q_id=${q1Id}`);
   assert.equal(aRes.status, 200);
   assert.match(aRes.body, /2 Answers/);
   assert.match(aRes.body, /Works great in Block A/);
@@ -254,5 +244,32 @@ test("DB-backed GET routes render questions, leaderboards, and answers cleanly",
 
   const badAns = await request(server, "GET", "/answers?q_id=not-an-objectid");
   assert.equal(badAns.status, 400);
-});
 
+  const postQuestion = await request(server, "POST", "/questions", {
+    body: `userId=${user1Id}&category=Hostel&question=Is+mess+open%3F`,
+  });
+  assert.equal(postQuestion.status, 302);
+  assert.equal(
+    postQuestion.headers.location,
+    `/questions/${user1Id}?cat=Hostel`
+  );
+  assert.deepEqual(createdQuestion, {
+    question: "Is mess open?",
+    category: "Hostel",
+    ownerId: user1Id,
+  });
+
+  const postAnswer = await request(server, "POST", "/answer_qn", {
+    body: `userId=${user1Id}&q_id=${q1Id}&category=Hostel&answer=Yes+open+till+10pm`,
+  });
+  assert.equal(postAnswer.status, 302);
+  assert.equal(
+    postAnswer.headers.location,
+    `/answers/${user1Id}?cat=Hostel&q_id=${q1Id}`
+  );
+  assert.deepEqual(createdAnswer, {
+    questionId: q1Id,
+    answerTxt: "Yes open till 10pm",
+    authorId: user1Id,
+  });
+});

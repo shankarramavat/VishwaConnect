@@ -1,16 +1,22 @@
 const express = require("express");
 const router = new express.Router();
-const mongoose = require("mongoose");
 const bcrypt = require("bcryptjs"); //encryption
 const jwt = require("jsonwebtoken"); //session store
-const User = require("../models/user");
-const Question = require("../models/question");
-const Answer = require("../models/answer");
 const { sortByQuestions, sortByAnswers } = require("../functions/sortMethods");
-const connectDB = require("../db/mongoose");
+const store = require("../db/store");
 
 function getJwtSecret() {
   return process.env.JWT_SECRET || "Mylittlesecret";
+}
+
+function isValidId(id) {
+  return (
+    typeof id === "string" &&
+    (/^[a-f0-9]{24}$/i.test(id) ||
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+        id
+      ))
+  );
 }
 
 function asyncHandler(fn) {
@@ -74,19 +80,19 @@ function getLeaderboards(users) {
 async function renderQuestionsPage(req, res, { userId, disabled }) {
   const category = decodeCategory(req.query.cat);
   if (!category) {
-    return res.redirect(userId ? `/cards/${encodeURIComponent(userId)}` : "/cards");
+    return res.redirect(
+      userId ? `/cards/${encodeURIComponent(userId)}` : "/cards"
+    );
   }
 
-  await connectDB();
-
   const [questions, users] = await Promise.all([
-    Question.find({ category }),
-    User.find({}),
+    store.findQuestionsByCategory(category),
+    store.listUsers(),
   ]);
 
   const { most_questions_asked, most_answers_given } = getLeaderboards(users);
   const questions_arr = questions.map((question, idx) => ({
-    q_id: question._id.valueOf(),
+    q_id: question.id,
     q_txt: question.question,
     index: idx + 1,
     disabled,
@@ -104,43 +110,22 @@ async function renderQuestionsPage(req, res, { userId, disabled }) {
 
 async function renderAnswersPage(req, res, { userId, disabled }) {
   const qId = req.query.q_id ? String(req.query.q_id).trim() : "";
-  if (!mongoose.Types.ObjectId.isValid(qId)) {
+  if (!isValidId(qId)) {
     return res.status(400).send("Invalid question ID");
   }
 
-  await connectDB();
-
-  const questionObjectId = new mongoose.Types.ObjectId(qId);
-  const question = await Question.findById(questionObjectId);
+  const question = await store.findQuestionById(qId);
   if (!question) {
     return res.status(404).send("Question not found");
   }
 
-  const answers = await Answer.find({ ref_question: questionObjectId });
-  const authorIds = answers
-    .map((item) => item.answer && item.answer.author)
-    .filter(Boolean);
-  const authors = authorIds.length
-    ? await User.find({ _id: { $in: authorIds } })
-    : [];
-  const authorMap = new Map(
-    authors.map((author) => [author._id.toString(), author.username])
-  );
-
-  const answers_list = answers.map((item) => {
-    const authorId =
-      item.answer && item.answer.author ? item.answer.author.toString() : "";
-    return {
-      ans_txt: item.answer ? item.answer.answer_txt : "",
-      author: authorMap.get(authorId) || "Anonymous",
-    };
-  });
+  const answers_list = await store.findAnswersByQuestion(qId);
 
   return res.render("answers", {
     disabled,
     q_txt: question.question,
     answers_list,
-    no_of_answers: answers.length,
+    no_of_answers: answers_list.length,
     q_id: qId,
     userId: userId || "",
     category: decodeCategory(req.query.cat) || question.category || "",
@@ -201,8 +186,6 @@ router.get(
 router.post(
   "/register",
   asyncHandler(async (req, res) => {
-    await connectDB();
-
     const username = req.body.username ? String(req.body.username).trim() : "";
     const email = req.body.email
       ? String(req.body.email).trim().toLowerCase()
@@ -220,8 +203,8 @@ router.post(
     }
 
     const [emailExist, usernameExists] = await Promise.all([
-      User.findOne({ email }),
-      User.findOne({ username }),
+      store.findUserByEmail(email),
+      store.findUserByUsername(username),
     ]);
 
     if (emailExist) {
@@ -235,20 +218,21 @@ router.post(
 
     const salt = await bcrypt.genSalt(7);
     const hashPassword = await bcrypt.hash(password, salt);
-    const user = new User({
-      username,
-      email,
-      password: hashPassword,
-    });
 
     try {
-      const savedUser = await user.save();
-      const token = jwt.sign({ _id: savedUser._id }, getJwtSecret());
+      const savedUser = await store.createUser({
+        username,
+        email,
+        passwordHash: hashPassword,
+      });
+      const token = jwt.sign({ _id: savedUser.id }, getJwtSecret());
       res.header("auth-token", token);
-      return res.redirect(`/cards/${savedUser._id.valueOf()}`);
+      return res.redirect(`/cards/${savedUser.id}`);
     } catch (e) {
-      if (e && e.code === 11000) {
-        return res.render("register", { error: "Email already exists" });
+      if (e && (e.code === 11000 || e.code === "23505")) {
+        return res.render("register", {
+          error: "Email or username already exists",
+        });
       }
       return res.status(400).send(e.message || "Registration failed");
     }
@@ -258,8 +242,6 @@ router.post(
 router.post(
   "/login",
   asyncHandler(async (req, res) => {
-    await connectDB();
-
     const email = req.body.email
       ? String(req.body.email).trim().toLowerCase()
       : "";
@@ -269,7 +251,7 @@ router.post(
       return res.render("login", { error: "Email and password are required" });
     }
 
-    const user = await User.findOne({ email });
+    const user = await store.findUserByEmail(email);
     if (!user) {
       return res.render("login", { error: "No such email exists" });
     }
@@ -279,9 +261,9 @@ router.post(
       return res.render("login", { error: "Invalid password" });
     }
 
-    const token = jwt.sign({ _id: user._id }, getJwtSecret());
+    const token = jwt.sign({ _id: user.id }, getJwtSecret());
     res.header("auth-token", token);
-    return res.redirect(`/cards/${user._id.valueOf()}`);
+    return res.redirect(`/cards/${user.id}`);
   })
 );
 
@@ -307,8 +289,6 @@ router.post("/cards", (req, res) => {
 router.post(
   "/questions",
   asyncHandler(async (req, res) => {
-    await connectDB();
-
     const refererUrl = parseReferer(req);
     const userId =
       (req.body.userId && String(req.body.userId).trim()) ||
@@ -322,7 +302,12 @@ router.post(
       ? String(req.body.question).trim()
       : "";
 
-    if (!mongoose.Types.ObjectId.isValid(userId)) {
+    if (!isValidId(userId)) {
+      return res.redirect("/login");
+    }
+
+    const owner = await store.findUserById(userId);
+    if (!owner) {
       return res.redirect("/login");
     }
 
@@ -334,21 +319,15 @@ router.post(
       );
     }
 
-    const userObjectId = new mongoose.Types.ObjectId(userId);
-    const question = new Question({
+    await store.createQuestion({
       question: questionText,
-      category,
-      owner: userObjectId,
-    });
-
-    await question.save();
-    await User.findByIdAndUpdate(userObjectId, {
-      $inc: { question_count: 1 },
+      category: category || "Others",
+      ownerId: userId,
     });
 
     return res.redirect(
       `/questions/${encodeURIComponent(userId)}?cat=${encodeURIComponent(
-        category
+        category || "Others"
       )}`
     );
   })
@@ -357,14 +336,12 @@ router.post(
 router.post(
   "/answers",
   asyncHandler(async (req, res) => {
-    await connectDB();
-
     const qId = req.body.q_id ? String(req.body.q_id).trim() : "";
-    if (!mongoose.Types.ObjectId.isValid(qId)) {
+    if (!isValidId(qId)) {
       return res.status(400).send("Invalid question ID");
     }
 
-    const question = await Question.findById(new mongoose.Types.ObjectId(qId));
+    const question = await store.findQuestionById(qId);
     if (!question) {
       return res.status(404).send("Question not found");
     }
@@ -397,8 +374,6 @@ router.post(
 router.post(
   "/answer_qn",
   asyncHandler(async (req, res) => {
-    await connectDB();
-
     const refererUrl = parseReferer(req);
     const qId =
       (req.body.q_id && String(req.body.q_id).trim()) ||
@@ -411,11 +386,22 @@ router.post(
     );
     const answerText = req.body.answer ? String(req.body.answer).trim() : "";
 
-    if (!mongoose.Types.ObjectId.isValid(userId)) {
+    if (!isValidId(userId)) {
       return res.redirect("/login");
     }
-    if (!mongoose.Types.ObjectId.isValid(qId)) {
+    if (!isValidId(qId)) {
       return res.status(400).send("Invalid question ID");
+    }
+
+    const [author, question] = await Promise.all([
+      store.findUserById(userId),
+      store.findQuestionById(qId),
+    ]);
+    if (!author) {
+      return res.redirect("/login");
+    }
+    if (!question) {
+      return res.status(404).send("Question not found");
     }
 
     const params = new URLSearchParams();
@@ -431,20 +417,10 @@ router.post(
       return res.redirect(redirectTarget);
     }
 
-    const userObjectId = new mongoose.Types.ObjectId(userId);
-    const questionObjectId = new mongoose.Types.ObjectId(qId);
-
-    const answer = new Answer({
-      ref_question: questionObjectId,
-      answer: {
-        answer_txt: answerText,
-        author: userObjectId,
-      },
-    });
-
-    await answer.save();
-    await User.findByIdAndUpdate(userObjectId, {
-      $inc: { answer_count: 1 },
+    await store.createAnswer({
+      questionId: qId,
+      answerTxt: answerText,
+      authorId: userId,
     });
 
     return res.redirect(redirectTarget);

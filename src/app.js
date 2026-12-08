@@ -2,8 +2,11 @@ const express = require("express"); //url translation
 const path = require("path"); //local path configure
 const hbs = require("hbs"); //dynamic html
 const bodyParser = require("body-parser"); //client server communication module
-const mongoose = require("mongoose");
-require("dotenv").config(); //hidden variable
+const dotenv = require("dotenv");
+const store = require("./db/store");
+
+dotenv.config({ path: path.join(__dirname, "../.env.local") });
+dotenv.config();
 
 const app = express(); //instance class
 const port = process.env.PORT || 3000;
@@ -21,12 +24,16 @@ app.set("views", templates_path);
 
 hbs.registerPartials(partials_path);
 
-app.get("/health", (req, res) => {
-  res.status(200).json({
-    ok: true,
-    dbConfigured: Boolean(process.env.MONGODB_URL || process.env.MONGODB_URI),
-    dbConnected: mongoose.connection.readyState === 1,
-  });
+app.get("/health", async (req, res, next) => {
+  try {
+    const dbStatus = await store.checkHealth();
+    res.status(200).json({
+      ok: true,
+      ...dbStatus,
+    });
+  } catch (err) {
+    next(err);
+  }
 });
 
 const userRouter = require("./routers/user");
