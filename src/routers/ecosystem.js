@@ -5,6 +5,7 @@ const {
   PLACEMENT_TRACKS,
   RESUME_CHECKLIST,
   LEARNING_DOMAINS,
+  DOMAIN_GROUPS,
 } = require("../db/seedData");
 const { requireAuth } = require("../middleware/auth");
 
@@ -19,27 +20,39 @@ const GOV_COUNTRIES = [
   "Global / International",
 ];
 
+const ALLOWED_UPVOTE_TYPES = new Set([
+  "answer",
+  "blog",
+  "project",
+  "experience",
+  "resource",
+]);
+
 function asyncHandler(fn) {
   return (req, res, next) => {
     Promise.resolve(fn(req, res, next)).catch(next);
   };
 }
 
-// All ecosystem exploration routes require login
-router.use(requireAuth);
-
-// 1. Placement Series, Roadmaps & Interview Vault
+// 1. Placement Series, Roadmaps & Interview Vault (Free explore; login to save progress or post)
 router.get(
   "/placement",
   asyncHandler(async (req, res) => {
     const search = req.query.q ? String(req.query.q).trim() : "";
+    const groupFilter = req.query.group ? String(req.query.group).trim() : "";
     const [completedSteps, experiences] = await Promise.all([
-      store.getRoadmapProgress(req.user.id),
+      req.user ? store.getRoadmapProgress(req.user.id) : [],
       store.listInterviewExperiences({ search }),
     ]);
 
     const completedSet = new Set(completedSteps);
-    const tracks = PLACEMENT_TRACKS.map((track) => {
+    const filteredTracks = PLACEMENT_TRACKS.filter(
+      (t) =>
+        !groupFilter ||
+        groupFilter === "All" ||
+        t.group.toLowerCase() === groupFilter.toLowerCase()
+    );
+    const tracks = filteredTracks.map((track) => {
       const steps = track.steps.map((step) => ({
         ...step,
         completed: completedSet.has(step.id),
@@ -61,8 +74,10 @@ router.get(
     }));
 
     res.render("placement", {
-      pageTitle: "Placement Series & Zero-to-Hero Roadmaps",
+      pageTitle: "All-Domain Zero-to-Hero Roadmaps & Interview Vault",
       activeNav: "placement",
+      domainGroups: DOMAIN_GROUPS,
+      groupFilter,
       tracks,
       checklist,
       experiences,
@@ -74,6 +89,7 @@ router.get(
 
 router.post(
   "/placement/experiences",
+  requireAuth,
   asyncHandler(async (req, res) => {
     const company = req.body.company ? String(req.body.company).trim() : "";
     const role = req.body.role ? String(req.body.role).trim() : "";
@@ -106,6 +122,7 @@ router.post(
 
 router.post(
   "/api/roadmaps/toggle",
+  requireAuth,
   asyncHandler(async (req, res) => {
     const stepId = req.body.stepId ? String(req.body.stepId).trim() : "";
     if (!stepId) {
@@ -116,16 +133,18 @@ router.post(
   })
 );
 
-// 2. Domain Resources (YouTube Videos, Free Websites, Paid Courses)
+// 2. Domain Resources (YouTube, Free Websites, Paid Courses across Tech, Design, Finance & Non-Tech)
 router.get(
   "/resources",
   asyncHandler(async (req, res) => {
+    const domainGroup = req.query.group ? String(req.query.group).trim() : "";
     const domain = req.query.domain ? String(req.query.domain).trim() : "";
     const resourceType = req.query.type ? String(req.query.type).trim() : "";
     const pricing = req.query.pricing ? String(req.query.pricing).trim() : "";
     const search = req.query.q ? String(req.query.q).trim() : "";
 
     const resources = await store.listDomainResources({
+      domainGroup,
       domain,
       resourceType,
       pricing,
@@ -133,10 +152,12 @@ router.get(
     });
 
     res.render("resources", {
-      pageTitle: "Domain Learning Hub — YouTube, Free & Paid Resources",
+      pageTitle: "All-Domain Learning Hub — YouTube, Free & Paid Resources",
       activeNav: "resources",
+      domainGroups: DOMAIN_GROUPS,
       domains: LEARNING_DOMAINS,
       resources,
+      domainGroup,
       domain,
       resourceType,
       pricing,
@@ -148,7 +169,11 @@ router.get(
 
 router.post(
   "/resources",
+  requireAuth,
   asyncHandler(async (req, res) => {
+    const domainGroup = req.body.domain_group
+      ? String(req.body.domain_group).trim()
+      : "Technical";
     const domain = req.body.domain
       ? String(req.body.domain).trim()
       : "DSA & Coding Interviews";
@@ -176,6 +201,7 @@ router.post(
     }
 
     await store.createDomainResource({
+      domainGroup,
       domain,
       resourceType,
       isPaid,
@@ -191,7 +217,7 @@ router.post(
   })
 );
 
-// 3. Country-Wise Government & Public Sector Jobs
+// 3. Country-Wise Government Jobs (Free explore; login to post or bookmark)
 router.get(
   "/gov-jobs",
   asyncHandler(async (req, res) => {
@@ -218,6 +244,7 @@ router.get(
 
 router.post(
   "/gov-jobs",
+  requireAuth,
   asyncHandler(async (req, res) => {
     const country = req.body.country ? String(req.body.country).trim() : "India";
     const agency = req.body.agency ? String(req.body.agency).trim() : "";
@@ -255,36 +282,44 @@ router.post(
   })
 );
 
-// 4. Global Peers Directory (LinkedIn Connect + Private Chat)
+// 4. Peers & District Connect Directory (Free explore; State + City/District filter e.g. Maharashtra -> Pune)
 router.get(
   "/people",
   asyncHandler(async (req, res) => {
     const domain = req.query.domain ? String(req.query.domain).trim() : "";
+    const state = req.query.state ? String(req.query.state).trim() : "";
+    const city = req.query.city ? String(req.query.city).trim() : "";
     const country = req.query.country ? String(req.query.country).trim() : "";
     const search = req.query.q ? String(req.query.q).trim() : "";
 
     const peers = await store.listPeers({
       domain,
+      state,
+      city,
       country,
       search,
-      excludeUserId: req.user.id,
+      excludeUserId: req.user ? req.user.id : "",
     });
 
     res.render("people", {
-      pageTitle: "Global Peers — LinkedIn Connect & Private Chat",
+      pageTitle: "Peers & District Connect — LinkedIn & Private Chat",
       activeNav: "people",
       domains: LEARNING_DOMAINS,
       peers,
       domain,
+      state,
+      city,
       country,
       search,
+      districtLockActive: Boolean(state || city),
     });
   })
 );
 
-// 5. Private 1-on-1 Student Chat
+// 5. Private 1-on-1 Student Chat (Login required)
 router.get(
   "/chat",
+  requireAuth,
   asyncHandler(async (req, res) => {
     const [conversations, peers] = await Promise.all([
       store.listChatConversations(req.user.id),
@@ -309,6 +344,7 @@ router.get(
 
 router.get(
   "/chat/:peerId",
+  requireAuth,
   asyncHandler(async (req, res) => {
     const peerId = req.params.peerId;
     const [activePeer, conversations, peers] = await Promise.all([
@@ -340,6 +376,7 @@ router.get(
 
 router.post(
   "/chat/:peerId",
+  requireAuth,
   asyncHandler(async (req, res) => {
     const peerId = req.params.peerId;
     const body = req.body.message ? String(req.body.message).trim() : "";
@@ -359,7 +396,12 @@ router.post(
 
 router.get(
   "/api/chat/:peerId/messages",
+  requireAuth,
   asyncHandler(async (req, res) => {
+    const peer = await store.findUserById(req.params.peerId);
+    if (!peer) {
+      return res.status(404).json({ ok: false, error: "User not found" });
+    }
     const rawMessages = await store.getPrivateMessages(
       req.user.id,
       req.params.peerId
@@ -374,6 +416,7 @@ router.get(
 
 router.post(
   "/api/chat/:peerId/messages",
+  requireAuth,
   asyncHandler(async (req, res) => {
     const peerId = req.params.peerId;
     const body = req.body.message ? String(req.body.message).trim() : "";
@@ -400,7 +443,7 @@ router.post(
   })
 );
 
-// 6. Hackathons & Partner Finder
+// 6. Hackathons & Partner Finder (Free explore; login to post/join)
 router.get(
   "/hackathons",
   asyncHandler(async (req, res) => {
@@ -429,6 +472,7 @@ router.get(
 
 router.post(
   "/hackathons",
+  requireAuth,
   asyncHandler(async (req, res) => {
     const title = req.body.title ? String(req.body.title).trim() : "";
     const organizer = req.body.organizer
@@ -470,6 +514,7 @@ router.post(
 
 router.post(
   "/hackathons/teams",
+  requireAuth,
   asyncHandler(async (req, res) => {
     const hackathonTitle = req.body.hackathon_title
       ? String(req.body.hackathon_title).trim()
@@ -506,8 +551,13 @@ router.post(
 
 router.post(
   "/hackathons/teams/:teamId/join",
+  requireAuth,
   asyncHandler(async (req, res) => {
     const teamId = req.params.teamId;
+    const team = await store.findHackathonTeamById(teamId);
+    if (!team) {
+      return res.status(404).send("Hackathon team not found");
+    }
     const skills = req.body.skills
       ? String(req.body.skills).trim()
       : req.user.skills || "";
@@ -526,7 +576,7 @@ router.post(
   })
 );
 
-// 7. Startup Openings & Project Co-Builder Board
+// 7. Startup Openings & Project Co-Builder Board (Free explore; login to post/apply)
 router.get(
   "/startups",
   asyncHandler(async (req, res) => {
@@ -553,6 +603,7 @@ router.get(
 
 router.post(
   "/startups",
+  requireAuth,
   asyncHandler(async (req, res) => {
     const company = req.body.company ? String(req.body.company).trim() : "";
     const stage = req.body.stage
@@ -599,8 +650,13 @@ router.post(
 
 router.post(
   "/startups/:startupId/apply",
+  requireAuth,
   asyncHandler(async (req, res) => {
     const startupId = req.params.startupId;
+    const startup = await store.findStartupById(startupId);
+    if (!startup) {
+      return res.status(404).send("Startup opening not found");
+    }
     const note = req.body.note ? String(req.body.note).trim() : "";
     const portfolioUrl = req.body.portfolio_url
       ? String(req.body.portfolio_url).trim()
@@ -620,6 +676,7 @@ router.post(
 
 router.post(
   "/projects",
+  requireAuth,
   asyncHandler(async (req, res) => {
     const title = req.body.title ? String(req.body.title).trim() : "";
     const stack = req.body.stack ? String(req.body.stack).trim() : "";
@@ -646,41 +703,92 @@ router.post(
   })
 );
 
-// 8. Research Guidance & Mentors
+// 8. Mentors, Teachers & Research Guides (State + City/District filter, Free & Paid with 1st Session FREE)
 router.get(
   "/mentors",
   asyncHandler(async (req, res) => {
+    const domainGroup = req.query.group ? String(req.query.group).trim() : "";
     const domain = req.query.domain ? String(req.query.domain).trim() : "";
+    const state = req.query.state ? String(req.query.state).trim() : "";
+    const city = req.query.city ? String(req.query.city).trim() : "";
+    const serviceType = req.query.service
+      ? String(req.query.service).trim()
+      : "";
     const search = req.query.q ? String(req.query.q).trim() : "";
-    const mentors = await store.listMentors({ domain, search });
+
+    const [rawMentors, bookedIds] = await Promise.all([
+      store.listMentors({
+        domainGroup,
+        domain,
+        state,
+        city,
+        serviceType,
+        search,
+      }),
+      req.user ? store.getStudentBookedMentorIds(req.user.id) : [],
+    ]);
+
+    const bookedSet = new Set(bookedIds);
+    const mentors = rawMentors.map((m) => ({
+      ...m,
+      firstSessionAvailable: !bookedSet.has(m.id),
+    }));
 
     res.render("mentors", {
-      pageTitle: "Research Guidance & Mentors",
+      pageTitle: "Mentors, Teachers & Research Guides (1st Session Free)",
       activeNav: "mentors",
+      domainGroups: DOMAIN_GROUPS,
+      domains: LEARNING_DOMAINS,
       mentors,
+      domainGroup,
       domain,
+      state,
+      city,
+      serviceType,
       search,
       registered: req.query.registered === "1",
       requested: req.query.requested === "1",
+      trialType: req.query.trial || "",
     });
   })
 );
 
 router.post(
   "/mentors",
+  requireAuth,
   asyncHandler(async (req, res) => {
     const name = req.body.name ? String(req.body.name).trim() : req.user.username;
+    const mentorRole = req.body.mentor_role
+      ? String(req.body.mentor_role).trim()
+      : "Mentor";
     const headline = req.body.headline ? String(req.body.headline).trim() : "";
+    const domainGroup = req.body.domain_group
+      ? String(req.body.domain_group).trim()
+      : "Technical";
     const domain = req.body.domain
       ? String(req.body.domain).trim()
-      : "Research & AI/ML";
+      : "DSA & Coding Interviews";
+    const state = req.body.state ? String(req.body.state).trim() : req.user.state || "";
+    const city = req.body.city ? String(req.body.city).trim() : req.user.city || "";
+    const country = req.body.country
+      ? String(req.body.country).trim()
+      : req.user.country || "India";
     const affiliation = req.body.affiliation
       ? String(req.body.affiliation).trim()
       : req.user.college || "";
+    const serviceType = req.body.service_type
+      ? String(req.body.service_type).trim()
+      : "Free";
+    const priceLabel = req.body.price_label
+      ? String(req.body.price_label).trim()
+      : "";
     const availability = req.body.availability
       ? String(req.body.availability).trim()
       : "";
     const topics = req.body.topics ? String(req.body.topics).trim() : "";
+    const linkedinUrl = req.body.linkedin_url
+      ? String(req.body.linkedin_url).trim()
+      : req.user.linkedin_url || "";
     const bio = req.body.bio ? String(req.body.bio).trim() : "";
 
     if (!headline || !topics) {
@@ -690,11 +798,19 @@ router.post(
     await store.createMentor({
       userId: req.user.id,
       name,
+      mentorRole,
       headline,
+      domainGroup,
       domain,
+      state,
+      city,
+      country,
       affiliation,
+      serviceType,
+      priceLabel,
       availability,
       topics,
+      linkedinUrl,
       bio,
     });
     return res.redirect("/mentors?registered=1");
@@ -703,6 +819,7 @@ router.post(
 
 router.post(
   "/mentors/:mentorId/request",
+  requireAuth,
   asyncHandler(async (req, res) => {
     const mentorId = req.params.mentorId;
     const topic = req.body.topic ? String(req.body.topic).trim() : "";
@@ -712,18 +829,20 @@ router.post(
       return res.redirect("/mentors");
     }
 
-    await store.createMentorshipRequest({
+    const booking = await store.createMentorshipRequest({
       mentorId,
       studentId: req.user.id,
       studentName: req.user.username,
       topic,
       message,
     });
-    return res.redirect("/mentors?requested=1");
+    return res.redirect(
+      `/mentors?requested=1&trial=${booking.is_free_trial ? "free" : "standard"}`
+    );
   })
 );
 
-// 9. Learning Blogs
+// 9. Learning Blogs (Free explore; login to write/comment)
 router.get(
   "/blogs",
   asyncHandler(async (req, res) => {
@@ -732,7 +851,7 @@ router.get(
     const blogs = await store.listBlogs({ category, search });
 
     res.render("blogs", {
-      pageTitle: "Zero-to-Hero Learning Blogs",
+      pageTitle: "All-Domain Zero-to-Hero Learning Blogs",
       activeNav: "blogs",
       blogs,
       category,
@@ -743,6 +862,7 @@ router.get(
 
 router.post(
   "/blogs",
+  requireAuth,
   asyncHandler(async (req, res) => {
     const title = req.body.title ? String(req.body.title).trim() : "";
     const category = req.body.category
@@ -799,8 +919,13 @@ router.get(
 
 router.post(
   "/blogs/:id/comments",
+  requireAuth,
   asyncHandler(async (req, res) => {
     const blogId = req.params.id;
+    const blog = await store.findBlogById(blogId);
+    if (!blog) {
+      return res.status(404).send("Blog post not found");
+    }
     const body = req.body.comment ? String(req.body.comment).trim() : "";
     if (body) {
       await store.createComment({
@@ -815,9 +940,10 @@ router.post(
   })
 );
 
-// 10. Personal Activity & Bookmarks Dashboard
+// 10. Personal Activity & Bookmarks Dashboard (Login required)
 router.get(
   "/dashboard",
+  requireAuth,
   asyncHandler(async (req, res) => {
     const data = await store.getUserDashboardData(req.user.id);
     const totalRoadmapSteps = PLACEMENT_TRACKS.reduce(
@@ -842,16 +968,17 @@ router.get(
   })
 );
 
-// 11. Interactive JSON Actions (Upvotes & Bookmarks)
+// 11. Interactive JSON Actions (Login required)
 router.post(
   "/api/upvotes",
+  requireAuth,
   asyncHandler(async (req, res) => {
     const itemType = req.body.itemType ? String(req.body.itemType).trim() : "";
     const itemId = req.body.itemId ? String(req.body.itemId).trim() : "";
-    if (!itemType || !itemId) {
+    if (!ALLOWED_UPVOTE_TYPES.has(itemType) || !itemId) {
       return res
         .status(400)
-        .json({ ok: false, error: "itemType and itemId are required" });
+        .json({ ok: false, error: "Valid itemType and itemId are required" });
     }
     const result = await store.toggleUpvote(req.user.id, itemType, itemId);
     return res.json({ ok: true, ...result });
@@ -860,6 +987,7 @@ router.post(
 
 router.post(
   "/api/bookmarks",
+  requireAuth,
   asyncHandler(async (req, res) => {
     const itemType = req.body.itemType ? String(req.body.itemType).trim() : "";
     const itemId = req.body.itemId ? String(req.body.itemId).trim() : "";

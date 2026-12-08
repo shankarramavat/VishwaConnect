@@ -1,15 +1,15 @@
 {{>header}}
 
 <div class="auth-wrap">
-  <div class="auth-card" style="max-width: 560px;">
+  <div class="auth-card" style="max-width: 600px;">
     <div style="margin-bottom: 18px;">
-      <span class="pill-vc pill-blue">Global Student Network</span>
+      <span class="pill-vc pill-blue">All-Domain Global Network</span>
       <h2 style="margin: 10px 0 4px;">Join VishwaConnect</h2>
-      <p style="color: var(--muted); margin: 0; font-size: 0.92rem;">Build your global student, mentor, or startup founder profile.</p>
+      <p style="color: var(--muted); margin: 0; font-size: 0.92rem;">Students, Mentors, Teachers, Researchers &amp; Startup Founders across Technical, Design, Financial &amp; Non-Tech domains.</p>
     </div>
 
     {{#if loginNotice}}
-      <div class="alert-vc alert-success">Create your free student account to explore roadmaps, resources, gov jobs, LinkedIn peers &amp; private chat.</div>
+      <div class="alert-vc alert-success">Create your free account to unlock progress tracking, private chat, free first mentor sessions &amp; posting.</div>
     {{/if}}
     {{#if error}}
       <div class="alert-vc alert-error">{{error}}</div>
@@ -26,9 +26,10 @@
           <label for="role">I am joining as</label>
           <select class="select-vc" name="role" id="role">
             <option value="student">Student / Learner</option>
-            <option value="mentor">Mentor / Senior</option>
-            <option value="researcher">Researcher / Advisor</option>
-            <option value="founder">Startup Founder / Recruiter</option>
+            <option value="mentor">Mentor</option>
+            <option value="teacher">Teacher / Educator</option>
+            <option value="researcher">Research Guide</option>
+            <option value="founder">Startup Founder</option>
           </select>
         </div>
       </div>
@@ -46,18 +47,36 @@
 
       <div class="form-grid">
         <div class="field-vc">
-          <label for="college">College / Organization</label>
-          <input class="input-vc" type="text" name="college" id="college" placeholder="VCACS / University name" />
+          <label for="reg-state">State / Region</label>
+          <select class="select-vc" name="state" id="reg-state" data-state-select="register">
+            <option value="">Select State / Region</option>
+            {{#each statesList}}
+              <option value="{{this}}">{{this}}</option>
+            {{/each}}
+          </select>
         </div>
         <div class="field-vc">
-          <label for="country">Country / City</label>
-          <input class="input-vc" type="text" name="country" id="country" placeholder="India / Global" />
+          <label for="reg-city">City / District</label>
+          <select class="select-vc" name="city" id="reg-city" data-city-select="register" data-city-placeholder="Select City / District">
+            <option value="">Select City / District</option>
+          </select>
         </div>
       </div>
 
       <div class="form-grid">
         <div class="field-vc">
-          <label for="target_domain">Learning Domain</label>
+          <label for="college">College / Organization</label>
+          <input class="input-vc" type="text" name="college" id="college" placeholder="VCACS / University / Org" />
+        </div>
+        <div class="field-vc">
+          <label for="country">Country</label>
+          <input class="input-vc" type="text" name="country" id="country" value="India" placeholder="India / USA / UK..." />
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="field-vc">
+          <label for="target_domain">Primary Domain (Tech / Design / Finance / Non-Tech)</label>
           <select class="select-vc" name="target_domain" id="target_domain">
             <option value="">Select primary domain</option>
             {{#each domains}}
@@ -66,7 +85,7 @@
           </select>
         </div>
         <div class="field-vc">
-          <label for="linkedin_url">LinkedIn Profile URL (optional)</label>
+          <label for="linkedin_url">LinkedIn Profile URL</label>
           <input class="input-vc" type="url" name="linkedin_url" id="linkedin_url" placeholder="https://linkedin.com/in/..." />
         </div>
       </div>
@@ -78,7 +97,7 @@
         </div>
         <div class="field-vc">
           <label for="skills">Skills (comma separated)</label>
-          <input class="input-vc" type="text" name="skills" id="skills" placeholder="Python, React, DSA, ML" />
+          <input class="input-vc" type="text" name="skills" id="skills" placeholder="Python, Figma, Financial Modeling, DSA" />
         </div>
       </div>
 

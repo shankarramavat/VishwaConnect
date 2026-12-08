@@ -8,6 +8,7 @@
         <div class="tags-row" style="margin-bottom: 6px;">
           <span class="pill-vc pill-green">{{profile.role}}</span>
           <span class="pill-vc pill-blue">{{profile.xp}} XP</span>
+          {{#if profile.city}}<span class="pill-vc">{{profile.city}}{{#if profile.state}}, {{profile.state}}{{/if}}</span>{{/if}}
           {{#if profile.country}}<span class="pill-vc">{{profile.country}}</span>{{/if}}
         </div>
         <h1 style="margin-bottom: 4px;">{{profile.username}}</h1>
@@ -26,15 +27,16 @@
         {{/if}}
 
         {{#if isOwnProfile}}
-          <h3>Edit Global Profile</h3>
+          <h3>Edit Global &amp; District Profile</h3>
           <form action="/profile" method="POST" style="display: flex; flex-direction: column; gap: 14px;">
             <div class="form-grid">
               <div class="field-vc">
                 <label>Role</label>
                 <select class="select-vc" name="role">
                   <option value="student" {{#if (eq profile.role 'student')}}selected{{/if}}>Student / Learner</option>
-                  <option value="mentor" {{#if (eq profile.role 'mentor')}}selected{{/if}}>Mentor / Senior</option>
-                  <option value="researcher" {{#if (eq profile.role 'researcher')}}selected{{/if}}>Researcher / Advisor</option>
+                  <option value="mentor" {{#if (eq profile.role 'mentor')}}selected{{/if}}>Mentor</option>
+                  <option value="teacher" {{#if (eq profile.role 'teacher')}}selected{{/if}}>Teacher / Educator</option>
+                  <option value="researcher" {{#if (eq profile.role 'researcher')}}selected{{/if}}>Research Guide</option>
                   <option value="founder" {{#if (eq profile.role 'founder')}}selected{{/if}}>Startup Founder</option>
                 </select>
               </div>
@@ -43,10 +45,29 @@
                 <input class="input-vc" type="text" name="college" value="{{profile.college}}" placeholder="College / Lab / Startup" />
               </div>
             </div>
+
             <div class="form-grid">
               <div class="field-vc">
-                <label>Country / City</label>
-                <input class="input-vc" type="text" name="country" value="{{profile.country}}" placeholder="Pune, India" />
+                <label>State / Region</label>
+                <select class="select-vc" name="state" data-state-select="profile">
+                  <option value="">Select State / Region</option>
+                  {{#each statesList}}
+                    <option value="{{this}}" {{#if (eq ../profile.state this)}}selected{{/if}}>{{this}}</option>
+                  {{/each}}
+                </select>
+              </div>
+              <div class="field-vc">
+                <label>City / District</label>
+                <select class="select-vc" name="city" data-city-select="profile" data-selected-city="{{profile.city}}" data-city-placeholder="Select City / District">
+                  <option value="">Select City / District</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-grid">
+              <div class="field-vc">
+                <label>Country</label>
+                <input class="input-vc" type="text" name="country" value="{{profile.country}}" placeholder="India" />
               </div>
               <div class="field-vc">
                 <label>Graduation Year</label>
@@ -64,19 +85,19 @@
             </div>
             <div class="field-vc">
               <label>Skills (comma-separated — powers Hackathon Partner &amp; Peer matching)</label>
-              <input class="input-vc" type="text" name="skills" value="{{profile.skills}}" placeholder="React, Node.js, Python, DSA, PyTorch" />
+              <input class="input-vc" type="text" name="skills" value="{{profile.skills}}" placeholder="React, Figma, Financial Modeling, DSA, PyTorch" />
             </div>
             <div class="field-vc">
               <label>Bio &amp; Goals</label>
-              <textarea class="textarea-vc" name="bio" placeholder="Tell peers what you're learning, building, or researching...">{{profile.bio}}</textarea>
+              <textarea class="textarea-vc" name="bio" placeholder="Tell peers what you're learning, teaching, building, or researching...">{{profile.bio}}</textarea>
             </div>
             <div class="form-grid">
               <div class="field-vc">
-                <label>GitHub URL</label>
+                <label>GitHub / Portfolio URL</label>
                 <input class="input-vc" type="url" name="github_url" value="{{profile.github_url}}" placeholder="https://github.com/..." />
               </div>
               <div class="field-vc">
-                <label>LinkedIn / Portfolio URL</label>
+                <label>LinkedIn URL</label>
                 <input class="input-vc" type="url" name="linkedin_url" value="{{profile.linkedin_url}}" placeholder="https://linkedin.com/in/..." />
               </div>
             </div>
@@ -87,7 +108,7 @@
         {{else}}
           <h3>About {{profile.username}}</h3>
           {{#if profile.target_domain}}
-            <div><span class="pill-vc pill-blue">Learning: {{profile.target_domain}}</span></div>
+            <div><span class="pill-vc pill-blue">Domain: {{profile.target_domain}}</span></div>
           {{/if}}
           <p style="color: var(--muted);">{{#if profile.bio}}{{profile.bio}}{{else}}No bio added yet.{{/if}}</p>
           {{#if profile.skills}}

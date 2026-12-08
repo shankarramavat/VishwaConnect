@@ -2,9 +2,9 @@
 
 <section class="page-hero">
   <div class="container-vc">
-    <div class="hero-eyebrow">Global Student Network · LinkedIn &amp; Private Chat</div>
-    <h1 class="hero-title">Connect with Domain Learners Worldwide</h1>
-    <p class="hero-subtitle">Find students, mentors, and builders learning the same domain — connect directly on LinkedIn or start a private 1-on-1 chat.</p>
+    <div class="hero-eyebrow">District Connect &amp; Global Network · LinkedIn &amp; Private Chat</div>
+    <h1 class="hero-title">Connect with Learners by State, District &amp; Domain</h1>
+    <p class="hero-subtitle">Select your State &amp; District (for example: Maharashtra → Pune) to connect strictly within your district, or explore peers worldwide via LinkedIn and private 1-on-1 chat.</p>
   </div>
 </section>
 
@@ -12,26 +12,49 @@
   <div class="container-vc">
     <div class="section-head">
       <div>
-        <h2>Global Peers Directory</h2>
-        <p>Filter by target domain, country, college, or skill tags.</p>
+        <h2>Peers Directory</h2>
+        <p>Filter by State, City/District, Domain (Tech, Design, Finance, Non-Tech), or Skills.</p>
       </div>
       <form action="/people" method="GET" class="filter-bar" style="margin: 0;">
-        <input class="input-vc" type="text" name="q" value="{{search}}" placeholder="Search name, skills, college..." />
+        <select class="select-vc" name="state" data-state-select="people-filter">
+          <option value="">All States / Regions</option>
+          {{#each statesList}}
+            <option value="{{this}}" {{#if (eq ../state this)}}selected{{/if}}>{{this}}</option>
+          {{/each}}
+        </select>
+        <select class="select-vc" name="city" data-city-select="people-filter" data-selected-city="{{city}}" data-city-placeholder="All Cities / Districts">
+          <option value="">All Cities / Districts</option>
+        </select>
         <select class="select-vc" name="domain">
-          <option value="">All Learning Domains</option>
+          <option value="">All Domains</option>
           {{#each domains}}
             <option value="{{this}}" {{#if (eq ../domain this)}}selected{{/if}}>{{this}}</option>
           {{/each}}
         </select>
-        <input class="input-vc" type="text" name="country" value="{{country}}" placeholder="Country (e.g. India, USA)" />
-        <button class="btn-vc btn-vc-secondary btn-vc-sm" type="submit">Find Peers</button>
+        <input class="input-vc" type="text" name="q" value="{{search}}" placeholder="Search name, skills, college..." />
+        <button class="btn-vc btn-vc-primary btn-vc-sm" type="submit">Apply Filter</button>
+        {{#if districtLockActive}}
+          <a href="/people" class="btn-vc btn-vc-secondary btn-vc-sm">Reset</a>
+        {{/if}}
       </form>
     </div>
 
-    {{#unless currentUser.linkedin_url}}
+    {{#if districtLockActive}}
       <div class="alert-vc alert-success">
-        Tip: <a href="/profile" style="text-decoration: underline; font-weight: 700;">Add your LinkedIn URL and Target Domain in your Profile</a> so other learners in your domain can connect with you!
+        District Connect Active: Showing peers in <strong>{{#if city}}{{city}}, {{/if}}{{state}}</strong> only.
       </div>
+    {{/if}}
+
+    {{#unless currentUser}}
+      <div class="alert-vc alert-success">
+        Free Exploration Mode: <a href="/login?next=/people" style="text-decoration: underline; font-weight: 700;">Sign in or create an account</a> to start private 1-on-1 chats and add your own District &amp; LinkedIn profile.
+      </div>
+    {{else}}
+      {{#unless currentUser.city}}
+        <div class="alert-vc alert-success">
+          Tip: <a href="/profile" style="text-decoration: underline; font-weight: 700;">Set your State, District &amp; LinkedIn URL in your Profile</a> so peers in your district can find you!
+        </div>
+      {{/unless}}
     {{/unless}}
 
     {{#if peers.length}}
@@ -51,7 +74,7 @@
 
           <div class="tags-row">
             {{#if target_domain}}<span class="pill-vc pill-blue">{{target_domain}}</span>{{/if}}
-            {{#if country}}<span class="pill-vc">{{country}}</span>{{/if}}
+            {{#if city}}<span class="pill-vc pill-amber">{{city}}{{#if state}}, {{state}}{{/if}}</span>{{else}}{{#if country}}<span class="pill-vc">{{country}}</span>{{/if}}{{/if}}
           </div>
 
           {{#if bio}}
@@ -67,7 +90,11 @@
           {{/if}}
 
           <div class="tags-row" style="margin-top: auto;">
-            <a href="/chat/{{id}}" class="btn-vc btn-vc-primary btn-vc-sm">Chat Privately</a>
+            {{#if ../currentUser}}
+              <a href="/chat/{{id}}" class="btn-vc btn-vc-primary btn-vc-sm">Chat Privately</a>
+            {{else}}
+              <a href="/login?next=/chat/{{id}}" class="btn-vc btn-vc-primary btn-vc-sm">Sign in to Chat</a>
+            {{/if}}
             {{#if linkedin_url}}
               <a href="{{linkedin_url}}" target="_blank" rel="noopener" class="btn-vc btn-vc-secondary btn-vc-sm">LinkedIn Connect ↗</a>
             {{else}}
@@ -79,9 +106,9 @@
       </div>
     {{else}}
       <div class="card-vc">
-        <h3 style="margin-bottom: 4px;">No matching peers found yet</h3>
+        <h3 style="margin-bottom: 4px;">No peers in that district/filter yet</h3>
         <p style="color: var(--muted); margin: 0;">
-          Update your <a href="/profile" style="color: var(--accent); font-weight: 600;">Profile</a> with your Target Domain, Skills, and LinkedIn link, or browse <a href="/mentors" style="color: var(--accent); font-weight: 600;">Mentors &amp; Research Guides</a>.
+          Try clearing filters or update your <a href="/profile" style="color: var(--accent); font-weight: 600;">Profile</a> with your State, District, and LinkedIn link, or browse <a href="/mentors{{#if state}}?state={{state}}{{#if city}}&city={{city}}{{/if}}{{/if}}" style="color: var(--accent); font-weight: 600;">Mentors &amp; Teachers in this location</a>.
         </p>
       </div>
     {{/if}}

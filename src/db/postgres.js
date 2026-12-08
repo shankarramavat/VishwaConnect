@@ -79,6 +79,8 @@ async function ensureSchema() {
     await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS github_url TEXT NOT NULL DEFAULT ''`;
     await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS linkedin_url TEXT NOT NULL DEFAULT ''`;
     await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS target_domain TEXT NOT NULL DEFAULT ''`;
+    await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS state TEXT NOT NULL DEFAULT ''`;
+    await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS city TEXT NOT NULL DEFAULT ''`;
     await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS xp INTEGER NOT NULL DEFAULT 0`;
 
     await sql`
@@ -215,15 +217,33 @@ async function ensureSchema() {
         id TEXT PRIMARY KEY,
         user_id TEXT REFERENCES users(id) ON DELETE SET NULL,
         name TEXT NOT NULL,
+        mentor_role TEXT NOT NULL DEFAULT 'Mentor',
         headline TEXT NOT NULL,
+        domain_group TEXT NOT NULL DEFAULT 'Technical',
         domain TEXT NOT NULL DEFAULT 'Placements & System Design',
+        state TEXT NOT NULL DEFAULT '',
+        city TEXT NOT NULL DEFAULT '',
+        country TEXT NOT NULL DEFAULT 'India',
         affiliation TEXT NOT NULL DEFAULT '',
+        service_type TEXT NOT NULL DEFAULT 'Free',
+        price_label TEXT NOT NULL DEFAULT 'Free · 1st Session Free',
+        first_session_free BOOLEAN NOT NULL DEFAULT true,
         availability TEXT NOT NULL DEFAULT '',
         topics TEXT NOT NULL DEFAULT '',
+        linkedin_url TEXT NOT NULL DEFAULT '',
         bio TEXT NOT NULL DEFAULT '',
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       )
     `;
+    await sql`ALTER TABLE mentors ADD COLUMN IF NOT EXISTS mentor_role TEXT NOT NULL DEFAULT 'Mentor'`;
+    await sql`ALTER TABLE mentors ADD COLUMN IF NOT EXISTS domain_group TEXT NOT NULL DEFAULT 'Technical'`;
+    await sql`ALTER TABLE mentors ADD COLUMN IF NOT EXISTS state TEXT NOT NULL DEFAULT ''`;
+    await sql`ALTER TABLE mentors ADD COLUMN IF NOT EXISTS city TEXT NOT NULL DEFAULT ''`;
+    await sql`ALTER TABLE mentors ADD COLUMN IF NOT EXISTS country TEXT NOT NULL DEFAULT 'India'`;
+    await sql`ALTER TABLE mentors ADD COLUMN IF NOT EXISTS service_type TEXT NOT NULL DEFAULT 'Free'`;
+    await sql`ALTER TABLE mentors ADD COLUMN IF NOT EXISTS price_label TEXT NOT NULL DEFAULT 'Free · 1st Session Free'`;
+    await sql`ALTER TABLE mentors ADD COLUMN IF NOT EXISTS first_session_free BOOLEAN NOT NULL DEFAULT true`;
+    await sql`ALTER TABLE mentors ADD COLUMN IF NOT EXISTS linkedin_url TEXT NOT NULL DEFAULT ''`;
 
     await sql`
       CREATE TABLE IF NOT EXISTS mentorship_requests (
@@ -233,10 +253,14 @@ async function ensureSchema() {
         student_name TEXT NOT NULL,
         topic TEXT NOT NULL,
         message TEXT NOT NULL DEFAULT '',
+        is_free_trial BOOLEAN NOT NULL DEFAULT true,
+        session_fee_label TEXT NOT NULL DEFAULT 'First Session FREE (₹0 / $0)',
         status TEXT NOT NULL DEFAULT 'Pending',
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       )
     `;
+    await sql`ALTER TABLE mentorship_requests ADD COLUMN IF NOT EXISTS is_free_trial BOOLEAN NOT NULL DEFAULT true`;
+    await sql`ALTER TABLE mentorship_requests ADD COLUMN IF NOT EXISTS session_fee_label TEXT NOT NULL DEFAULT 'First Session FREE (₹0 / $0)'`;
 
     await sql`
       CREATE TABLE IF NOT EXISTS blogs (
@@ -374,20 +398,23 @@ async function ensureSchema() {
       }
     );
 
-    await seedTableIfEmpty(
-      sql,
-      "mentors",
-      (s) => s`SELECT COUNT(*) AS count FROM mentors`,
-      async (s) => {
-        for (const m of STARTER_MENTORS) {
-          await s`
-            INSERT INTO mentors (id, name, headline, domain, affiliation, availability, topics, bio)
-            VALUES (${m.id}, ${m.name}, ${m.headline}, ${m.domain}, ${m.affiliation}, ${m.availability}, ${m.topics}, ${m.bio})
-            ON CONFLICT (id) DO NOTHING
-          `;
-        }
-      }
-    );
+    for (const m of STARTER_MENTORS) {
+      await sql`
+        INSERT INTO mentors (id, name, mentor_role, headline, domain_group, domain, state, city, country, affiliation, service_type, price_label, first_session_free, availability, topics, linkedin_url, bio)
+        VALUES (${m.id}, ${m.name}, ${m.mentor_role}, ${m.headline}, ${m.domain_group}, ${m.domain}, ${m.state}, ${m.city}, ${m.country}, ${m.affiliation}, ${m.service_type}, ${m.price_label}, ${m.first_session_free}, ${m.availability}, ${m.topics}, ${m.linkedin_url}, ${m.bio})
+        ON CONFLICT (id) DO UPDATE SET
+          mentor_role = EXCLUDED.mentor_role,
+          domain_group = EXCLUDED.domain_group,
+          state = EXCLUDED.state,
+          city = EXCLUDED.city,
+          country = EXCLUDED.country,
+          service_type = EXCLUDED.service_type,
+          price_label = EXCLUDED.price_label,
+          first_session_free = EXCLUDED.first_session_free,
+          linkedin_url = EXCLUDED.linkedin_url
+        WHERE mentors.state = ''
+      `;
+    }
 
     await seedTableIfEmpty(
       sql,
@@ -419,20 +446,13 @@ async function ensureSchema() {
       }
     );
 
-    await seedTableIfEmpty(
-      sql,
-      "questions",
-      (s) => s`SELECT COUNT(*) AS count FROM questions`,
-      async (s) => {
-        for (const q of STARTER_QUESTIONS) {
-          await s`
-            INSERT INTO questions (id, question, category)
-            VALUES (${q.id}, ${q.question}, ${q.category})
-            ON CONFLICT (id) DO NOTHING
-          `;
-        }
-      }
-    );
+    for (const q of STARTER_QUESTIONS) {
+      await sql`
+        INSERT INTO questions (id, question, category)
+        VALUES (${q.id}, ${q.question}, ${q.category})
+        ON CONFLICT (id) DO NOTHING
+      `;
+    }
 
     await sql`
       CREATE TABLE IF NOT EXISTS gov_jobs (
@@ -468,6 +488,7 @@ async function ensureSchema() {
     await sql`
       CREATE TABLE IF NOT EXISTS domain_resources (
         id TEXT PRIMARY KEY,
+        domain_group TEXT NOT NULL DEFAULT 'Technical',
         domain TEXT NOT NULL,
         resource_type TEXT NOT NULL DEFAULT 'YouTube',
         is_paid BOOLEAN NOT NULL DEFAULT false,
@@ -482,21 +503,15 @@ async function ensureSchema() {
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       )
     `;
+    await sql`ALTER TABLE domain_resources ADD COLUMN IF NOT EXISTS domain_group TEXT NOT NULL DEFAULT 'Technical'`;
 
-    await seedTableIfEmpty(
-      sql,
-      "domain_resources",
-      (s) => s`SELECT COUNT(*) AS count FROM domain_resources`,
-      async (s) => {
-        for (const r of STARTER_DOMAIN_RESOURCES) {
-          await s`
-            INSERT INTO domain_resources (id, domain, resource_type, is_paid, price_label, title, provider, level, url, description, upvotes)
-            VALUES (${r.id}, ${r.domain}, ${r.resource_type}, ${r.is_paid}, ${r.price_label}, ${r.title}, ${r.provider}, ${r.level}, ${r.url}, ${r.description}, ${r.upvotes})
-            ON CONFLICT (id) DO NOTHING
-          `;
-        }
-      }
-    );
+    for (const r of STARTER_DOMAIN_RESOURCES) {
+      await sql`
+        INSERT INTO domain_resources (id, domain_group, domain, resource_type, is_paid, price_label, title, provider, level, url, description, upvotes)
+        VALUES (${r.id}, ${r.domain_group || "Technical"}, ${r.domain}, ${r.resource_type}, ${r.is_paid}, ${r.price_label}, ${r.title}, ${r.provider}, ${r.level}, ${r.url}, ${r.description}, ${r.upvotes})
+        ON CONFLICT (id) DO UPDATE SET domain_group = EXCLUDED.domain_group
+      `;
+    }
 
     await sql`
       CREATE TABLE IF NOT EXISTS private_messages (
@@ -551,7 +566,7 @@ async function findUserById(id) {
   await ensureSchema();
   const sql = getSql();
   const rows = await sql`
-    SELECT id, username, email, password, role, college, country, grad_year, skills, bio, github_url, linkedin_url, target_domain, question_count, answer_count, xp
+    SELECT id, username, email, password, role, college, country, state, city, grad_year, skills, bio, github_url, linkedin_url, target_domain, question_count, answer_count, xp
     FROM users
     WHERE id = ${id}
     LIMIT 1
@@ -563,7 +578,7 @@ async function findUserByEmail(email) {
   await ensureSchema();
   const sql = getSql();
   const rows = await sql`
-    SELECT id, username, email, password, role, college, country, grad_year, skills, bio, github_url, linkedin_url, target_domain, question_count, answer_count, xp
+    SELECT id, username, email, password, role, college, country, state, city, grad_year, skills, bio, github_url, linkedin_url, target_domain, question_count, answer_count, xp
     FROM users
     WHERE LOWER(email) = LOWER(${email})
     LIMIT 1
@@ -575,7 +590,7 @@ async function findUserByUsername(username) {
   await ensureSchema();
   const sql = getSql();
   const rows = await sql`
-    SELECT id, username, email, password, role, college, country, grad_year, skills, bio, github_url, linkedin_url, target_domain, question_count, answer_count, xp
+    SELECT id, username, email, password, role, college, country, state, city, grad_year, skills, bio, github_url, linkedin_url, target_domain, question_count, answer_count, xp
     FROM users
     WHERE username = ${username}
     LIMIT 1
@@ -590,6 +605,8 @@ async function createUser({
   role = "student",
   college = "",
   country = "",
+  state = "",
+  city = "",
   gradYear = "",
   skills = "",
   linkedinUrl = "",
@@ -599,9 +616,9 @@ async function createUser({
   const sql = getSql();
   const id = generateId();
   const rows = await sql`
-    INSERT INTO users (id, username, email, password, role, college, country, grad_year, skills, linkedin_url, target_domain, question_count, answer_count, xp)
-    VALUES (${id}, ${username}, ${email.toLowerCase()}, ${passwordHash}, ${role}, ${college}, ${country}, ${gradYear}, ${skills}, ${linkedinUrl}, ${targetDomain}, 0, 0, 10)
-    RETURNING id, username, email, role, college, country, grad_year, skills, bio, github_url, linkedin_url, target_domain, question_count, answer_count, xp
+    INSERT INTO users (id, username, email, password, role, college, country, state, city, grad_year, skills, linkedin_url, target_domain, question_count, answer_count, xp)
+    VALUES (${id}, ${username}, ${email.toLowerCase()}, ${passwordHash}, ${role}, ${college}, ${country}, ${state}, ${city}, ${gradYear}, ${skills}, ${linkedinUrl}, ${targetDomain}, 0, 0, 10)
+    RETURNING id, username, email, role, college, country, state, city, grad_year, skills, bio, github_url, linkedin_url, target_domain, question_count, answer_count, xp
   `;
   return rows[0];
 }
@@ -612,6 +629,8 @@ async function updateUserProfile(
     role,
     college,
     country,
+    state = "",
+    city = "",
     gradYear,
     skills,
     bio,
@@ -627,6 +646,8 @@ async function updateUserProfile(
     SET role = ${role},
         college = ${college},
         country = ${country},
+        state = ${state},
+        city = ${city},
         grad_year = ${gradYear},
         skills = ${skills},
         bio = ${bio},
@@ -634,7 +655,7 @@ async function updateUserProfile(
         linkedin_url = ${linkedinUrl},
         target_domain = ${targetDomain}
     WHERE id = ${id}
-    RETURNING id, username, email, role, college, country, grad_year, skills, bio, github_url, linkedin_url, target_domain, question_count, answer_count, xp
+    RETURNING id, username, email, role, college, country, state, city, grad_year, skills, bio, github_url, linkedin_url, target_domain, question_count, answer_count, xp
   `;
   return rows[0] || null;
 }
@@ -643,7 +664,7 @@ async function listUsers() {
   await ensureSchema();
   const sql = getSql();
   return sql`
-    SELECT id, username, role, college, country, skills, linkedin_url, target_domain, question_count, answer_count, xp
+    SELECT id, username, role, college, country, state, city, skills, linkedin_url, target_domain, question_count, answer_count, xp
     FROM users
   `;
 }
@@ -992,40 +1013,122 @@ async function createProject({
 }
 
 // Mentors & Research Guides
-async function listMentors({ domain = "", search = "" } = {}) {
+async function findMentorById(id) {
+  await ensureSchema();
+  const sql = getSql();
+  const rows = await sql`SELECT * FROM mentors WHERE id = ${id} LIMIT 1`;
+  return rows[0] || null;
+}
+
+async function findHackathonTeamById(id) {
+  await ensureSchema();
+  const sql = getSql();
+  const rows = await sql`SELECT * FROM hackathon_teams WHERE id = ${id} LIMIT 1`;
+  return rows[0] || null;
+}
+
+async function findStartupById(id) {
+  await ensureSchema();
+  const sql = getSql();
+  const rows = await sql`SELECT * FROM startups WHERE id = ${id} LIMIT 1`;
+  return rows[0] || null;
+}
+
+async function findAnswerById(id) {
+  await ensureSchema();
+  const sql = getSql();
+  const rows = await sql`SELECT * FROM answers WHERE id = ${id} LIMIT 1`;
+  return rows[0] || null;
+}
+
+async function getStudentBookedMentorIds(studentId) {
+  await ensureSchema();
+  const sql = getSql();
+  const rows = await sql`
+    SELECT DISTINCT mentor_id FROM mentorship_requests WHERE student_id = ${studentId}
+  `;
+  return rows.map((r) => r.mentor_id);
+}
+
+async function listMentors({
+  domainGroup = "",
+  domain = "",
+  state = "",
+  city = "",
+  serviceType = "",
+  search = "",
+} = {}) {
   await ensureSchema();
   const sql = getSql();
   const rows = await sql`
     SELECT * FROM mentors ORDER BY created_at DESC
   `;
   return rows.filter((m) => {
+    const matchGroup =
+      !domainGroup ||
+      domainGroup === "All" ||
+      (m.domain_group || "").toLowerCase() === domainGroup.toLowerCase();
     const matchDomain =
-      !domain || domain === "All" || m.domain.toLowerCase().includes(domain.toLowerCase());
+      !domain ||
+      domain === "All" ||
+      `${m.domain} ${m.topics}`.toLowerCase().includes(domain.toLowerCase());
+    const matchState =
+      !state ||
+      state === "All" ||
+      (m.state || "").toLowerCase() === state.toLowerCase();
+    const matchCity =
+      !city ||
+      city === "All" ||
+      (m.city || "").toLowerCase() === city.toLowerCase();
+    const matchService =
+      !serviceType ||
+      serviceType === "All" ||
+      (m.service_type || "Free").toLowerCase() === serviceType.toLowerCase();
     const matchSearch =
       !search ||
-      `${m.name} ${m.headline} ${m.domain} ${m.topics} ${m.bio}`
+      `${m.name} ${m.mentor_role} ${m.headline} ${m.domain_group} ${m.domain} ${m.city} ${m.state} ${m.topics} ${m.bio}`
         .toLowerCase()
         .includes(search.toLowerCase());
-    return matchDomain && matchSearch;
+    return (
+      matchGroup &&
+      matchDomain &&
+      matchState &&
+      matchCity &&
+      matchService &&
+      matchSearch
+    );
   });
 }
 
 async function createMentor({
   userId,
   name,
+  mentorRole = "Mentor",
   headline,
+  domainGroup = "Technical",
   domain,
+  state = "",
+  city = "",
+  country = "India",
   affiliation,
+  serviceType = "Free",
+  priceLabel = "Free · 1st Session Free",
   availability,
   topics,
+  linkedinUrl = "",
   bio,
 }) {
   await ensureSchema();
   const sql = getSql();
   const id = generateId();
+  const normalizedService = serviceType === "Paid" ? "Paid" : "Free";
+  const computedPrice =
+    normalizedService === "Paid"
+      ? `${priceLabel || "Paid"} (1st Session FREE)`
+      : "Free · 1st Session Free";
   const rows = await sql`
-    INSERT INTO mentors (id, user_id, name, headline, domain, affiliation, availability, topics, bio)
-    VALUES (${id}, ${userId}, ${name}, ${headline}, ${domain}, ${affiliation}, ${availability}, ${topics}, ${bio})
+    INSERT INTO mentors (id, user_id, name, mentor_role, headline, domain_group, domain, state, city, country, affiliation, service_type, price_label, first_session_free, availability, topics, linkedin_url, bio)
+    VALUES (${id}, ${userId}, ${name}, ${mentorRole}, ${headline}, ${domainGroup}, ${domain}, ${state}, ${city}, ${country}, ${affiliation}, ${normalizedService}, ${computedPrice}, true, ${availability}, ${topics}, ${linkedinUrl}, ${bio})
     RETURNING *
   `;
   if (userId) {
@@ -1043,10 +1146,29 @@ async function createMentorshipRequest({
 }) {
   await ensureSchema();
   const sql = getSql();
+  const mentor = await findMentorById(mentorId);
+  if (!mentor) {
+    const err = new Error("Mentor not found");
+    err.status = 404;
+    throw err;
+  }
+
+  const prev = await sql`
+    SELECT COUNT(*) AS c
+    FROM mentorship_requests
+    WHERE student_id = ${studentId} AND mentor_id = ${mentorId}
+  `;
+  const isFirstSession = Number(prev[0]?.c || 0) === 0;
+  const sessionFeeLabel = isFirstSession
+    ? "First Session FREE (₹0 / $0)"
+    : mentor.service_type === "Paid"
+    ? mentor.price_label
+    : "Free Session";
+
   const id = generateId();
   const rows = await sql`
-    INSERT INTO mentorship_requests (id, mentor_id, student_id, student_name, topic, message)
-    VALUES (${id}, ${mentorId}, ${studentId}, ${studentName}, ${topic}, ${message})
+    INSERT INTO mentorship_requests (id, mentor_id, student_id, student_name, topic, message, is_free_trial, session_fee_label)
+    VALUES (${id}, ${mentorId}, ${studentId}, ${studentName}, ${topic}, ${message}, ${isFirstSession}, ${sessionFeeLabel})
     RETURNING *
   `;
   return rows[0];
@@ -1340,6 +1462,7 @@ async function createGovJob({
 
 // Domain Resources (YouTube, Free Websites, Paid Courses)
 async function listDomainResources({
+  domainGroup = "",
   domain = "",
   resourceType = "",
   pricing = "",
@@ -1351,6 +1474,10 @@ async function listDomainResources({
     SELECT * FROM domain_resources ORDER BY upvotes DESC, created_at DESC
   `;
   return rows.filter((r) => {
+    const matchGroup =
+      !domainGroup ||
+      domainGroup === "All" ||
+      (r.domain_group || "").toLowerCase() === domainGroup.toLowerCase();
     const matchDomain =
       !domain ||
       domain === "All" ||
@@ -1366,14 +1493,15 @@ async function listDomainResources({
       (pricing === "paid" && r.is_paid);
     const matchSearch =
       !search ||
-      `${r.domain} ${r.title} ${r.provider} ${r.description}`
+      `${r.domain_group || ""} ${r.domain} ${r.title} ${r.provider} ${r.description}`
         .toLowerCase()
         .includes(search.toLowerCase());
-    return matchDomain && matchType && matchPricing && matchSearch;
+    return matchGroup && matchDomain && matchType && matchPricing && matchSearch;
   });
 }
 
 async function createDomainResource({
+  domainGroup = "Technical",
   domain,
   resourceType,
   isPaid,
@@ -1389,8 +1517,8 @@ async function createDomainResource({
   const sql = getSql();
   const id = generateId();
   const rows = await sql`
-    INSERT INTO domain_resources (id, domain, resource_type, is_paid, price_label, title, provider, level, url, description, author_id)
-    VALUES (${id}, ${domain}, ${resourceType}, ${isPaid}, ${priceLabel}, ${title}, ${provider}, ${level}, ${url}, ${description}, ${authorId})
+    INSERT INTO domain_resources (id, domain_group, domain, resource_type, is_paid, price_label, title, provider, level, url, description, author_id)
+    VALUES (${id}, ${domainGroup}, ${domain}, ${resourceType}, ${isPaid}, ${priceLabel}, ${title}, ${provider}, ${level}, ${url}, ${description}, ${authorId})
     RETURNING *
   `;
   if (authorId) {
@@ -1402,6 +1530,8 @@ async function createDomainResource({
 // Global Peers Directory & Private Chat
 async function listPeers({
   domain = "",
+  state = "",
+  city = "",
   country = "",
   search = "",
   excludeUserId = "",
@@ -1409,7 +1539,7 @@ async function listPeers({
   await ensureSchema();
   const sql = getSql();
   const rows = await sql`
-    SELECT id, username, role, college, country, grad_year, skills, bio, github_url, linkedin_url, target_domain, xp
+    SELECT id, username, role, college, country, state, city, grad_year, skills, bio, github_url, linkedin_url, target_domain, xp
     FROM users
     ORDER BY xp DESC, created_at DESC
   `;
@@ -1419,16 +1549,24 @@ async function listPeers({
       !domain ||
       domain === "All" ||
       `${u.target_domain} ${u.skills}`.toLowerCase().includes(domain.toLowerCase());
+    const matchState =
+      !state ||
+      state === "All" ||
+      (u.state || "").toLowerCase() === state.toLowerCase();
+    const matchCity =
+      !city ||
+      city === "All" ||
+      (u.city || "").toLowerCase() === city.toLowerCase();
     const matchCountry =
       !country ||
       country === "All" ||
       u.country.toLowerCase().includes(country.toLowerCase());
     const matchSearch =
       !search ||
-      `${u.username} ${u.college} ${u.country} ${u.skills} ${u.target_domain} ${u.bio}`
+      `${u.username} ${u.college} ${u.country} ${u.state || ""} ${u.city || ""} ${u.skills} ${u.target_domain} ${u.bio}`
         .toLowerCase()
         .includes(search.toLowerCase());
-    return matchDomain && matchCountry && matchSearch;
+    return matchDomain && matchState && matchCity && matchCountry && matchSearch;
   });
 }
 
@@ -1528,6 +1666,11 @@ module.exports = {
   listProjects,
   createProject,
   listMentors,
+  findMentorById,
+  findHackathonTeamById,
+  findStartupById,
+  findAnswerById,
+  getStudentBookedMentorIds,
   createMentor,
   createMentorshipRequest,
   listBlogs,

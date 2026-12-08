@@ -70,6 +70,8 @@ async function attachUser(req, res, next) {
           role: user.role || "student",
           college: user.college || "",
           country: user.country || "",
+          state: user.state || "",
+          city: user.city || "",
           grad_year: user.grad_year || "",
           skills: user.skills || "",
           bio: user.bio || "",

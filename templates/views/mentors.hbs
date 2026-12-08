@@ -2,9 +2,9 @@
 
 <section class="page-hero">
   <div class="container-vc">
-    <div class="hero-eyebrow">Research Guides · Mentors · Higher Studies</div>
-    <h1 class="hero-title">Research Guidance &amp; 1:1 Mentor Directory</h1>
-    <p class="hero-subtitle">Get guidance on reading papers, publishing undergraduate research, writing MS/PhD SOPs, cracking placements, and building startups.</p>
+    <div class="hero-eyebrow">Mentors, Teachers &amp; Research Guides · First Session 100% FREE</div>
+    <h1 class="hero-title">All-Domain Mentors &amp; Teachers by State &amp; City</h1>
+    <p class="hero-subtitle">Technical, Design, Financial &amp; Non-Technical mentors and teachers self-register with Free or Paid services — and every student gets their <strong>first session completely FREE</strong>. Select any State &amp; District (e.g. Maharashtra → Pune).</p>
   </div>
 </section>
 
@@ -12,89 +12,189 @@
   <div class="container-vc">
     <div class="section-head">
       <div>
-        <h2>Find a Mentor or Research Guide</h2>
-        <p>Filter by specialization or volunteer as a mentor for juniors globally.</p>
+        <h2>Find a Mentor or Teacher</h2>
+        <p>Filter by Domain Group, State, City/District, Free/Paid service, or search topic.</p>
       </div>
       <form action="/mentors" method="GET" class="filter-bar" style="margin: 0;">
-        <input class="input-vc" type="text" name="q" value="{{search}}" placeholder="Search topics, paper, DSA, SOP..." />
-        <select class="select-vc" name="domain">
-          <option value="">All Domains</option>
-          <option value="Research" {{#if (eq domain 'Research')}}selected{{/if}}>Research &amp; AI/ML</option>
-          <option value="Placements" {{#if (eq domain 'Placements')}}selected{{/if}}>Placements &amp; System Design</option>
-          <option value="Startups" {{#if (eq domain 'Startups')}}selected{{/if}}>Startups &amp; Hackathons</option>
+        <select class="select-vc" name="group">
+          <option value="">All Domain Categories</option>
+          {{#each domainGroups}}
+            <option value="{{this}}" {{#if (eq ../domainGroup this)}}selected{{/if}}>{{this}}</option>
+          {{/each}}
         </select>
-        <button class="btn-vc btn-vc-secondary btn-vc-sm" type="submit">Filter</button>
+        <select class="select-vc" name="state" data-state-select="mentor-filter">
+          <option value="">All States</option>
+          {{#each statesList}}
+            <option value="{{this}}" {{#if (eq ../state this)}}selected{{/if}}>{{this}}</option>
+          {{/each}}
+        </select>
+        <select class="select-vc" name="city" data-city-select="mentor-filter" data-selected-city="{{city}}" data-city-placeholder="All Cities / Districts">
+          <option value="">All Cities / Districts</option>
+        </select>
+        <select class="select-vc" name="service">
+          <option value="">Free + Paid</option>
+          <option value="Free" {{#if (eq serviceType 'Free')}}selected{{/if}}>Free Only</option>
+          <option value="Paid" {{#if (eq serviceType 'Paid')}}selected{{/if}}>Paid (1st Session Free)</option>
+        </select>
+        <input class="input-vc" type="text" name="q" value="{{search}}" placeholder="Search DSA, Figma, Finance, SOP..." />
+        <button class="btn-vc btn-vc-primary btn-vc-sm" type="submit">Find Mentors</button>
       </form>
     </div>
 
     {{#if registered}}
-      <div class="alert-vc alert-success">You are now listed in the Mentor &amp; Research Guide directory! (+20 XP)</div>
+      <div class="alert-vc alert-success">Welcome to the Mentor &amp; Teacher directory! Your profile is now live (+20 XP).</div>
     {{/if}}
     {{#if requested}}
-      <div class="alert-vc alert-success">Guidance request sent! View status on your Dashboard.</div>
+      <div class="alert-vc alert-success">
+        {{#if (eq trialType 'free')}}
+          Session booked! Your <strong>First Session is FREE (₹0 / $0)</strong>. View details on your Dashboard.
+        {{else}}
+          Mentorship session request sent! View status on your Dashboard.
+        {{/if}}
+      </div>
     {{/if}}
 
     <div class="split-layout">
       <div style="display: flex; flex-direction: column; gap: 16px;">
-        {{#each mentors}}
-        <div class="card-vc">
-          <div class="meta-row">
-            <div style="display: flex; align-items: center; gap: 12px;">
-              <div class="avatar-circle">{{initials name}}</div>
-              <div>
-                <h3 style="margin: 0;">{{name}}</h3>
-                <div style="font-size: 0.86rem; color: var(--muted);">{{headline}}</div>
+        {{#if mentors.length}}
+          {{#each mentors}}
+          <div class="card-vc">
+            <div class="meta-row">
+              <div style="display: flex; align-items: center; gap: 12px;">
+                <div class="avatar-circle">{{initials name}}</div>
+                <div>
+                  <h3 style="margin: 0;">{{name}}</h3>
+                  <div style="font-size: 0.86rem; color: var(--muted);">{{mentor_role}} · {{headline}}</div>
+                </div>
+              </div>
+              <div class="tags-row">
+                <span class="pill-vc pill-blue">{{domain_group}}</span>
+                {{#if (eq service_type 'Free')}}
+                  <span class="pill-vc pill-green">Free Mentor</span>
+                {{else}}
+                  <span class="pill-vc pill-amber">{{price_label}}</span>
+                {{/if}}
               </div>
             </div>
-            <span class="pill-vc pill-amber">{{domain}}</span>
+
+            <div class="meta-row">
+              <span><strong>Location:</strong> {{#if city}}{{city}}, {{/if}}{{#if state}}{{state}}, {{/if}}{{country}} · {{affiliation}}</span>
+              <span><strong>Office Hours:</strong> {{availability}}</span>
+            </div>
+
+            {{#if firstSessionAvailable}}
+              <div><span class="pill-vc pill-green">✨ Your 1st Session with {{name}} is FREE (₹0)</span></div>
+            {{else}}
+              <div><span class="pill-vc">Free First Session Used · Standard Rate Applies</span></div>
+            {{/if}}
+
+            <p style="color: var(--muted); font-size: 0.9rem; margin: 0;">{{bio}}</p>
+            <div class="tags-row">
+              {{#each (splitTags topics)}}
+                <span class="pill-vc pill-blue">{{this}}</span>
+              {{/each}}
+              {{#if linkedin_url}}
+                <a href="{{linkedin_url}}" target="_blank" rel="noopener" class="pill-vc" style="color: var(--accent);">LinkedIn ↗</a>
+              {{/if}}
+            </div>
+
+            {{#if ../currentUser}}
+              <form action="/mentors/{{id}}/request" method="POST" style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px;">
+                <input class="input-vc" style="flex: 1; min-width: 170px;" type="text" name="topic" placeholder="Topic (e.g. Research / Finance / UI)" required />
+                <input class="input-vc" style="flex: 2; min-width: 200px;" type="text" name="message" placeholder="Brief background & goal..." />
+                <button class="btn-vc btn-vc-primary btn-vc-sm" type="submit">
+                  {{#if firstSessionAvailable}}Book 1st Session FREE{{else}}Request Session{{/if}}
+                </button>
+              </form>
+            {{else}}
+              <div class="tags-row">
+                <a href="/login?next=/mentors" class="btn-vc btn-vc-primary btn-vc-sm">Sign in to Book Free 1st Session</a>
+              </div>
+            {{/if}}
           </div>
-          <div class="meta-row">
-            <span><strong>Affiliation:</strong> {{affiliation}}</span>
-            <span><strong>Office Hours:</strong> {{availability}}</span>
+          {{/each}}
+        {{else}}
+          <div class="card-vc">
+            <p style="color: var(--muted); margin: 0;">No mentors or teachers found for that State/City or domain filter. Try clearing filters or register yourself on the right!</p>
           </div>
-          <p style="color: var(--muted); font-size: 0.9rem; margin: 0;">{{bio}}</p>
-          <div class="tags-row">
-            {{#each (splitTags topics)}}
-              <span class="pill-vc pill-blue">{{this}}</span>
-            {{/each}}
-          </div>
-          {{#if ../currentUser}}
-            <form action="/mentors/{{id}}/request" method="POST" style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px;">
-              <input class="input-vc" style="flex: 1; min-width: 170px;" type="text" name="topic" placeholder="Topic (e.g. Research paper / Resume)" required />
-              <input class="input-vc" style="flex: 2; min-width: 200px;" type="text" name="message" placeholder="Brief background & question..." />
-              <button class="btn-vc btn-vc-primary btn-vc-sm" type="submit">Request Guidance</button>
-            </form>
-          {{else}}
-            <div><a href="/login?next=/mentors" class="btn-vc btn-vc-secondary btn-vc-sm">Sign in to Request 1:1 Guidance</a></div>
-          {{/if}}
-        </div>
-        {{/each}}
+        {{/if}}
       </div>
 
       <div class="card-vc">
-        <h3>Become a Mentor / Research Guide</h3>
+        <h3>Mentor &amp; Teacher Registration</h3>
+        <p style="color: var(--muted); font-size: 0.88rem; margin: 0;">Offer Free or Paid mentorship across Tech, Design, Financial, or Non-Tech domains. Every student receives their first session free.</p>
         {{#if currentUser}}
           <form action="/mentors" method="POST" style="display: flex; flex-direction: column; gap: 10px;">
-            <div class="field-vc">
-              <label>Display Name</label>
-              <input class="input-vc" type="text" name="name" value="{{currentUser.username}}" required />
+            <div class="form-grid">
+              <div class="field-vc">
+                <label>Your Name</label>
+                <input class="input-vc" type="text" name="name" value="{{currentUser.username}}" required />
+              </div>
+              <div class="field-vc">
+                <label>Role</label>
+                <select class="select-vc" name="mentor_role">
+                  <option>Mentor</option>
+                  <option>Teacher / Educator</option>
+                  <option>Research Guide</option>
+                  <option>Design / Finance Coach</option>
+                </select>
+              </div>
             </div>
             <div class="field-vc">
               <label>Headline</label>
-              <input class="input-vc" type="text" name="headline" placeholder="e.g. ML Researcher · Final Year CS" required />
-            </div>
-            <div class="field-vc">
-              <label>Primary Domain</label>
-              <select class="select-vc" name="domain">
-                <option>Research &amp; AI/ML</option>
-                <option>Placements &amp; System Design</option>
-                <option>Startups &amp; Hackathons</option>
-                <option>Higher Studies / MS / PhD</option>
-              </select>
+              <input class="input-vc" type="text" name="headline" placeholder="e.g. CA / Senior SDE / UI Lead" required />
             </div>
             <div class="form-grid">
               <div class="field-vc">
-                <label>University / Company</label>
+                <label>Domain Category</label>
+                <select class="select-vc" name="domain_group">
+                  {{#each domainGroups}}
+                    <option value="{{this}}">{{this}}</option>
+                  {{/each}}
+                </select>
+              </div>
+              <div class="field-vc">
+                <label>Specific Domain</label>
+                <select class="select-vc" name="domain">
+                  {{#each domains}}
+                    <option value="{{this}}">{{this}}</option>
+                  {{/each}}
+                </select>
+              </div>
+            </div>
+            <div class="form-grid">
+              <div class="field-vc">
+                <label>State / Region</label>
+                <select class="select-vc" name="state" data-state-select="mentor-create">
+                  <option value="">Select State</option>
+                  {{#each statesList}}
+                    <option value="{{this}}" {{#if (eq ../currentUser.state this)}}selected{{/if}}>{{this}}</option>
+                  {{/each}}
+                </select>
+              </div>
+              <div class="field-vc">
+                <label>City / District</label>
+                <select class="select-vc" name="city" data-city-select="mentor-create" data-selected-city="{{currentUser.city}}" data-city-placeholder="Select City / District">
+                  <option value="">Select City / District</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-grid">
+              <div class="field-vc">
+                <label>Service Model</label>
+                <select class="select-vc" name="service_type">
+                  <option value="Free">Free Community Service</option>
+                  <option value="Paid">Paid (1st Session FREE)</option>
+                </select>
+              </div>
+              <div class="field-vc">
+                <label>Session Fee (if Paid)</label>
+                <input class="input-vc" type="text" name="price_label" placeholder="e.g. ₹299 / session" />
+              </div>
+            </div>
+            <div class="form-grid">
+              <div class="field-vc">
+                <label>College / Org</label>
                 <input class="input-vc" type="text" name="affiliation" value="{{currentUser.college}}" placeholder="Lab / Org" />
               </div>
               <div class="field-vc">
@@ -104,17 +204,21 @@
             </div>
             <div class="field-vc">
               <label>Topics (comma separated)</label>
-              <input class="input-vc" type="text" name="topics" placeholder="Paper reading, GSoC, DSA, SOP" required />
+              <input class="input-vc" type="text" name="topics" placeholder="DSA, Figma, Valuation, SOP, Gov Exams" required />
+            </div>
+            <div class="field-vc">
+              <label>LinkedIn URL</label>
+              <input class="input-vc" type="url" name="linkedin_url" value="{{currentUser.linkedin_url}}" placeholder="https://linkedin.com/in/..." />
             </div>
             <div class="field-vc">
               <label>Short Bio</label>
-              <textarea class="textarea-vc" name="bio" placeholder="How can you help students?"></textarea>
+              <textarea class="textarea-vc" name="bio" placeholder="How can you guide students from zero to hero?"></textarea>
             </div>
-            <button class="btn-vc btn-vc-primary" type="submit">Join Mentor Directory (+20 XP)</button>
+            <button class="btn-vc btn-vc-primary" type="submit">Register as Mentor / Teacher (+20 XP)</button>
           </form>
         {{else}}
-          <p style="color: var(--muted); margin: 0;">Sign in to mentor peers and earn +20 XP.</p>
-          <a href="/login?next=/mentors" class="btn-vc btn-vc-primary">Sign In</a>
+          <p style="color: var(--muted); margin: 0;">Sign in to register yourself as a Mentor or Teacher (Free or Paid).</p>
+          <a href="/login?next=/mentors" class="btn-vc btn-vc-primary">Sign In to Register</a>
         {{/if}}
       </div>
     </div>

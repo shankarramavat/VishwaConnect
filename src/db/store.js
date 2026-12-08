@@ -343,6 +343,20 @@ module.exports = {
     getBackendType() === "postgres"
       ? postgres.listMentors(...args)
       : seedData.STARTER_MENTORS,
+  findMentorById: (...args) =>
+    getBackendType() === "postgres" ? postgres.findMentorById(...args) : null,
+  findHackathonTeamById: (...args) =>
+    getBackendType() === "postgres"
+      ? postgres.findHackathonTeamById(...args)
+      : null,
+  findStartupById: (...args) =>
+    getBackendType() === "postgres" ? postgres.findStartupById(...args) : null,
+  findAnswerById: (...args) =>
+    getBackendType() === "postgres" ? postgres.findAnswerById(...args) : null,
+  getStudentBookedMentorIds: (studentId) =>
+    getBackendType() === "postgres" && studentId
+      ? postgres.getStudentBookedMentorIds(studentId)
+      : [],
   createMentor: (...args) => postgres.createMentor(...args),
   createMentorshipRequest: (...args) => postgres.createMentorshipRequest(...args),
   listBlogs: (...args) =>

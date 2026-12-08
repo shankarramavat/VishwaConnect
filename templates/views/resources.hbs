@@ -2,9 +2,9 @@
 
 <section class="page-hero">
   <div class="container-vc">
-    <div class="hero-eyebrow">YouTube Playlists · Free Websites · Paid Courses</div>
-    <h1 class="hero-title">Domain Learning Hub: Whole Free &amp; Paid Resources</h1>
-    <p class="hero-subtitle">Curated YouTube series, full documentation/practice sites, and top paid courses &amp; certifications for every engineering and research domain.</p>
+    <div class="hero-eyebrow">Technical · Design · Financial · Non-Technical</div>
+    <h1 class="hero-title">All-Domain Learning Hub: YouTube, Free &amp; Paid Resources</h1>
+    <p class="hero-subtitle">Curated YouTube playlists, complete free websites, and top paid courses &amp; certifications across Technical, Design, Financial, and Non-Technical domains.</p>
   </div>
 </section>
 
@@ -12,11 +12,16 @@
   <div class="container-vc">
     <div class="section-head">
       <div>
-        <h2>Explore by Domain &amp; Format</h2>
-        <p>Filter YouTube videos, complete free websites, and paid courses or recommend a resource (+15 XP).</p>
+        <h2>Explore by Category, Domain &amp; Format</h2>
+        <p>Filter freely. Sign in to upvote, save to dashboard, or recommend resources.</p>
       </div>
       <form action="/resources" method="GET" class="filter-bar" style="margin: 0;">
-        <input class="input-vc" type="text" name="q" value="{{search}}" placeholder="Search resource or channel..." />
+        <select class="select-vc" name="group">
+          <option value="">All Categories</option>
+          {{#each domainGroups}}
+            <option value="{{this}}" {{#if (eq ../domainGroup this)}}selected{{/if}}>{{this}}</option>
+          {{/each}}
+        </select>
         <select class="select-vc" name="domain">
           <option value="">All Domains</option>
           {{#each domains}}
@@ -34,7 +39,8 @@
           <option value="free" {{#if (eq pricing 'free')}}selected{{/if}}>Free Only</option>
           <option value="paid" {{#if (eq pricing 'paid')}}selected{{/if}}>Paid Only</option>
         </select>
-        <button class="btn-vc btn-vc-secondary btn-vc-sm" type="submit">Filter</button>
+        <input class="input-vc" type="text" name="q" value="{{search}}" placeholder="Search resource..." />
+        <button class="btn-vc btn-vc-primary btn-vc-sm" type="submit">Filter</button>
       </form>
     </div>
 
@@ -49,6 +55,7 @@
           <div class="card-vc">
             <div class="meta-row">
               <div class="tags-row">
+                <span class="pill-vc pill-purple">{{domain_group}}</span>
                 <span class="pill-vc pill-blue">{{resource_type}}</span>
                 {{#if is_paid}}
                   <span class="pill-vc pill-amber">{{price_label}}</span>
@@ -82,53 +89,68 @@
 
       <div class="card-vc">
         <h3>Recommend a Resource</h3>
-        <form action="/resources" method="POST" style="display: flex; flex-direction: column; gap: 10px;">
-          <div class="field-vc">
-            <label>Domain</label>
-            <select class="select-vc" name="domain">
-              {{#each domains}}
-                <option value="{{this}}">{{this}}</option>
-              {{/each}}
-            </select>
-          </div>
-          <div class="form-grid">
-            <div class="field-vc">
-              <label>Resource Type</label>
-              <select class="select-vc" name="resource_type">
-                <option value="YouTube">YouTube</option>
-                <option value="Website">Website</option>
-                <option value="Paid Course">Paid Course</option>
-              </select>
+        {{#if currentUser}}
+          <form action="/resources" method="POST" style="display: flex; flex-direction: column; gap: 10px;">
+            <div class="form-grid">
+              <div class="field-vc">
+                <label>Category</label>
+                <select class="select-vc" name="domain_group">
+                  {{#each domainGroups}}
+                    <option value="{{this}}">{{this}}</option>
+                  {{/each}}
+                </select>
+              </div>
+              <div class="field-vc">
+                <label>Domain</label>
+                <select class="select-vc" name="domain">
+                  {{#each domains}}
+                    <option value="{{this}}">{{this}}</option>
+                  {{/each}}
+                </select>
+              </div>
+            </div>
+            <div class="form-grid">
+              <div class="field-vc">
+                <label>Resource Type</label>
+                <select class="select-vc" name="resource_type">
+                  <option value="YouTube">YouTube</option>
+                  <option value="Website">Website</option>
+                  <option value="Paid Course">Paid Course</option>
+                </select>
+              </div>
+              <div class="field-vc">
+                <label>Pricing Label</label>
+                <input class="input-vc" type="text" name="price_label" placeholder="Free or Paid · ~$20" />
+              </div>
             </div>
             <div class="field-vc">
-              <label>Pricing Label</label>
-              <input class="input-vc" type="text" name="price_label" placeholder="Free or Paid · ~$20" />
+              <label>Resource Title</label>
+              <input class="input-vc" type="text" name="title" placeholder="e.g. Zerodha Varsity / Figma 101" required />
             </div>
-          </div>
-          <div class="field-vc">
-            <label>Resource Title</label>
-            <input class="input-vc" type="text" name="title" placeholder="e.g. Namaste JavaScript / MIT 6.824" required />
-          </div>
-          <div class="form-grid">
+            <div class="form-grid">
+              <div class="field-vc">
+                <label>Channel / Platform</label>
+                <input class="input-vc" type="text" name="provider" placeholder="YouTube / Coursera / MDN" />
+              </div>
+              <div class="field-vc">
+                <label>Level</label>
+                <input class="input-vc" type="text" name="level" placeholder="Zero → Hero" />
+              </div>
+            </div>
             <div class="field-vc">
-              <label>Channel / Platform</label>
-              <input class="input-vc" type="text" name="provider" placeholder="YouTube / Coursera / MDN" />
+              <label>Direct URL</label>
+              <input class="input-vc" type="url" name="url" placeholder="https://..." required />
             </div>
             <div class="field-vc">
-              <label>Level</label>
-              <input class="input-vc" type="text" name="level" placeholder="Zero → Hero" />
+              <label>Why it helps</label>
+              <textarea class="textarea-vc" name="description" placeholder="What does this resource cover?"></textarea>
             </div>
-          </div>
-          <div class="field-vc">
-            <label>Direct URL</label>
-            <input class="input-vc" type="url" name="url" placeholder="https://youtube.com/..." required />
-          </div>
-          <div class="field-vc">
-            <label>Why it helps</label>
-            <textarea class="textarea-vc" name="description" placeholder="What does this playlist/site/course cover?"></textarea>
-          </div>
-          <button class="btn-vc btn-vc-primary" type="submit">Add Resource (+15 XP)</button>
-        </form>
+            <button class="btn-vc btn-vc-primary" type="submit">Add Resource (+15 XP)</button>
+          </form>
+        {{else}}
+          <p style="color: var(--muted); margin: 0;">Sign in to recommend YouTube videos, websites, or courses (+15 XP).</p>
+          <a href="/login?next=/resources" class="btn-vc btn-vc-primary">Sign In to Contribute</a>
+        {{/if}}
       </div>
     </div>
   </div>

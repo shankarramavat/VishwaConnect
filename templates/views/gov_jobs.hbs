@@ -67,54 +67,59 @@
 
       <div class="card-vc">
         <h3>Add Country Gov Job / Exam</h3>
-        <form action="/gov-jobs" method="POST" style="display: flex; flex-direction: column; gap: 10px;">
-          <div class="form-grid">
-            <div class="field-vc">
-              <label>Country</label>
-              <select class="select-vc" name="country">
-                {{#each countries}}
-                  <option value="{{this}}">{{this}}</option>
-                {{/each}}
-              </select>
+        {{#if currentUser}}
+          <form action="/gov-jobs" method="POST" style="display: flex; flex-direction: column; gap: 10px;">
+            <div class="form-grid">
+              <div class="field-vc">
+                <label>Country</label>
+                <select class="select-vc" name="country">
+                  {{#each countries}}
+                    <option value="{{this}}">{{this}}</option>
+                  {{/each}}
+                </select>
+              </div>
+              <div class="field-vc">
+                <label>Category</label>
+                <select class="select-vc" name="category">
+                  <option>Engineering &amp; IT</option>
+                  <option>Research &amp; Fellowships</option>
+                  <option>Defense &amp; Space</option>
+                  <option>Civil Services &amp; Finance</option>
+                </select>
+              </div>
             </div>
             <div class="field-vc">
-              <label>Category</label>
-              <select class="select-vc" name="category">
-                <option>Engineering &amp; IT</option>
-                <option>Research &amp; Fellowships</option>
-                <option>Defense &amp; Space</option>
-                <option>Civil Services &amp; Finance</option>
-              </select>
-            </div>
-          </div>
-          <div class="field-vc">
-            <label>Agency / Department</label>
-            <input class="input-vc" type="text" name="agency" placeholder="e.g. DRDO / NASA / GovTech" required />
-          </div>
-          <div class="field-vc">
-            <label>Role / Exam Title</label>
-            <input class="input-vc" type="text" name="role_title" placeholder="e.g. Scientist 'B' / Graduate Engineer" required />
-          </div>
-          <div class="form-grid">
-            <div class="field-vc">
-              <label>Eligibility</label>
-              <input class="input-vc" type="text" name="eligibility" placeholder="B.Tech / Any Degree" />
+              <label>Agency / Department</label>
+              <input class="input-vc" type="text" name="agency" placeholder="e.g. DRDO / NASA / GovTech" required />
             </div>
             <div class="field-vc">
-              <label>Hiring Cycle</label>
-              <input class="input-vc" type="text" name="cycle" placeholder="Annual / Rolling" />
+              <label>Role / Exam Title</label>
+              <input class="input-vc" type="text" name="role_title" placeholder="e.g. Scientist 'B' / Graduate Engineer" required />
             </div>
-          </div>
-          <div class="field-vc">
-            <label>Official Portal URL</label>
-            <input class="input-vc" type="url" name="official_url" placeholder="https://..." />
-          </div>
-          <div class="field-vc">
-            <label>Summary &amp; Exam Pattern</label>
-            <textarea class="textarea-vc" name="summary" placeholder="Selection stages, syllabus, tips..."></textarea>
-          </div>
-          <button class="btn-vc btn-vc-primary" type="submit">Publish Gov Job (+15 XP)</button>
-        </form>
+            <div class="form-grid">
+              <div class="field-vc">
+                <label>Eligibility</label>
+                <input class="input-vc" type="text" name="eligibility" placeholder="B.Tech / Any Degree" />
+              </div>
+              <div class="field-vc">
+                <label>Hiring Cycle</label>
+                <input class="input-vc" type="text" name="cycle" placeholder="Annual / Rolling" />
+              </div>
+            </div>
+            <div class="field-vc">
+              <label>Official Portal URL</label>
+              <input class="input-vc" type="url" name="official_url" placeholder="https://..." />
+            </div>
+            <div class="field-vc">
+              <label>Summary &amp; Exam Pattern</label>
+              <textarea class="textarea-vc" name="summary" placeholder="Selection stages, syllabus, tips..."></textarea>
+            </div>
+            <button class="btn-vc btn-vc-primary" type="submit">Publish Gov Job (+15 XP)</button>
+          </form>
+        {{else}}
+          <p style="color: var(--muted); margin: 0;">Sign in to post verified country-wise government job portals and earn +15 XP.</p>
+          <a href="/login?next=/gov-jobs" class="btn-vc btn-vc-primary">Sign In to Post</a>
+        {{/if}}
       </div>
     </div>
   </div>

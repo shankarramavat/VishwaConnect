@@ -5,6 +5,7 @@ const bodyParser = require("body-parser");
 const dotenv = require("dotenv");
 const store = require("./db/store");
 const { attachUser } = require("./middleware/auth");
+const { LOCATION_TREE, STATES_LIST } = require("./db/locations");
 
 dotenv.config({ path: path.join(__dirname, "../.env.local") });
 dotenv.config();
@@ -52,6 +53,9 @@ hbs.registerHelper("formatDate", (dt) => {
     return String(dt);
   }
 });
+hbs.registerHelper("json", (obj) =>
+  JSON.stringify(obj || {}).replace(/</g, "\\u003c")
+);
 
 app.get("/health", async (req, res, next) => {
   try {
@@ -66,6 +70,8 @@ app.get("/health", async (req, res, next) => {
 });
 
 app.use((req, res, next) => {
+  res.locals.statesList = STATES_LIST;
+  res.locals.locationTree = LOCATION_TREE;
   attachUser(req, res, next).catch(next);
 });
 

@@ -63,6 +63,7 @@
                 <span class="pill-vc pill-amber">{{status}}</span>
               </div>
               <div style="margin-top: 4px;">Topic: {{topic}} (from {{student_name}})</div>
+              {{#if session_fee_label}}<div style="font-size: 0.8rem; color: var(--accent); margin-top: 2px;">{{session_fee_label}}</div>{{/if}}
             </div>
           {{/each}}
         {{else}}

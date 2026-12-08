@@ -2,21 +2,19 @@
 
 <section class="page-hero">
   <div class="container-vc">
-    <div class="hero-eyebrow">Zero → Hero Global College Ecosystem</div>
-    <h1 class="hero-title">Learn, Build, Compete &amp; Launch Together Worldwide.</h1>
+    <div class="hero-eyebrow">All-Domain Zero → Hero Student Ecosystem · Technical, Design, Financial &amp; Non-Tech</div>
+    <h1 class="hero-title">Explore Freely. Sign In to Learn, Connect &amp; Launch.</h1>
     <p class="hero-subtitle">
-      One unified hub for college students everywhere: structured placement series, global hackathon alerts &amp; teammate matching, startup openings, research mentorship, learning blogs, and campus Q&amp;A (hostel, mess, tech &amp; doubts).
+      One stop solution for Technical, Non-Technical, Design &amp; Financial domains: explore roadmaps, YouTube &amp; paid/free courses, country-wise government jobs, district-level mentor &amp; peer matching, hackathons, startups, blogs, and campus Q&amp;A. First mentorship session is always FREE.
     </p>
     <div class="tags-row" style="gap: 12px;">
-      {{#if currentUser}}
-        <a href="/placement" class="btn-vc btn-vc-primary">Start Zero → Hero Roadmaps</a>
-        <a href="/resources" class="btn-vc btn-vc-secondary">YouTube &amp; Domain Resources</a>
-        <a href="/gov-jobs" class="btn-vc btn-vc-secondary">Country Gov Jobs</a>
-        <a href="/people" class="btn-vc btn-vc-secondary">LinkedIn Peers &amp; Chat</a>
-      {{else}}
-        <a href="/register" class="btn-vc btn-vc-primary">Join Free to Explore Ecosystem</a>
-        <a href="/login" class="btn-vc btn-vc-secondary">Sign In to Continue</a>
-      {{/if}}
+      <a href="/placement" class="btn-vc btn-vc-primary">Explore All-Domain Roadmaps</a>
+      <a href="/mentors" class="btn-vc btn-vc-secondary">Mentors &amp; Teachers (1st Session Free)</a>
+      <a href="/resources" class="btn-vc btn-vc-secondary">YouTube &amp; Free/Paid Courses</a>
+      <a href="/gov-jobs" class="btn-vc btn-vc-secondary">Country Gov Jobs</a>
+      {{#unless currentUser}}
+        <a href="/register" class="btn-vc btn-vc-secondary">Join Free to Interact</a>
+      {{/unless}}
     </div>
 
     <div class="stats-bar">
@@ -73,9 +71,9 @@
       </a>
 
       <a href="/mentors" class="card-vc card-vc-interactive">
-        <span class="pill-vc pill-amber">Research &amp; Guidance</span>
-        <h3>Research Guides &amp; 1:1 Mentorship</h3>
-        <p style="color: var(--muted); margin: 0;">Connect with seniors, alumni, and researchers for paper reading, first publications, MS/PhD SOPs, and career guidance.</p>
+        <span class="pill-vc pill-amber">1st Session FREE</span>
+        <h3>Mentors, Teachers &amp; Research Guides</h3>
+        <p style="color: var(--muted); margin: 0;">Mentors &amp; teachers self-register with free or paid services (1st session free for every student). Filter by State &amp; District (e.g. Maharashtra → Pune).</p>
       </a>
 
       <a href="/blogs" class="card-vc card-vc-interactive">
@@ -103,9 +101,9 @@
       </a>
 
       <a href="/people" class="card-vc card-vc-interactive">
-        <span class="pill-vc pill-purple">Network &amp; Messaging</span>
-        <h3>LinkedIn Peers &amp; Private 1-on-1 Chat</h3>
-        <p style="color: var(--muted); margin: 0;">Discover peers learning your domain worldwide, connect via LinkedIn, and chat privately right inside VishwaConnect.</p>
+        <span class="pill-vc pill-purple">District &amp; Global Connect</span>
+        <h3>State/District Peers, LinkedIn &amp; Private Chat</h3>
+        <p style="color: var(--muted); margin: 0;">Select your State &amp; District (e.g. Maharashtra → Pune) to connect locally, link via LinkedIn, and chat privately 1-on-1.</p>
       </a>
     </div>
   </div>

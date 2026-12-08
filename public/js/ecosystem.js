@@ -276,5 +276,54 @@
         }, 4000);
       }
     }
+
+    // Cascading State -> City/District selector
+    const locations = window.VC_LOCATIONS || {};
+    document.querySelectorAll("[data-state-select]").forEach((stateEl) => {
+      const group = stateEl.getAttribute("data-state-select");
+      const cityEl = document.querySelector(`[data-city-select="${group}"]`);
+      if (!cityEl) return;
+
+      const placeholder =
+        cityEl.getAttribute("data-city-placeholder") || "Select City / District";
+
+      function populateCities(selectedCity) {
+        const stateVal = stateEl.value;
+        const cities = locations[stateVal] || [];
+        cityEl.innerHTML = "";
+
+        const emptyOpt = document.createElement("option");
+        emptyOpt.value = "";
+        emptyOpt.textContent = placeholder;
+        cityEl.appendChild(emptyOpt);
+
+        cities.forEach((c) => {
+          const opt = document.createElement("option");
+          opt.value = c;
+          opt.textContent = c;
+          if (selectedCity && selectedCity.toLowerCase() === c.toLowerCase()) {
+            opt.selected = true;
+          }
+          cityEl.appendChild(opt);
+        });
+
+        if (
+          selectedCity &&
+          !cities.some((c) => c.toLowerCase() === selectedCity.toLowerCase())
+        ) {
+          const customOpt = document.createElement("option");
+          customOpt.value = selectedCity;
+          customOpt.textContent = selectedCity;
+          customOpt.selected = true;
+          cityEl.appendChild(customOpt);
+        }
+      }
+
+      const initialCity = cityEl.getAttribute("data-selected-city") || "";
+      populateCities(initialCity);
+      stateEl.addEventListener("change", function () {
+        populateCities("");
+      });
+    });
   });
 })();

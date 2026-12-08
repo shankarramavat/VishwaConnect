@@ -123,7 +123,8 @@ async function renderQuestionsPage(req, res, { paramUserId = "" }) {
     store.listUsers(),
   ]);
 
-  const disabled = activeUserId ? "" : "disabled";
+  const canInteract = Boolean(activeUserId);
+  const disabled = canInteract ? "" : "disabled";
   const { most_questions_asked, most_answers_given, top_xp_leaders } =
     getLeaderboards(users);
   const questions_arr = questions.map((question, idx) => ({
@@ -140,7 +141,7 @@ async function renderQuestionsPage(req, res, { paramUserId = "" }) {
     activeNav: "qna",
     title: category,
     disabled,
-    canInteract: Boolean(activeUserId),
+    canInteract,
     questions_arr,
     categories: QNA_CATEGORIES,
     most_questions_asked,
@@ -162,14 +163,15 @@ async function renderAnswersPage(req, res, { paramUserId = "" }) {
   }
 
   const activeUserId = await resolveActiveUserId(req, paramUserId);
-  const disabled = activeUserId ? "" : "disabled";
+  const canInteract = Boolean(activeUserId);
+  const disabled = canInteract ? "" : "disabled";
   const answers_list = await store.findAnswersByQuestion(qId);
 
   return res.render("answers", {
     pageTitle: question.question,
     activeNav: "qna",
     disabled,
-    canInteract: Boolean(activeUserId),
+    canInteract,
     q_txt: question.question,
     author_name: question.author_name || "Community",
     answers_list,
@@ -180,16 +182,16 @@ async function renderAnswersPage(req, res, { paramUserId = "" }) {
   });
 }
 
-// Public landing page
+// Public Free Exploration Landing Page
 router.get(
   "/",
   asyncHandler(async (req, res) => {
     let stats = {
-      questions: 4,
+      questions: 5,
       hackathons: 3,
       startups: 3,
-      mentors: 3,
-      blogs: 3,
+      mentors: 5,
+      blogs: 4,
       members: 0,
     };
     let featuredHackathons = [];
@@ -203,12 +205,12 @@ router.get(
         stats = s;
         featuredHackathons = h.slice(0, 3);
       } catch (err) {
-        // Allow landing page to render smoothly even if DB is temporarily unreachable
+        // Allow landing page to render smoothly
       }
     }
 
     res.render("intro", {
-      pageTitle: "VishwaConnect — Zero to Hero Global Student Ecosystem",
+      pageTitle: "VishwaConnect — All-Domain Zero to Hero Student Ecosystem",
       activeNav: "home",
       stats,
       featuredHackathons,
@@ -282,7 +284,9 @@ router.post(
     const password = req.body.password ? String(req.body.password) : "";
     const role = req.body.role ? String(req.body.role).trim() : "student";
     const college = req.body.college ? String(req.body.college).trim() : "";
-    const country = req.body.country ? String(req.body.country).trim() : "";
+    const country = req.body.country ? String(req.body.country).trim() : "India";
+    const state = req.body.state ? String(req.body.state).trim() : "";
+    const city = req.body.city ? String(req.body.city).trim() : "";
     const gradYear = req.body.grad_year ? String(req.body.grad_year).trim() : "";
     const skills = req.body.skills ? String(req.body.skills).trim() : "";
     const linkedinUrl = req.body.linkedin_url
@@ -344,6 +348,8 @@ router.post(
         role,
         college,
         country,
+        state,
+        city,
         gradYear,
         skills,
         linkedinUrl,
@@ -409,22 +415,18 @@ router.post(
   })
 );
 
-// Protected exploration & profile routes (require login)
-router.get(
-  "/cards/:userId",
-  requireAuth,
-  (req, res) => {
-    const userId = req.user?.id || req.params.userId || "";
-    res.render("cards", {
-      pageTitle: "Q&A Categories",
-      activeNav: "qna",
-      categories: QNA_CATEGORIES,
-      userId,
-    });
-  }
-);
+// Free-explore Q&A read routes; interactive Q&A writes require login
+router.get("/cards/:userId", (req, res) => {
+  const userId = req.user?.id || req.params.userId || "";
+  res.render("cards", {
+    pageTitle: "Q&A Categories",
+    activeNav: "qna",
+    categories: QNA_CATEGORIES,
+    userId,
+  });
+});
 
-router.get("/cards", requireAuth, (req, res) => {
+router.get("/cards", (req, res) => {
   res.render("cards", {
     pageTitle: "Q&A Categories",
     activeNav: "qna",
@@ -435,7 +437,6 @@ router.get("/cards", requireAuth, (req, res) => {
 
 router.get(
   "/questions",
-  requireAuth,
   asyncHandler(async (req, res) => {
     await renderQuestionsPage(req, res, { paramUserId: "" });
   })
@@ -443,7 +444,6 @@ router.get(
 
 router.get(
   "/questions/:userid",
-  requireAuth,
   asyncHandler(async (req, res) => {
     await renderQuestionsPage(req, res, { paramUserId: req.params.userid });
   })
@@ -451,7 +451,6 @@ router.get(
 
 router.get(
   "/answers",
-  requireAuth,
   asyncHandler(async (req, res) => {
     await renderAnswersPage(req, res, { paramUserId: "" });
   })
@@ -459,7 +458,6 @@ router.get(
 
 router.get(
   "/answers/:id",
-  requireAuth,
   asyncHandler(async (req, res) => {
     await renderAnswersPage(req, res, { paramUserId: req.params.id });
   })
@@ -487,6 +485,8 @@ router.post(
     const role = req.body.role ? String(req.body.role).trim() : "student";
     const college = req.body.college ? String(req.body.college).trim() : "";
     const country = req.body.country ? String(req.body.country).trim() : "";
+    const state = req.body.state ? String(req.body.state).trim() : "";
+    const city = req.body.city ? String(req.body.city).trim() : "";
     const gradYear = req.body.grad_year ? String(req.body.grad_year).trim() : "";
     const skills = req.body.skills ? String(req.body.skills).trim() : "";
     const bio = req.body.bio ? String(req.body.bio).trim() : "";
@@ -504,6 +504,8 @@ router.post(
       role,
       college,
       country,
+      state,
+      city,
       gradYear,
       skills,
       bio,
@@ -517,7 +519,6 @@ router.post(
 
 router.get(
   "/profile/:id",
-  requireAuth,
   asyncHandler(async (req, res) => {
     if (!isValidId(req.params.id)) {
       return res.status(404).send("Profile not found");
@@ -536,7 +537,7 @@ router.get(
   })
 );
 
-router.post("/cards", requireAuth, (req, res) => {
+router.post("/cards", (req, res) => {
   const category = req.body.category ? String(req.body.category).trim() : "";
   const refererUrl = parseReferer(req);
   const userId =
@@ -558,7 +559,6 @@ router.post("/cards", requireAuth, (req, res) => {
 
 router.post(
   "/questions",
-  requireAuth,
   asyncHandler(async (req, res) => {
     const refererUrl = parseReferer(req);
     const userId =
@@ -575,7 +575,11 @@ router.post(
       : "";
 
     if (!isValidId(userId)) {
-      return res.redirect("/login");
+      return res.redirect(
+        `/login?next=${encodeURIComponent(
+          `/questions?cat=${encodeURIComponent(category || "Others")}`
+        )}`
+      );
     }
 
     const owner = await store.findUserById(userId);
@@ -607,7 +611,6 @@ router.post(
 
 router.post(
   "/answers",
-  requireAuth,
   asyncHandler(async (req, res) => {
     const qId = req.body.q_id ? String(req.body.q_id).trim() : "";
     if (!isValidId(qId)) {
@@ -645,7 +648,6 @@ router.post(
 
 router.post(
   "/answer_qn",
-  requireAuth,
   asyncHandler(async (req, res) => {
     const refererUrl = parseReferer(req);
     const qId =
@@ -709,13 +711,16 @@ router.post(
     const category = req.body.category ? String(req.body.category).trim() : "";
 
     if (body && isValidId(answerId)) {
-      await store.createComment({
-        targetType: "answer",
-        targetId: answerId,
-        authorId: req.user.id,
-        authorName: req.user.username,
-        body,
-      });
+      const answer = await store.findAnswerById(answerId);
+      if (answer) {
+        await store.createComment({
+          targetType: "answer",
+          targetId: answerId,
+          authorId: req.user.id,
+          authorName: req.user.username,
+          body,
+        });
+      }
     }
 
     const params = new URLSearchParams();
