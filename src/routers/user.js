@@ -1,13 +1,151 @@
 const express = require("express");
 const router = new express.Router();
 const mongoose = require("mongoose");
-const bcrypt = require("bcryptjs");//encryp
-const jwt = require("jsonwebtoken");//session store
+const bcrypt = require("bcryptjs"); //encryption
+const jwt = require("jsonwebtoken"); //session store
 const User = require("../models/user");
 const Question = require("../models/question");
 const Answer = require("../models/answer");
 const { sortByQuestions, sortByAnswers } = require("../functions/sortMethods");
-require("../db/mongoose");
+const connectDB = require("../db/mongoose");
+
+function getJwtSecret() {
+  return process.env.JWT_SECRET || "Mylittlesecret";
+}
+
+function asyncHandler(fn) {
+  return (req, res, next) => {
+    Promise.resolve(fn(req, res, next)).catch(next);
+  };
+}
+
+function parseReferer(req) {
+  if (!req.headers.referer) {
+    return null;
+  }
+  try {
+    return new URL(req.headers.referer);
+  } catch (err) {
+    return null;
+  }
+}
+
+function decodeCategory(raw) {
+  if (!raw) {
+    return "";
+  }
+  const value = String(raw);
+  try {
+    return decodeURIComponent(value).trim();
+  } catch (err) {
+    return value.replace(/%20/g, " ").trim();
+  }
+}
+
+function extractUserIdFromPath(pathname, prefix) {
+  if (!pathname || !pathname.startsWith(prefix + "/")) {
+    return "";
+  }
+  const rest = pathname.slice(prefix.length + 1);
+  return rest.split("/")[0] || "";
+}
+
+function getLeaderboards(users) {
+  const usersByQuestions = [...users].sort(sortByQuestions).reverse();
+  const usersByAnswers = [...users].sort(sortByAnswers).reverse();
+  const stoppingIndex = Math.min(users.length, 5);
+  const most_questions_asked = [];
+  const most_answers_given = [];
+
+  for (let i = 0; i < stoppingIndex; i++) {
+    most_questions_asked.push({
+      username: usersByQuestions[i].username,
+      index: i + 1,
+    });
+    most_answers_given.push({
+      username: usersByAnswers[i].username,
+      index: i + 1,
+    });
+  }
+
+  return { most_questions_asked, most_answers_given };
+}
+
+async function renderQuestionsPage(req, res, { userId, disabled }) {
+  const category = decodeCategory(req.query.cat);
+  if (!category) {
+    return res.redirect(userId ? `/cards/${encodeURIComponent(userId)}` : "/cards");
+  }
+
+  await connectDB();
+
+  const [questions, users] = await Promise.all([
+    Question.find({ category }),
+    User.find({}),
+  ]);
+
+  const { most_questions_asked, most_answers_given } = getLeaderboards(users);
+  const questions_arr = questions.map((question, idx) => ({
+    q_id: question._id.valueOf(),
+    q_txt: question.question,
+    index: idx + 1,
+    disabled,
+  }));
+
+  return res.render("questions", {
+    title: category,
+    disabled,
+    questions_arr,
+    most_questions_asked,
+    most_answers_given,
+    userId: userId || "",
+  });
+}
+
+async function renderAnswersPage(req, res, { userId, disabled }) {
+  const qId = req.query.q_id ? String(req.query.q_id).trim() : "";
+  if (!mongoose.Types.ObjectId.isValid(qId)) {
+    return res.status(400).send("Invalid question ID");
+  }
+
+  await connectDB();
+
+  const questionObjectId = new mongoose.Types.ObjectId(qId);
+  const question = await Question.findById(questionObjectId);
+  if (!question) {
+    return res.status(404).send("Question not found");
+  }
+
+  const answers = await Answer.find({ ref_question: questionObjectId });
+  const authorIds = answers
+    .map((item) => item.answer && item.answer.author)
+    .filter(Boolean);
+  const authors = authorIds.length
+    ? await User.find({ _id: { $in: authorIds } })
+    : [];
+  const authorMap = new Map(
+    authors.map((author) => [author._id.toString(), author.username])
+  );
+
+  const answers_list = answers.map((item) => {
+    const authorId =
+      item.answer && item.answer.author ? item.answer.author.toString() : "";
+    return {
+      ans_txt: item.answer ? item.answer.answer_txt : "",
+      author: authorMap.get(authorId) || "Anonymous",
+    };
+  });
+
+  return res.render("answers", {
+    disabled,
+    q_txt: question.question,
+    answers_list,
+    no_of_answers: answers.length,
+    q_id: qId,
+    userId: userId || "",
+    category: decodeCategory(req.query.cat) || question.category || "",
+  });
+}
 
 router.get("/", (req, res) => {
   res.render("intro");
@@ -22,329 +160,295 @@ router.get("/register", (req, res) => {
 });
 
 router.get("/cards/:userId", (req, res) => {
-  res.render("cards");
+  res.render("cards", { userId: req.params.userId });
 });
 
 router.get("/cards", (req, res) => {
-  res.render("cards");
+  res.render("cards", { userId: "" });
 });
 
-router.get("/questions", async (req, res) => { //async javascript to handle clash 
-  let category = req.query.cat.toString();
-  if (category.includes("%20")) {
-    category = category.replace("%20", " ");
-  }
-  const questions = await Question.find({ category: req.query.cat });//user enter catego
-  const users = await User.find({});
-  // console.log(users);
-  const users_by_questions = users.sort(sortByQuestions).reverse();
-  const users_by_answers = users.sort(sortByAnswers).reverse();
-  const most_questions_asked = [];
-  const most_answers_given = [];
-  let stoppingIndex = 0;
-  console.log(users_by_questions);
-  console.log(users_by_answers);
-  if (users_by_questions.length < 5) {
-    stoppingIndex = users_by_questions.length;
-  } else {
-    stoppingIndex = 5;
-  }
-  for (var i = 0; i < stoppingIndex; i++) {
-    // console.log(users_by_questions.at(i));
-    most_questions_asked.push({
-      username: users_by_questions[i].username,
-      index: i + 1,
-    });
-    most_answers_given.push({
-      username: users_by_answers[i].username,
-      index: i + 1,
-    });
-  }
-  // console.log(users_by_questions);
-  // console.log(users_by_answers);
-  // console.log(questions);
-  let count = 1;
-  const questions_arr = [];
-  // console.log(questions);
-  questions.forEach((question) => {
-    questions_arr.push({
-      q_id: question._id.valueOf(),
-      q_txt: question.question,
-      index: count,
-      disabled: "disabled",
-    });
-    count++;
-  });
-  // console.log(questions_arr);
-  res.render("questions", {
-    title: req.query.cat,
-    disabled: "disabled",
-    questions_arr,
-    most_questions_asked,
-    most_answers_given,
-  });
-});
+router.get(
+  "/questions",
+  asyncHandler(async (req, res) => {
+    await renderQuestionsPage(req, res, { userId: "", disabled: "disabled" });
+  })
+);
 
-router.get("/questions/:userid", async (req, res) => { //individual question answer
-  let category = req.query.cat.toString();
-  if (category.includes("%20")) {
-    category = category.replace("%20", " ");
-  }
-  var questions = await Question.find({ category });
-  const users = await User.find({});
-  // console.log(users);
-  const users_by_questions = users.sort(sortByQuestions).reverse();
-  const users_by_answers = users.sort(sortByAnswers).reverse();
-  const most_questions_asked = [];
-  const most_answers_given = [];
-  let stoppingIndex = 0;
-  console.log(users_by_questions);
-  console.log(users_by_answers);
-  if (users_by_questions.length < 5) {
-    stoppingIndex = users_by_questions.length;
-  } else {
-    stoppingIndex = 5;
-  }
-  for (var i = 0; i < stoppingIndex; i++) {
-    // console.log(users_by_questions.at(i));
-    most_questions_asked.push({
-      username: users_by_questions[i].username,
-      index: i + 1,
-    });
-    most_answers_given.push({
-      username: users_by_answers[i].username,
-      index: i + 1,
-    });
-  }
-  let count = 1;
-  const questions_arr = [];
-  // console.log(questions);
-  questions.forEach((question) => {
-    questions_arr.push({
-      q_id: question._id.valueOf(),
-      q_txt: question.question,
-      index: count,
+router.get(
+  "/questions/:userid",
+  asyncHandler(async (req, res) => {
+    await renderQuestionsPage(req, res, {
+      userId: req.params.userid,
       disabled: "",
     });
-    count++;
-  });
-  console.log(most_questions_asked);
-  // console.log(questions_arr);
-  res.render("questions", {
-    title: req.query.cat,
-    disabled: "",
-    questions_arr,
-    most_questions_asked,
-    most_answers_given,
-  });
-});
+  })
+);
 
-router.get("/answers", async (req, res) => {
-  const question = await Question.findById(
-    mongoose.Types.ObjectId(req.query.q_id)
-  );
-  const answers = await Answer.find({
-    ref_question: mongoose.Types.ObjectId(req.query.q_id),
-  });
-  let answers_list = [];
-  for (let i = 0; i < answers.length; i++) {
-    let fetchedAuthor = await User.findById(answers[i].answer.author);
-    var obj = {};
-    obj["ans_txt"] = answers[i].answer.answer_txt;
-    obj["author"] = fetchedAuthor.username;
-    answers_list.push(obj);
-  }
-  console.log(answers_list);
-  const no_of_answers = answers.length;
-  // console.log(req);
-  res.render("answers", {
-    disabled: "disabled",
-    q_txt: question.question,
-    answers_list,
-    no_of_answers,
-  });
-});
+router.get(
+  "/answers",
+  asyncHandler(async (req, res) => {
+    await renderAnswersPage(req, res, { userId: "", disabled: "disabled" });
+  })
+);
 
-router.get("/answers/:id", async (req, res) => { //multiple answeer to a particular question
-  console.log(req.query);
-  console.log(req.url);
-  const question = await Question.findById(
-    mongoose.Types.ObjectId(req.query.q_id)
-  );
-  // const parameters = [];
-  console.log(question);
-  const answers = await Answer.find({
-    ref_question: mongoose.Types.ObjectId(req.query.q_id),
-  });
-  console.log(answers);
-  // const user = await User.findById(mongoose.Types.ObjectId(req.params.id));
-  let answers_list = [];
-  // answers.forEach(async (answer) => {
-  //   let fetchedAuthor = await User.findById(answer.answer.author);
-  //   // console.log(fetchedAuthor.username);
-  //   answers_list.push({
-  //     ans_txt: answer.answer.answer_txt,
-  //     author: fetchedAuthor.username,
-  //   });
-  // });
-  for (let i = 0; i < answers.length; i++) {
-    let fetchedAuthor = await User.findById(answers[i].answer.author);
-    var obj = {};
-    obj["ans_txt"] = answers[i].answer.answer_txt;
-    obj["author"] = fetchedAuthor.username;
-    answers_list.push(obj);
-  }
-  console.log(answers_list);
-  const no_of_answers = answers.length;
-  res.render("answers", {
-    disabled: "",
-    q_txt: question.question,
-    answers_list,
-    no_of_answers,
-  });
-});
+router.get(
+  "/answers/:id",
+  asyncHandler(async (req, res) => {
+    await renderAnswersPage(req, res, { userId: req.params.id, disabled: "" });
+  })
+);
 
-router.post("/register", async (req, res) => {
-  console.log(req.body);
-  const emailExist = await User.findOne({ email: req.body.email });
-  const usernameExists = await User.findOne({ username: req.body.username });
-  if (emailExist) {
-    res.render("register", { error: "Email already exists" });
-  } else if (req.body.password.toString().length < 6) {
-    res.render("register", {
-      error: "Minimum length of the password must be 6",
-    });
-  } else if (usernameExists) {
-    res.render("register", {
-      error: "This username is already taken",
-    });
-  } else {
+router.post(
+  "/register",
+  asyncHandler(async (req, res) => {
+    await connectDB();
+
+    const username = req.body.username ? String(req.body.username).trim() : "";
+    const email = req.body.email
+      ? String(req.body.email).trim().toLowerCase()
+      : "";
+    const password = req.body.password ? String(req.body.password) : "";
+
+    if (!username || !email || !password) {
+      return res.render("register", { error: "All fields are required" });
+    }
+
+    if (password.length < 6) {
+      return res.render("register", {
+        error: "Minimum length of the password must be 6",
+      });
+    }
+
+    const [emailExist, usernameExists] = await Promise.all([
+      User.findOne({ email }),
+      User.findOne({ username }),
+    ]);
+
+    if (emailExist) {
+      return res.render("register", { error: "Email already exists" });
+    }
+    if (usernameExists) {
+      return res.render("register", {
+        error: "This username is already taken",
+      });
+    }
+
     const salt = await bcrypt.genSalt(7);
-    const hashPassword = await bcrypt.hash(req.body.password, salt);
+    const hashPassword = await bcrypt.hash(password, salt);
     const user = new User({
-      username: req.body.username,
-      email: req.body.email,
-      password: hashPassword,//log password
+      username,
+      email,
+      password: hashPassword,
     });
+
     try {
       const savedUser = await user.save();
-      console.log(savedUser);
-      const token = jwt.sign({ _id: savedUser._id }, process.env.JWT_SECRET);//password transaction route protection
-      req.header("auth-token", token);
-      res.redirect(`/cards/${savedUser._id.valueOf()}`);
-    } catch (e) {
-      console.log(e);
-      res.status(400).send(e);
-    }
-  }
-});
-
-router.post("/login", async (req, res) => {
-  console.log(req.body);
-  const EmailExists = await User.findOne({ email: req.body.email });
-  if (!EmailExists) {
-    res.render("login", { error: "No such email exists" });
-  } else {
-    const user = await User.findOne({ email: req.body.email });
-    const validPassword = await bcrypt.compare(
-      req.body.password,
-      user.password
-    );
-    if (validPassword) {
-      const token = jwt.sign({ _id: user._id }, "Mylittlesecret");
+      const token = jwt.sign({ _id: savedUser._id }, getJwtSecret());
       res.header("auth-token", token);
-      res.redirect(`/cards/${user._id.valueOf()}`);
-    } else {
-      res.render("login", { error: "Invalid password" });
+      return res.redirect(`/cards/${savedUser._id.valueOf()}`);
+    } catch (e) {
+      if (e && e.code === 11000) {
+        return res.render("register", { error: "Email already exists" });
+      }
+      return res.status(400).send(e.message || "Registration failed");
     }
-  }
-});
+  })
+);
 
-router.post("/cards", async (req, res) => {
-  console.log(req.body);
-  console.log(req.headers.referer);
-  const referedUrl = req.headers.referer
-    .toString()
-    .replace("cards", "questions");
-  res.redirect(referedUrl + "?cat=" + req.body.category);
-});
+router.post(
+  "/login",
+  asyncHandler(async (req, res) => {
+    await connectDB();
 
-router.post("/questions", async (req, res) => {
-  console.log(req.body);
-  const refererUrl = req.headers.referer.toString();
-  const userId = refererUrl.slice(
-    refererUrl.lastIndexOf("/") + 1,
-    refererUrl.indexOf("?")
-  );
-  let category = refererUrl.slice(refererUrl.indexOf("=") + 1);
-  if (category.includes("%20")) {
-    category = category.replace("%20", " ");
-  }
-  console.log(category);
-  console.log(userId);
-  const question = new Question({
-    question: req.body.question,
-    category,
-    owner: mongoose.Types.ObjectId(userId),
-  });
-  try {
-    const savedQuestion = await question.save();
-    const user = await User.findById(mongoose.Types.ObjectId(userId));
-    console.log(user);
-    user.question_count = user.question_count + 1;
-    console.log(user);
-    User.updateOne(
-      { _id: mongoose.Types.ObjectId(userId) },
-      { question_count: user.question_count },
-      (err, docs) => {
-        res.redirect("/questions/" + userId + "?cat=" + category);
-      }
+    const email = req.body.email
+      ? String(req.body.email).trim().toLowerCase()
+      : "";
+    const password = req.body.password ? String(req.body.password) : "";
+
+    if (!email || !password) {
+      return res.render("login", { error: "Email and password are required" });
+    }
+
+    const user = await User.findOne({ email });
+    if (!user) {
+      return res.render("login", { error: "No such email exists" });
+    }
+
+    const validPassword = await bcrypt.compare(password, user.password);
+    if (!validPassword) {
+      return res.render("login", { error: "Invalid password" });
+    }
+
+    const token = jwt.sign({ _id: user._id }, getJwtSecret());
+    res.header("auth-token", token);
+    return res.redirect(`/cards/${user._id.valueOf()}`);
+  })
+);
+
+router.post("/cards", (req, res) => {
+  const category = req.body.category ? String(req.body.category).trim() : "";
+  const refererUrl = parseReferer(req);
+  const userId =
+    (req.body.userId && String(req.body.userId).trim()) ||
+    (refererUrl ? extractUserIdFromPath(refererUrl.pathname, "/cards") : "");
+
+  if (!category) {
+    return res.redirect(
+      userId ? `/cards/${encodeURIComponent(userId)}` : "/cards"
     );
-  } catch (e) {
-    res.status(400).send(e);
   }
+
+  const basePath = userId
+    ? `/questions/${encodeURIComponent(userId)}`
+    : "/questions";
+  return res.redirect(`${basePath}?cat=${encodeURIComponent(category)}`);
 });
 
-router.post("/answers", async (req, res) => {
-  const question = await Question.findById(req.body.q_id);
-  const refererUrl = req.headers.referer
-    .toString()
-    .replace("questions", "answers");
-  res.redirect(refererUrl + "&q_id=" + req.body.q_id);
-});
+router.post(
+  "/questions",
+  asyncHandler(async (req, res) => {
+    await connectDB();
 
-router.post("/answer_qn", async (req, res) => {
-  console.log(req.body);
-  const refererUrl = req.headers.referer.toString();
-  console.log(refererUrl);
-  const q_id = refererUrl.slice(refererUrl.lastIndexOf("=") + 1);
-  const user_id = refererUrl.slice(
-    refererUrl.lastIndexOf("/") + 1,
-    refererUrl.indexOf("?")
-  );
-  console.log(user_id);
-  console.log(q_id);
-  const answer = new Answer({
-    ref_question: mongoose.Types.ObjectId(q_id),
-    answer: {
-      answer_txt: req.body.answer,
-      author: mongoose.Types.ObjectId(user_id),
-    },
-  });
-  try {
-    const savedAnswer = await answer.save();
-    const user = await User.findById(mongoose.Types.ObjectId(user_id));
-    user.answer_count = user.answer_count + 1;
-    User.updateOne(
-      { _id: mongoose.Types.ObjectId(user_id) },
-      { answer_count: user.answer_count },
-      (err, docs) => {
-        res.redirect(refererUrl);
-      }
+    const refererUrl = parseReferer(req);
+    const userId =
+      (req.body.userId && String(req.body.userId).trim()) ||
+      (refererUrl
+        ? extractUserIdFromPath(refererUrl.pathname, "/questions")
+        : "");
+    const category = decodeCategory(
+      req.body.category || (refererUrl && refererUrl.searchParams.get("cat"))
     );
-  } catch (e) {
-    res.status(400).send(e);
-  }
-});
+    const questionText = req.body.question
+      ? String(req.body.question).trim()
+      : "";
+
+    if (!mongoose.Types.ObjectId.isValid(userId)) {
+      return res.redirect("/login");
+    }
+
+    if (!questionText) {
+      return res.redirect(
+        `/questions/${encodeURIComponent(userId)}?cat=${encodeURIComponent(
+          category
+        )}`
+      );
+    }
+
+    const userObjectId = new mongoose.Types.ObjectId(userId);
+    const question = new Question({
+      question: questionText,
+      category,
+      owner: userObjectId,
+    });
+
+    await question.save();
+    await User.findByIdAndUpdate(userObjectId, {
+      $inc: { question_count: 1 },
+    });
+
+    return res.redirect(
+      `/questions/${encodeURIComponent(userId)}?cat=${encodeURIComponent(
+        category
+      )}`
+    );
+  })
+);
+
+router.post(
+  "/answers",
+  asyncHandler(async (req, res) => {
+    await connectDB();
+
+    const qId = req.body.q_id ? String(req.body.q_id).trim() : "";
+    if (!mongoose.Types.ObjectId.isValid(qId)) {
+      return res.status(400).send("Invalid question ID");
+    }
+
+    const question = await Question.findById(new mongoose.Types.ObjectId(qId));
+    if (!question) {
+      return res.status(404).send("Question not found");
+    }
+
+    const refererUrl = parseReferer(req);
+    const userId =
+      (req.body.userId && String(req.body.userId).trim()) ||
+      (refererUrl
+        ? extractUserIdFromPath(refererUrl.pathname, "/questions")
+        : "");
+    const category = decodeCategory(
+      req.body.category ||
+        (refererUrl && refererUrl.searchParams.get("cat")) ||
+        question.category
+    );
+
+    const params = new URLSearchParams();
+    if (category) {
+      params.set("cat", category);
+    }
+    params.set("q_id", qId);
+
+    const basePath = userId
+      ? `/answers/${encodeURIComponent(userId)}`
+      : "/answers";
+    return res.redirect(`${basePath}?${params.toString()}`);
+  })
+);
+
+router.post(
+  "/answer_qn",
+  asyncHandler(async (req, res) => {
+    await connectDB();
+
+    const refererUrl = parseReferer(req);
+    const qId =
+      (req.body.q_id && String(req.body.q_id).trim()) ||
+      (refererUrl ? refererUrl.searchParams.get("q_id") || "" : "");
+    const userId =
+      (req.body.userId && String(req.body.userId).trim()) ||
+      (refererUrl ? extractUserIdFromPath(refererUrl.pathname, "/answers") : "");
+    const category = decodeCategory(
+      req.body.category || (refererUrl && refererUrl.searchParams.get("cat"))
+    );
+    const answerText = req.body.answer ? String(req.body.answer).trim() : "";
+
+    if (!mongoose.Types.ObjectId.isValid(userId)) {
+      return res.redirect("/login");
+    }
+    if (!mongoose.Types.ObjectId.isValid(qId)) {
+      return res.status(400).send("Invalid question ID");
+    }
+
+    const params = new URLSearchParams();
+    if (category) {
+      params.set("cat", category);
+    }
+    params.set("q_id", qId);
+    const redirectTarget = `/answers/${encodeURIComponent(
+      userId
+    )}?${params.toString()}`;
+
+    if (!answerText) {
+      return res.redirect(redirectTarget);
+    }
+
+    const userObjectId = new mongoose.Types.ObjectId(userId);
+    const questionObjectId = new mongoose.Types.ObjectId(qId);
+
+    const answer = new Answer({
+      ref_question: questionObjectId,
+      answer: {
+        answer_txt: answerText,
+        author: userObjectId,
+      },
+    });
+
+    await answer.save();
+    await User.findByIdAndUpdate(userObjectId, {
+      $inc: { answer_count: 1 },
+    });
+
+    return res.redirect(redirectTarget);
+  })
+);
 
 module.exports = router;

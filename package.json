@@ -2,9 +2,9 @@
   "name": "backend-final",
   "version": "1.0.0",
   "description": "This is the final-pbl backend",
-  "main": "index.js",
+  "main": "src/app.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "node --test test/*.test.js",
     "dev": "nodemon src/app.js -e css,js,hbs",
     "start": "node src/app.js"
   },
