@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const http = require("node:http");
 const jwt = require("jsonwebtoken");
 
-const app = require("../api/index");
+const app = require("../src/app");
 const verifyToken = require("../src/functions/verifyToken");
 const { sortByQuestions, sortByAnswers } = require("../src/functions/sortMethods");
 
