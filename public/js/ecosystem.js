@@ -203,5 +203,78 @@
         }
       });
     });
+
+    // Private 1-on-1 Chat (AJAX send + 4s live polling)
+    const chatBox = document.querySelector("[data-chat-box]");
+    const chatForm = document.getElementById("chat-form");
+    const chatInput = document.getElementById("chat-input");
+    if (chatBox) {
+      const peerId = chatBox.getAttribute("data-peer-id");
+      chatBox.scrollTop = chatBox.scrollHeight;
+
+      function renderMessages(messages) {
+        if (!messages.length) return;
+        chatBox.innerHTML = "";
+        messages.forEach((m) => {
+          const wrap = document.createElement("div");
+          wrap.className = "comment-box";
+          wrap.style.maxWidth = "78%";
+          if (m.isSelf) {
+            wrap.style.alignSelf = "flex-end";
+            wrap.style.background = "var(--accent-soft)";
+            wrap.style.borderColor = "color-mix(in srgb, var(--accent) 40%, var(--border))";
+          } else {
+            wrap.style.alignSelf = "flex-start";
+          }
+          const who = document.createElement("div");
+          who.style.fontSize = "0.76rem";
+          who.style.color = "var(--muted)";
+          who.style.marginBottom = "2px";
+          const strong = document.createElement("strong");
+          strong.textContent = m.isSelf ? "You" : m.sender_name || "Peer";
+          who.appendChild(strong);
+          const body = document.createElement("div");
+          body.textContent = m.body;
+          wrap.appendChild(who);
+          wrap.appendChild(body);
+          chatBox.appendChild(wrap);
+        });
+        chatBox.scrollTop = chatBox.scrollHeight;
+      }
+
+      if (chatForm && chatInput && peerId) {
+        chatForm.addEventListener("submit", async function (e) {
+          e.preventDefault();
+          const text = chatInput.value.trim();
+          if (!text) return;
+          chatInput.value = "";
+          try {
+            const res = await fetch(`/api/chat/${encodeURIComponent(peerId)}/messages`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ message: text }),
+            });
+            if (res.ok) {
+              const refresh = await fetch(`/api/chat/${encodeURIComponent(peerId)}/messages`);
+              const data = await refresh.json();
+              if (data.ok) renderMessages(data.messages);
+            }
+          } catch (err) {
+            showToast("Message could not be sent");
+          }
+        });
+
+        setInterval(async function () {
+          if (document.hidden) return;
+          try {
+            const res = await fetch(`/api/chat/${encodeURIComponent(peerId)}/messages`);
+            const data = await res.json();
+            if (data.ok && Array.isArray(data.messages)) {
+              renderMessages(data.messages);
+            }
+          } catch (err) {}
+        }, 4000);
+      }
+    }
   });
 })();

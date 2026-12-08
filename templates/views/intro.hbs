@@ -8,10 +8,15 @@
       One unified hub for college students everywhere: structured placement series, global hackathon alerts &amp; teammate matching, startup openings, research mentorship, learning blogs, and campus Q&amp;A (hostel, mess, tech &amp; doubts).
     </p>
     <div class="tags-row" style="gap: 12px;">
-      <a href="/placement" class="btn-vc btn-vc-primary">Start Zero → Hero Roadmaps</a>
-      <a href="/hackathons" class="btn-vc btn-vc-secondary">Find Hackathons &amp; Partners</a>
-      <a href="/startups" class="btn-vc btn-vc-secondary">Explore Startup Openings</a>
-      <a href="/cards" class="btn-vc btn-vc-secondary">Campus &amp; Tech Q&amp;A</a>
+      {{#if currentUser}}
+        <a href="/placement" class="btn-vc btn-vc-primary">Start Zero → Hero Roadmaps</a>
+        <a href="/resources" class="btn-vc btn-vc-secondary">YouTube &amp; Domain Resources</a>
+        <a href="/gov-jobs" class="btn-vc btn-vc-secondary">Country Gov Jobs</a>
+        <a href="/people" class="btn-vc btn-vc-secondary">LinkedIn Peers &amp; Chat</a>
+      {{else}}
+        <a href="/register" class="btn-vc btn-vc-primary">Join Free to Explore Ecosystem</a>
+        <a href="/login" class="btn-vc btn-vc-secondary">Sign In to Continue</a>
+      {{/if}}
     </div>
 
     <div class="stats-bar">
@@ -83,6 +88,24 @@
         <span class="pill-vc pill-green">Community Q&amp;A</span>
         <h3>Campus Life, Hostel, Mess &amp; Tech Q&amp;A</h3>
         <p style="color: var(--muted); margin: 0;">Ask and answer questions across Web Dev, CP, AI/ML, Placements, Hostel, and Canteen/Mess with live XP leaderboards.</p>
+      </a>
+
+      <a href="/resources" class="card-vc card-vc-interactive">
+        <span class="pill-vc pill-blue">YouTube + Free + Paid</span>
+        <h3>Domain Video &amp; Course Library</h3>
+        <p style="color: var(--muted); margin: 0;">Curated YouTube playlists, complete free websites, and top paid courses &amp; certifications for every engineering domain.</p>
+      </a>
+
+      <a href="/gov-jobs" class="card-vc card-vc-interactive">
+        <span class="pill-vc pill-amber">Country-Wise Portals</span>
+        <h3>Global Government &amp; PSU Jobs</h3>
+        <p style="color: var(--muted); margin: 0;">Browse verified engineering, research, and civil tech openings across India, US, UK, Canada, Germany, Australia, Singapore &amp; UN.</p>
+      </a>
+
+      <a href="/people" class="card-vc card-vc-interactive">
+        <span class="pill-vc pill-purple">Network &amp; Messaging</span>
+        <h3>LinkedIn Peers &amp; Private 1-on-1 Chat</h3>
+        <p style="color: var(--muted); margin: 0;">Discover peers learning your domain worldwide, connect via LinkedIn, and chat privately right inside VishwaConnect.</p>
       </a>
     </div>
   </div>

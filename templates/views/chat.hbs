@@ -1,0 +1,107 @@
+{{>header}}
+
+<section class="page-hero" style="padding: 26px 0 18px;">
+  <div class="container-vc">
+    <div class="hero-eyebrow">Private 1-on-1 Student Messaging</div>
+    <h1 class="hero-title" style="font-size: 1.9rem; margin-bottom: 6px;">Private Study &amp; Networking Chat</h1>
+    <p class="hero-subtitle" style="margin-bottom: 0;">Message domain learners, hackathon teammates, mentors, and founders privately.</p>
+  </div>
+</section>
+
+<section class="section-block" style="padding-top: 22px;">
+  <div class="container-vc">
+    <div class="split-layout" style="grid-template-columns: minmax(240px, 320px) minmax(0, 1fr);">
+      <aside class="card-vc" style="gap: 14px;">
+        <div class="meta-row">
+          <h3 style="margin: 0;">Conversations</h3>
+          <a href="/people" class="btn-vc btn-vc-secondary btn-vc-sm">Find Peers</a>
+        </div>
+
+        {{#if conversations.length}}
+          <div style="display: flex; flex-direction: column; gap: 8px;">
+            {{#each conversations}}
+              <a href="/chat/{{peer_id}}" class="comment-box" style="display: flex; justify-content: space-between; align-items: center; {{#if (eq ../activePeer.id peer_id)}}border-color: var(--accent);{{/if}}">
+                <div>
+                  <strong>{{peer_name}}</strong>
+                  <div style="font-size: 0.78rem; color: var(--muted);">{{last_body}}</div>
+                </div>
+                {{#if unread_count}}
+                  <span class="pill-vc pill-green">{{unread_count}}</span>
+                {{/if}}
+              </a>
+            {{/each}}
+          </div>
+        {{/if}}
+
+        <div style="border-top: 1px solid var(--border); padding-top: 10px;">
+          <div style="font-size: 0.8rem; font-weight: 700; color: var(--muted); margin-bottom: 8px;">Start New Chat</div>
+          {{#if peers.length}}
+            <div style="display: flex; flex-direction: column; gap: 6px; max-height: 260px; overflow-y: auto;">
+              {{#each peers}}
+                <a href="/chat/{{id}}" class="comment-box" style="display: flex; justify-content: space-between; align-items: center;">
+                  <span>{{username}}</span>
+                  <span style="font-size: 0.75rem; color: var(--muted);">{{#if target_domain}}{{target_domain}}{{else}}{{role}}{{/if}}</span>
+                </a>
+              {{/each}}
+            </div>
+          {{else}}
+            <p style="color: var(--muted); font-size: 0.85rem; margin: 0;">No other members registered yet. Invite teammates to join!</p>
+          {{/if}}
+        </div>
+      </aside>
+
+      <div class="card-vc" style="min-height: 460px;">
+        {{#if activePeer}}
+          <div class="meta-row" style="border-bottom: 1px solid var(--border); padding-bottom: 12px;">
+            <div style="display: flex; align-items: center; gap: 10px;">
+              <div class="avatar-circle">{{initials activePeer.username}}</div>
+              <div>
+                <h3 style="margin: 0;"><a href="/profile/{{activePeer.id}}">{{activePeer.username}}</a></h3>
+                <div style="font-size: 0.82rem; color: var(--muted);">
+                  {{activePeer.role}}{{#if activePeer.target_domain}} · {{activePeer.target_domain}}{{/if}}{{#if activePeer.country}} · {{activePeer.country}}{{/if}}
+                </div>
+              </div>
+            </div>
+            <div class="tags-row">
+              {{#if activePeer.linkedin_url}}
+                <a href="{{activePeer.linkedin_url}}" target="_blank" rel="noopener" class="btn-vc btn-vc-secondary btn-vc-sm">LinkedIn ↗</a>
+              {{/if}}
+              <a href="/profile/{{activePeer.id}}" class="btn-vc btn-vc-secondary btn-vc-sm">Profile</a>
+            </div>
+          </div>
+
+          <div
+            id="chat-messages"
+            data-chat-box
+            data-peer-id="{{activePeer.id}}"
+            style="flex: 1; display: flex; flex-direction: column; gap: 10px; max-height: 360px; overflow-y: auto; padding: 8px 4px;">
+            {{#if messages.length}}
+              {{#each messages}}
+                <div class="comment-box" style="max-width: 78%; {{#if isSelf}}align-self: flex-end; background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 40%, var(--border));{{else}}align-self: flex-start;{{/if}}">
+                  <div style="font-size: 0.76rem; color: var(--muted); margin-bottom: 2px;">
+                    <strong>{{#if isSelf}}You{{else}}{{sender_name}}{{/if}}</strong>
+                  </div>
+                  <div>{{body}}</div>
+                </div>
+              {{/each}}
+            {{else}}
+              <p style="color: var(--muted); margin: auto;">Say hello to {{activePeer.username}} to start your private conversation!</p>
+            {{/if}}
+          </div>
+
+          <form id="chat-form" action="/chat/{{activePeer.id}}" method="POST" style="display: flex; gap: 10px; border-top: 1px solid var(--border); padding-top: 12px;">
+            <input class="input-vc" id="chat-input" type="text" name="message" placeholder="Write a private message to {{activePeer.username}}..." autocomplete="off" required />
+            <button class="btn-vc btn-vc-primary" type="submit">Send</button>
+          </form>
+        {{else}}
+          <div style="margin: auto; text-align: center; padding: 32px;">
+            <h3>No Active Chat Selected</h3>
+            <p style="color: var(--muted);">Choose a peer from the left or browse the <a href="/people" style="color: var(--accent); font-weight: 600;">Global Peers Directory</a>.</p>
+          </div>
+        {{/if}}
+      </div>
+    </div>
+  </div>
+</section>
+
+{{>footer}}

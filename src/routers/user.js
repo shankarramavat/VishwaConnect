@@ -3,7 +3,7 @@ const router = new express.Router();
 const bcrypt = require("bcryptjs");
 const { sortByQuestions, sortByAnswers } = require("../functions/sortMethods");
 const store = require("../db/store");
-const { QNA_CATEGORIES } = require("../db/seedData");
+const { QNA_CATEGORIES, LEARNING_DOMAINS } = require("../db/seedData");
 const {
   setAuthCookie,
   clearAuthCookie,
@@ -180,6 +180,7 @@ async function renderAnswersPage(req, res, { paramUserId = "" }) {
   });
 }
 
+// Public landing page
 router.get(
   "/",
   asyncHandler(async (req, res) => {
@@ -191,22 +192,16 @@ router.get(
       blogs: 3,
       members: 0,
     };
-    let featuredBlogs = [];
     let featuredHackathons = [];
-    let featuredStartups = [];
 
     if (store.isConfigured()) {
       try {
-        const [s, b, h, st] = await Promise.all([
+        const [s, h] = await Promise.all([
           store.getEcosystemStats(),
-          store.listBlogs(),
           store.listHackathons(),
-          store.listStartups(),
         ]);
         stats = s;
-        featuredBlogs = b.slice(0, 3);
         featuredHackathons = h.slice(0, 3);
-        featuredStartups = st.slice(0, 3);
       } catch (err) {
         // Allow landing page to render smoothly even if DB is temporarily unreachable
       }
@@ -216,9 +211,7 @@ router.get(
       pageTitle: "VishwaConnect — Zero to Hero Global Student Ecosystem",
       activeNav: "home",
       stats,
-      featuredBlogs,
       featuredHackathons,
-      featuredStartups,
       contactSent: req.query.contact === "sent",
     });
   })
@@ -249,18 +242,23 @@ router.post(
 );
 
 router.get("/login", (req, res) => {
+  const next = sanitizeRedirectTarget(req.query.next, "");
   res.render("login", {
     pageTitle: "Sign In",
     activeNav: "login",
-    next: sanitizeRedirectTarget(req.query.next, ""),
+    next,
+    loginNotice: Boolean(next),
   });
 });
 
 router.get("/register", (req, res) => {
+  const next = sanitizeRedirectTarget(req.query.next, "");
   res.render("register", {
     pageTitle: "Create Account",
     activeNav: "register",
-    next: sanitizeRedirectTarget(req.query.next, ""),
+    domains: LEARNING_DOMAINS,
+    next,
+    loginNotice: Boolean(next),
   });
 });
 
@@ -273,53 +271,6 @@ router.post("/logout", (req, res) => {
   clearAuthCookie(res);
   res.redirect("/");
 });
-
-router.get("/cards/:userId", (req, res) => {
-  const userId = req.user?.id || req.params.userId || "";
-  res.render("cards", {
-    pageTitle: "Q&A Categories",
-    activeNav: "qna",
-    categories: QNA_CATEGORIES,
-    userId,
-  });
-});
-
-router.get("/cards", (req, res) => {
-  res.render("cards", {
-    pageTitle: "Q&A Categories",
-    activeNav: "qna",
-    categories: QNA_CATEGORIES,
-    userId: req.user?.id || "",
-  });
-});
-
-router.get(
-  "/questions",
-  asyncHandler(async (req, res) => {
-    await renderQuestionsPage(req, res, { paramUserId: "" });
-  })
-);
-
-router.get(
-  "/questions/:userid",
-  asyncHandler(async (req, res) => {
-    await renderQuestionsPage(req, res, { paramUserId: req.params.userid });
-  })
-);
-
-router.get(
-  "/answers",
-  asyncHandler(async (req, res) => {
-    await renderAnswersPage(req, res, { paramUserId: "" });
-  })
-);
-
-router.get(
-  "/answers/:id",
-  asyncHandler(async (req, res) => {
-    await renderAnswersPage(req, res, { paramUserId: req.params.id });
-  })
-);
 
 router.post(
   "/register",
@@ -334,11 +285,18 @@ router.post(
     const country = req.body.country ? String(req.body.country).trim() : "";
     const gradYear = req.body.grad_year ? String(req.body.grad_year).trim() : "";
     const skills = req.body.skills ? String(req.body.skills).trim() : "";
+    const linkedinUrl = req.body.linkedin_url
+      ? String(req.body.linkedin_url).trim()
+      : "";
+    const targetDomain = req.body.target_domain
+      ? String(req.body.target_domain).trim()
+      : "";
     const nextUrl = sanitizeRedirectTarget(req.body.next, "");
 
     if (!username || !email || !password) {
       return res.render("register", {
         pageTitle: "Create Account",
+        domains: LEARNING_DOMAINS,
         error: "Username, email, and password are required",
         next: nextUrl,
       });
@@ -347,6 +305,7 @@ router.post(
     if (password.length < 6) {
       return res.render("register", {
         pageTitle: "Create Account",
+        domains: LEARNING_DOMAINS,
         error: "Minimum length of the password must be 6",
         next: nextUrl,
       });
@@ -360,6 +319,7 @@ router.post(
     if (emailExist) {
       return res.render("register", {
         pageTitle: "Create Account",
+        domains: LEARNING_DOMAINS,
         error: "Email already exists",
         next: nextUrl,
       });
@@ -367,6 +327,7 @@ router.post(
     if (usernameExists) {
       return res.render("register", {
         pageTitle: "Create Account",
+        domains: LEARNING_DOMAINS,
         error: "This username is already taken",
         next: nextUrl,
       });
@@ -385,15 +346,18 @@ router.post(
         country,
         gradYear,
         skills,
+        linkedinUrl,
+        targetDomain,
       });
       const token = signUserToken(savedUser.id);
       setAuthCookie(res, token);
       res.header("auth-token", token);
-      return res.redirect(nextUrl || `/cards/${savedUser.id}`);
+      return res.redirect(nextUrl || "/dashboard");
     } catch (e) {
       if (e && (e.code === 11000 || e.code === "23505")) {
         return res.render("register", {
           pageTitle: "Create Account",
+          domains: LEARNING_DOMAINS,
           error: "Email or username already exists",
           next: nextUrl,
         });
@@ -441,7 +405,63 @@ router.post(
     const token = signUserToken(user.id);
     setAuthCookie(res, token);
     res.header("auth-token", token);
-    return res.redirect(nextUrl || `/cards/${user.id}`);
+    return res.redirect(nextUrl || "/dashboard");
+  })
+);
+
+// Protected exploration & profile routes (require login)
+router.get(
+  "/cards/:userId",
+  requireAuth,
+  (req, res) => {
+    const userId = req.user?.id || req.params.userId || "";
+    res.render("cards", {
+      pageTitle: "Q&A Categories",
+      activeNav: "qna",
+      categories: QNA_CATEGORIES,
+      userId,
+    });
+  }
+);
+
+router.get("/cards", requireAuth, (req, res) => {
+  res.render("cards", {
+    pageTitle: "Q&A Categories",
+    activeNav: "qna",
+    categories: QNA_CATEGORIES,
+    userId: req.user?.id || "",
+  });
+});
+
+router.get(
+  "/questions",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    await renderQuestionsPage(req, res, { paramUserId: "" });
+  })
+);
+
+router.get(
+  "/questions/:userid",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    await renderQuestionsPage(req, res, { paramUserId: req.params.userid });
+  })
+);
+
+router.get(
+  "/answers",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    await renderAnswersPage(req, res, { paramUserId: "" });
+  })
+);
+
+router.get(
+  "/answers/:id",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    await renderAnswersPage(req, res, { paramUserId: req.params.id });
   })
 );
 
@@ -453,6 +473,7 @@ router.get(
       pageTitle: "My Profile",
       activeNav: "profile",
       profile: req.user,
+      domains: LEARNING_DOMAINS,
       isOwnProfile: true,
       saved: req.query.saved === "1",
     });
@@ -475,6 +496,9 @@ router.post(
     const linkedinUrl = req.body.linkedin_url
       ? String(req.body.linkedin_url).trim()
       : "";
+    const targetDomain = req.body.target_domain
+      ? String(req.body.target_domain).trim()
+      : "";
 
     await store.updateUserProfile(req.user.id, {
       role,
@@ -485,6 +509,7 @@ router.post(
       bio,
       githubUrl,
       linkedinUrl,
+      targetDomain,
     });
     return res.redirect("/profile?saved=1");
   })
@@ -492,6 +517,7 @@ router.post(
 
 router.get(
   "/profile/:id",
+  requireAuth,
   asyncHandler(async (req, res) => {
     if (!isValidId(req.params.id)) {
       return res.status(404).send("Profile not found");
@@ -504,12 +530,13 @@ router.get(
       pageTitle: `${profile.username} — Profile`,
       activeNav: "profile",
       profile,
+      domains: LEARNING_DOMAINS,
       isOwnProfile: Boolean(req.user && req.user.id === profile.id),
     });
   })
 );
 
-router.post("/cards", (req, res) => {
+router.post("/cards", requireAuth, (req, res) => {
   const category = req.body.category ? String(req.body.category).trim() : "";
   const refererUrl = parseReferer(req);
   const userId =
@@ -531,6 +558,7 @@ router.post("/cards", (req, res) => {
 
 router.post(
   "/questions",
+  requireAuth,
   asyncHandler(async (req, res) => {
     const refererUrl = parseReferer(req);
     const userId =
@@ -579,6 +607,7 @@ router.post(
 
 router.post(
   "/answers",
+  requireAuth,
   asyncHandler(async (req, res) => {
     const qId = req.body.q_id ? String(req.body.q_id).trim() : "";
     if (!isValidId(qId)) {
@@ -616,6 +645,7 @@ router.post(
 
 router.post(
   "/answer_qn",
+  requireAuth,
   asyncHandler(async (req, res) => {
     const refererUrl = parseReferer(req);
     const qId =
@@ -691,7 +721,9 @@ router.post(
     const params = new URLSearchParams();
     if (category) params.set("cat", category);
     if (qId) params.set("q_id", qId);
-    return res.redirect(`/answers/${encodeURIComponent(req.user.id)}?${params.toString()}`);
+    return res.redirect(
+      `/answers/${encodeURIComponent(req.user.id)}?${params.toString()}`
+    );
   })
 );
 

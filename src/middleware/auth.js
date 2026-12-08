@@ -75,6 +75,7 @@ async function attachUser(req, res, next) {
           bio: user.bio || "",
           github_url: user.github_url || "",
           linkedin_url: user.linkedin_url || "",
+          target_domain: user.target_domain || "",
           question_count: user.question_count || 0,
           answer_count: user.answer_count || 0,
           xp: user.xp || 0,

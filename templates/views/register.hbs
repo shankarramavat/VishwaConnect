@@ -8,6 +8,9 @@
       <p style="color: var(--muted); margin: 0; font-size: 0.92rem;">Build your global student, mentor, or startup founder profile.</p>
     </div>
 
+    {{#if loginNotice}}
+      <div class="alert-vc alert-success">Create your free student account to explore roadmaps, resources, gov jobs, LinkedIn peers &amp; private chat.</div>
+    {{/if}}
     {{#if error}}
       <div class="alert-vc alert-error">{{error}}</div>
     {{/if}}
@@ -49,6 +52,22 @@
         <div class="field-vc">
           <label for="country">Country / City</label>
           <input class="input-vc" type="text" name="country" id="country" placeholder="India / Global" />
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="field-vc">
+          <label for="target_domain">Learning Domain</label>
+          <select class="select-vc" name="target_domain" id="target_domain">
+            <option value="">Select primary domain</option>
+            {{#each domains}}
+              <option value="{{this}}">{{this}}</option>
+            {{/each}}
+          </select>
+        </div>
+        <div class="field-vc">
+          <label for="linkedin_url">LinkedIn Profile URL (optional)</label>
+          <input class="input-vc" type="url" name="linkedin_url" id="linkedin_url" placeholder="https://linkedin.com/in/..." />
         </div>
       </div>
 

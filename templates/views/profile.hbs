@@ -54,7 +54,16 @@
               </div>
             </div>
             <div class="field-vc">
-              <label>Skills (comma-separated — powers Hackathon Partner &amp; Mentor matching)</label>
+              <label>Primary Learning Domain</label>
+              <select class="select-vc" name="target_domain">
+                <option value="">Select domain</option>
+                {{#each domains}}
+                  <option value="{{this}}" {{#if (eq ../profile.target_domain this)}}selected{{/if}}>{{this}}</option>
+                {{/each}}
+              </select>
+            </div>
+            <div class="field-vc">
+              <label>Skills (comma-separated — powers Hackathon Partner &amp; Peer matching)</label>
               <input class="input-vc" type="text" name="skills" value="{{profile.skills}}" placeholder="React, Node.js, Python, DSA, PyTorch" />
             </div>
             <div class="field-vc">
@@ -77,6 +86,9 @@
           </form>
         {{else}}
           <h3>About {{profile.username}}</h3>
+          {{#if profile.target_domain}}
+            <div><span class="pill-vc pill-blue">Learning: {{profile.target_domain}}</span></div>
+          {{/if}}
           <p style="color: var(--muted);">{{#if profile.bio}}{{profile.bio}}{{else}}No bio added yet.{{/if}}</p>
           {{#if profile.skills}}
             <div class="tags-row">
@@ -86,8 +98,9 @@
             </div>
           {{/if}}
           <div class="tags-row" style="margin-top: 8px;">
-            {{#if profile.github_url}}<a class="btn-vc btn-vc-secondary btn-vc-sm" href="{{profile.github_url}}" target="_blank" rel="noopener">GitHub</a>{{/if}}
-            {{#if profile.linkedin_url}}<a class="btn-vc btn-vc-secondary btn-vc-sm" href="{{profile.linkedin_url}}" target="_blank" rel="noopener">LinkedIn</a>{{/if}}
+            <a class="btn-vc btn-vc-primary btn-vc-sm" href="/chat/{{profile.id}}">Chat Privately</a>
+            {{#if profile.linkedin_url}}<a class="btn-vc btn-vc-secondary btn-vc-sm" href="{{profile.linkedin_url}}" target="_blank" rel="noopener">Connect on LinkedIn ↗</a>{{/if}}
+            {{#if profile.github_url}}<a class="btn-vc btn-vc-secondary btn-vc-sm" href="{{profile.github_url}}" target="_blank" rel="noopener">GitHub ↗</a>{{/if}}
           </div>
         {{/if}}
       </div>

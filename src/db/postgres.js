@@ -9,6 +9,8 @@ const {
   STARTER_BLOGS,
   STARTER_INTERVIEW_EXPERIENCES,
   STARTER_QUESTIONS,
+  STARTER_GOV_JOBS,
+  STARTER_DOMAIN_RESOURCES,
 } = require("./seedData");
 
 function getDatabaseUrl() {
@@ -76,6 +78,7 @@ async function ensureSchema() {
     await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS bio TEXT NOT NULL DEFAULT ''`;
     await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS github_url TEXT NOT NULL DEFAULT ''`;
     await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS linkedin_url TEXT NOT NULL DEFAULT ''`;
+    await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS target_domain TEXT NOT NULL DEFAULT ''`;
     await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS xp INTEGER NOT NULL DEFAULT 0`;
 
     await sql`
@@ -430,6 +433,82 @@ async function ensureSchema() {
         }
       }
     );
+
+    await sql`
+      CREATE TABLE IF NOT EXISTS gov_jobs (
+        id TEXT PRIMARY KEY,
+        country TEXT NOT NULL,
+        agency TEXT NOT NULL,
+        role_title TEXT NOT NULL,
+        category TEXT NOT NULL DEFAULT 'Engineering & IT',
+        eligibility TEXT NOT NULL DEFAULT '',
+        cycle TEXT NOT NULL DEFAULT '',
+        official_url TEXT NOT NULL DEFAULT '',
+        summary TEXT NOT NULL DEFAULT '',
+        author_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `;
+
+    await seedTableIfEmpty(
+      sql,
+      "gov_jobs",
+      (s) => s`SELECT COUNT(*) AS count FROM gov_jobs`,
+      async (s) => {
+        for (const g of STARTER_GOV_JOBS) {
+          await s`
+            INSERT INTO gov_jobs (id, country, agency, role_title, category, eligibility, cycle, official_url, summary)
+            VALUES (${g.id}, ${g.country}, ${g.agency}, ${g.role_title}, ${g.category}, ${g.eligibility}, ${g.cycle}, ${g.official_url}, ${g.summary})
+            ON CONFLICT (id) DO NOTHING
+          `;
+        }
+      }
+    );
+
+    await sql`
+      CREATE TABLE IF NOT EXISTS domain_resources (
+        id TEXT PRIMARY KEY,
+        domain TEXT NOT NULL,
+        resource_type TEXT NOT NULL DEFAULT 'YouTube',
+        is_paid BOOLEAN NOT NULL DEFAULT false,
+        price_label TEXT NOT NULL DEFAULT 'Free',
+        title TEXT NOT NULL,
+        provider TEXT NOT NULL DEFAULT '',
+        level TEXT NOT NULL DEFAULT 'Beginner → Hero',
+        url TEXT NOT NULL,
+        description TEXT NOT NULL DEFAULT '',
+        author_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+        upvotes INTEGER NOT NULL DEFAULT 0,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `;
+
+    await seedTableIfEmpty(
+      sql,
+      "domain_resources",
+      (s) => s`SELECT COUNT(*) AS count FROM domain_resources`,
+      async (s) => {
+        for (const r of STARTER_DOMAIN_RESOURCES) {
+          await s`
+            INSERT INTO domain_resources (id, domain, resource_type, is_paid, price_label, title, provider, level, url, description, upvotes)
+            VALUES (${r.id}, ${r.domain}, ${r.resource_type}, ${r.is_paid}, ${r.price_label}, ${r.title}, ${r.provider}, ${r.level}, ${r.url}, ${r.description}, ${r.upvotes})
+            ON CONFLICT (id) DO NOTHING
+          `;
+        }
+      }
+    );
+
+    await sql`
+      CREATE TABLE IF NOT EXISTS private_messages (
+        id TEXT PRIMARY KEY,
+        sender_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        receiver_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        body TEXT NOT NULL,
+        is_read BOOLEAN NOT NULL DEFAULT false,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `;
+    await sql`CREATE INDEX IF NOT EXISTS idx_pm_pair ON private_messages(sender_id, receiver_id, created_at)`;
   })().catch((err) => {
     schemaReadyPromise = null;
     schemaReadyForUrl = null;
@@ -472,7 +551,7 @@ async function findUserById(id) {
   await ensureSchema();
   const sql = getSql();
   const rows = await sql`
-    SELECT id, username, email, password, role, college, country, grad_year, skills, bio, github_url, linkedin_url, question_count, answer_count, xp
+    SELECT id, username, email, password, role, college, country, grad_year, skills, bio, github_url, linkedin_url, target_domain, question_count, answer_count, xp
     FROM users
     WHERE id = ${id}
     LIMIT 1
@@ -484,7 +563,7 @@ async function findUserByEmail(email) {
   await ensureSchema();
   const sql = getSql();
   const rows = await sql`
-    SELECT id, username, email, password, role, college, country, grad_year, skills, bio, github_url, linkedin_url, question_count, answer_count, xp
+    SELECT id, username, email, password, role, college, country, grad_year, skills, bio, github_url, linkedin_url, target_domain, question_count, answer_count, xp
     FROM users
     WHERE LOWER(email) = LOWER(${email})
     LIMIT 1
@@ -496,7 +575,7 @@ async function findUserByUsername(username) {
   await ensureSchema();
   const sql = getSql();
   const rows = await sql`
-    SELECT id, username, email, password, role, college, country, grad_year, skills, bio, github_url, linkedin_url, question_count, answer_count, xp
+    SELECT id, username, email, password, role, college, country, grad_year, skills, bio, github_url, linkedin_url, target_domain, question_count, answer_count, xp
     FROM users
     WHERE username = ${username}
     LIMIT 1
@@ -513,21 +592,33 @@ async function createUser({
   country = "",
   gradYear = "",
   skills = "",
+  linkedinUrl = "",
+  targetDomain = "",
 }) {
   await ensureSchema();
   const sql = getSql();
   const id = generateId();
   const rows = await sql`
-    INSERT INTO users (id, username, email, password, role, college, country, grad_year, skills, question_count, answer_count, xp)
-    VALUES (${id}, ${username}, ${email.toLowerCase()}, ${passwordHash}, ${role}, ${college}, ${country}, ${gradYear}, ${skills}, 0, 0, 10)
-    RETURNING id, username, email, role, college, country, grad_year, skills, bio, github_url, linkedin_url, question_count, answer_count, xp
+    INSERT INTO users (id, username, email, password, role, college, country, grad_year, skills, linkedin_url, target_domain, question_count, answer_count, xp)
+    VALUES (${id}, ${username}, ${email.toLowerCase()}, ${passwordHash}, ${role}, ${college}, ${country}, ${gradYear}, ${skills}, ${linkedinUrl}, ${targetDomain}, 0, 0, 10)
+    RETURNING id, username, email, role, college, country, grad_year, skills, bio, github_url, linkedin_url, target_domain, question_count, answer_count, xp
   `;
   return rows[0];
 }
 
 async function updateUserProfile(
   id,
-  { role, college, country, gradYear, skills, bio, githubUrl, linkedinUrl }
+  {
+    role,
+    college,
+    country,
+    gradYear,
+    skills,
+    bio,
+    githubUrl,
+    linkedinUrl,
+    targetDomain = "",
+  }
 ) {
   await ensureSchema();
   const sql = getSql();
@@ -540,9 +631,10 @@ async function updateUserProfile(
         skills = ${skills},
         bio = ${bio},
         github_url = ${githubUrl},
-        linkedin_url = ${linkedinUrl}
+        linkedin_url = ${linkedinUrl},
+        target_domain = ${targetDomain}
     WHERE id = ${id}
-    RETURNING id, username, email, role, college, country, grad_year, skills, bio, github_url, linkedin_url, question_count, answer_count, xp
+    RETURNING id, username, email, role, college, country, grad_year, skills, bio, github_url, linkedin_url, target_domain, question_count, answer_count, xp
   `;
   return rows[0] || null;
 }
@@ -551,7 +643,7 @@ async function listUsers() {
   await ensureSchema();
   const sql = getSql();
   return sql`
-    SELECT id, username, role, college, skills, question_count, answer_count, xp
+    SELECT id, username, role, college, country, skills, linkedin_url, target_domain, question_count, answer_count, xp
     FROM users
   `;
 }
@@ -1112,6 +1204,9 @@ async function toggleUpvote(userId, itemType, itemId) {
   } else if (itemType === "experience") {
     const r = await sql`UPDATE interview_experiences SET upvotes = GREATEST(0, upvotes + ${delta}) WHERE id = ${itemId} RETURNING upvotes`;
     newCount = Number(r[0]?.upvotes || 0);
+  } else if (itemType === "resource") {
+    const r = await sql`UPDATE domain_resources SET upvotes = GREATEST(0, upvotes + ${delta}) WHERE id = ${itemId} RETURNING upvotes`;
+    newCount = Number(r[0]?.upvotes || 0);
   }
 
   return { upvoted: delta > 0, upvotes: newCount };
@@ -1193,6 +1288,217 @@ async function createContactMessage({
   return rows[0];
 }
 
+// Country-Wise Government Jobs
+async function listGovJobs({ country = "", category = "", search = "" } = {}) {
+  await ensureSchema();
+  const sql = getSql();
+  const rows = await sql`
+    SELECT * FROM gov_jobs ORDER BY created_at DESC
+  `;
+  return rows.filter((g) => {
+    const matchCountry =
+      !country ||
+      country === "All" ||
+      g.country.toLowerCase() === country.toLowerCase();
+    const matchCat =
+      !category ||
+      category === "All" ||
+      g.category.toLowerCase().includes(category.toLowerCase());
+    const matchSearch =
+      !search ||
+      `${g.country} ${g.agency} ${g.role_title} ${g.eligibility} ${g.summary}`
+        .toLowerCase()
+        .includes(search.toLowerCase());
+    return matchCountry && matchCat && matchSearch;
+  });
+}
+
+async function createGovJob({
+  country,
+  agency,
+  roleTitle,
+  category,
+  eligibility,
+  cycle,
+  officialUrl,
+  summary,
+  authorId,
+}) {
+  await ensureSchema();
+  const sql = getSql();
+  const id = generateId();
+  const rows = await sql`
+    INSERT INTO gov_jobs (id, country, agency, role_title, category, eligibility, cycle, official_url, summary, author_id)
+    VALUES (${id}, ${country}, ${agency}, ${roleTitle}, ${category}, ${eligibility}, ${cycle}, ${officialUrl}, ${summary}, ${authorId})
+    RETURNING *
+  `;
+  if (authorId) {
+    await sql`UPDATE users SET xp = xp + 15 WHERE id = ${authorId}`;
+  }
+  return rows[0];
+}
+
+// Domain Resources (YouTube, Free Websites, Paid Courses)
+async function listDomainResources({
+  domain = "",
+  resourceType = "",
+  pricing = "",
+  search = "",
+} = {}) {
+  await ensureSchema();
+  const sql = getSql();
+  const rows = await sql`
+    SELECT * FROM domain_resources ORDER BY upvotes DESC, created_at DESC
+  `;
+  return rows.filter((r) => {
+    const matchDomain =
+      !domain ||
+      domain === "All" ||
+      r.domain.toLowerCase() === domain.toLowerCase();
+    const matchType =
+      !resourceType ||
+      resourceType === "All" ||
+      r.resource_type.toLowerCase() === resourceType.toLowerCase();
+    const matchPricing =
+      !pricing ||
+      pricing === "all" ||
+      (pricing === "free" && !r.is_paid) ||
+      (pricing === "paid" && r.is_paid);
+    const matchSearch =
+      !search ||
+      `${r.domain} ${r.title} ${r.provider} ${r.description}`
+        .toLowerCase()
+        .includes(search.toLowerCase());
+    return matchDomain && matchType && matchPricing && matchSearch;
+  });
+}
+
+async function createDomainResource({
+  domain,
+  resourceType,
+  isPaid,
+  priceLabel,
+  title,
+  provider,
+  level,
+  url,
+  description,
+  authorId,
+}) {
+  await ensureSchema();
+  const sql = getSql();
+  const id = generateId();
+  const rows = await sql`
+    INSERT INTO domain_resources (id, domain, resource_type, is_paid, price_label, title, provider, level, url, description, author_id)
+    VALUES (${id}, ${domain}, ${resourceType}, ${isPaid}, ${priceLabel}, ${title}, ${provider}, ${level}, ${url}, ${description}, ${authorId})
+    RETURNING *
+  `;
+  if (authorId) {
+    await sql`UPDATE users SET xp = xp + 15 WHERE id = ${authorId}`;
+  }
+  return rows[0];
+}
+
+// Global Peers Directory & Private Chat
+async function listPeers({
+  domain = "",
+  country = "",
+  search = "",
+  excludeUserId = "",
+} = {}) {
+  await ensureSchema();
+  const sql = getSql();
+  const rows = await sql`
+    SELECT id, username, role, college, country, grad_year, skills, bio, github_url, linkedin_url, target_domain, xp
+    FROM users
+    ORDER BY xp DESC, created_at DESC
+  `;
+  return rows.filter((u) => {
+    if (excludeUserId && u.id === excludeUserId) return false;
+    const matchDomain =
+      !domain ||
+      domain === "All" ||
+      `${u.target_domain} ${u.skills}`.toLowerCase().includes(domain.toLowerCase());
+    const matchCountry =
+      !country ||
+      country === "All" ||
+      u.country.toLowerCase().includes(country.toLowerCase());
+    const matchSearch =
+      !search ||
+      `${u.username} ${u.college} ${u.country} ${u.skills} ${u.target_domain} ${u.bio}`
+        .toLowerCase()
+        .includes(search.toLowerCase());
+    return matchDomain && matchCountry && matchSearch;
+  });
+}
+
+async function listChatConversations(userId) {
+  await ensureSchema();
+  const sql = getSql();
+  const rows = await sql`
+    SELECT DISTINCT ON (peer_id)
+      peer_id,
+      u.username AS peer_name,
+      u.role AS peer_role,
+      u.target_domain AS peer_domain,
+      u.linkedin_url AS peer_linkedin,
+      last_body,
+      last_at,
+      unread_count
+    FROM (
+      SELECT
+        CASE WHEN sender_id = ${userId} THEN receiver_id ELSE sender_id END AS peer_id,
+        body AS last_body,
+        created_at AS last_at,
+        (
+          SELECT COUNT(*)
+          FROM private_messages pm2
+          WHERE pm2.sender_id = CASE WHEN pm.sender_id = ${userId} THEN pm.receiver_id ELSE pm.sender_id END
+            AND pm2.receiver_id = ${userId}
+            AND pm2.is_read = false
+        ) AS unread_count
+      FROM private_messages pm
+      WHERE sender_id = ${userId} OR receiver_id = ${userId}
+      ORDER BY created_at DESC
+    ) conv
+    JOIN users u ON u.id = conv.peer_id
+    ORDER BY peer_id, last_at DESC
+  `;
+  return rows.sort((a, b) => new Date(b.last_at) - new Date(a.last_at));
+}
+
+async function getPrivateMessages(userId, peerId) {
+  await ensureSchema();
+  const sql = getSql();
+  await sql`
+    UPDATE private_messages
+    SET is_read = true
+    WHERE sender_id = ${peerId} AND receiver_id = ${userId} AND is_read = false
+  `;
+  return sql`
+    SELECT pm.id, pm.sender_id, pm.receiver_id, pm.body, pm.created_at,
+           u.username AS sender_name
+    FROM private_messages pm
+    JOIN users u ON u.id = pm.sender_id
+    WHERE (pm.sender_id = ${userId} AND pm.receiver_id = ${peerId})
+       OR (pm.sender_id = ${peerId} AND pm.receiver_id = ${userId})
+    ORDER BY pm.created_at ASC
+    LIMIT 150
+  `;
+}
+
+async function sendPrivateMessage({ senderId, receiverId, body }) {
+  await ensureSchema();
+  const sql = getSql();
+  const id = generateId();
+  const rows = await sql`
+    INSERT INTO private_messages (id, sender_id, receiver_id, body)
+    VALUES (${id}, ${senderId}, ${receiverId}, ${body})
+    RETURNING id, sender_id, receiver_id, body, created_at
+  `;
+  return rows[0];
+}
+
 module.exports = {
   getDatabaseUrl,
   ensureSchema,
@@ -1235,4 +1541,12 @@ module.exports = {
   toggleBookmark,
   getUserDashboardData,
   createContactMessage,
+  listGovJobs,
+  createGovJob,
+  listDomainResources,
+  createDomainResource,
+  listPeers,
+  listChatConversations,
+  getPrivateMessages,
+  sendPrivateMessage,
 };

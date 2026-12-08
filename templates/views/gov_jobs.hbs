@@ -1,0 +1,123 @@
+{{>header}}
+
+<section class="page-hero">
+  <div class="container-vc">
+    <div class="hero-eyebrow">Country-Wise Public Sector &amp; Gov Tech</div>
+    <h1 class="hero-title">Country-Wise Government Jobs &amp; Fellowships</h1>
+    <p class="hero-subtitle">Explore official government engineering, research, defense, and civil technology portals organized by country — India, US, UK, Canada, Germany, Australia, Singapore &amp; UN/CERN.</p>
+  </div>
+</section>
+
+<section class="section-block">
+  <div class="container-vc">
+    <div class="section-head">
+      <div>
+        <h2>Verified Government Job Portals &amp; Exams</h2>
+        <p>Select your country or search by agency, exam, or degree eligibility.</p>
+      </div>
+      <form action="/gov-jobs" method="GET" class="filter-bar" style="margin: 0;">
+        <input class="input-vc" type="text" name="q" value="{{search}}" placeholder="Search ISRO, USAJOBS, GATE..." />
+        <select class="select-vc" name="country">
+          <option value="">All Countries</option>
+          {{#each countries}}
+            <option value="{{this}}" {{#if (eq ../country this)}}selected{{/if}}>{{this}}</option>
+          {{/each}}
+        </select>
+        <select class="select-vc" name="category">
+          <option value="">All Categories</option>
+          <option value="Engineering" {{#if (eq category 'Engineering')}}selected{{/if}}>Engineering &amp; IT</option>
+          <option value="Research" {{#if (eq category 'Research')}}selected{{/if}}>Research &amp; Fellowships</option>
+          <option value="Defense" {{#if (eq category 'Defense')}}selected{{/if}}>Defense &amp; Space</option>
+          <option value="Civil" {{#if (eq category 'Civil')}}selected{{/if}}>Civil Services &amp; Finance</option>
+        </select>
+        <button class="btn-vc btn-vc-secondary btn-vc-sm" type="submit">Filter</button>
+      </form>
+    </div>
+
+    {{#if posted}}
+      <div class="alert-vc alert-success">Government job listing published! (+15 XP)</div>
+    {{/if}}
+
+    <div class="split-layout">
+      <div class="grid-auto-2">
+        {{#if jobs.length}}
+          {{#each jobs}}
+          <div class="card-vc">
+            <div class="meta-row">
+              <span class="pill-vc pill-blue">{{country}}</span>
+              <span class="pill-vc pill-amber">{{category}}</span>
+            </div>
+            <h3 style="margin: 2px 0;">{{role_title}}</h3>
+            <div style="font-size: 0.88rem;"><strong>{{agency}}</strong></div>
+            <div style="font-size: 0.84rem; color: var(--muted);">Eligibility: {{eligibility}}</div>
+            <div style="font-size: 0.84rem; color: var(--accent);">Cycle: {{cycle}}</div>
+            <p style="color: var(--muted); font-size: 0.9rem; margin: 0;">{{summary}}</p>
+            <div class="meta-row" style="margin-top: auto;">
+              <button type="button" class="btn-vc btn-vc-secondary btn-vc-sm" data-bookmark-btn data-item-type="govjob" data-item-id="{{id}}" data-title="{{country}}: {{role_title}}" data-url="/gov-jobs?country={{country}}">☆ Save</button>
+              {{#if official_url}}<a href="{{official_url}}" target="_blank" rel="noopener" class="btn-vc btn-vc-primary btn-vc-sm">Official Portal ↗</a>{{/if}}
+            </div>
+          </div>
+          {{/each}}
+        {{else}}
+          <div class="card-vc">
+            <p style="color: var(--muted); margin: 0;">No listings found for that filter. Try another country or post an official government portal on the right.</p>
+          </div>
+        {{/if}}
+      </div>
+
+      <div class="card-vc">
+        <h3>Add Country Gov Job / Exam</h3>
+        <form action="/gov-jobs" method="POST" style="display: flex; flex-direction: column; gap: 10px;">
+          <div class="form-grid">
+            <div class="field-vc">
+              <label>Country</label>
+              <select class="select-vc" name="country">
+                {{#each countries}}
+                  <option value="{{this}}">{{this}}</option>
+                {{/each}}
+              </select>
+            </div>
+            <div class="field-vc">
+              <label>Category</label>
+              <select class="select-vc" name="category">
+                <option>Engineering &amp; IT</option>
+                <option>Research &amp; Fellowships</option>
+                <option>Defense &amp; Space</option>
+                <option>Civil Services &amp; Finance</option>
+              </select>
+            </div>
+          </div>
+          <div class="field-vc">
+            <label>Agency / Department</label>
+            <input class="input-vc" type="text" name="agency" placeholder="e.g. DRDO / NASA / GovTech" required />
+          </div>
+          <div class="field-vc">
+            <label>Role / Exam Title</label>
+            <input class="input-vc" type="text" name="role_title" placeholder="e.g. Scientist 'B' / Graduate Engineer" required />
+          </div>
+          <div class="form-grid">
+            <div class="field-vc">
+              <label>Eligibility</label>
+              <input class="input-vc" type="text" name="eligibility" placeholder="B.Tech / Any Degree" />
+            </div>
+            <div class="field-vc">
+              <label>Hiring Cycle</label>
+              <input class="input-vc" type="text" name="cycle" placeholder="Annual / Rolling" />
+            </div>
+          </div>
+          <div class="field-vc">
+            <label>Official Portal URL</label>
+            <input class="input-vc" type="url" name="official_url" placeholder="https://..." />
+          </div>
+          <div class="field-vc">
+            <label>Summary &amp; Exam Pattern</label>
+            <textarea class="textarea-vc" name="summary" placeholder="Selection stages, syllabus, tips..."></textarea>
+          </div>
+          <button class="btn-vc btn-vc-primary" type="submit">Publish Gov Job (+15 XP)</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+
+{{>footer}}

@@ -1,8 +1,23 @@
 const express = require("express");
 const router = new express.Router();
 const store = require("../db/store");
-const { PLACEMENT_TRACKS, RESUME_CHECKLIST } = require("../db/seedData");
+const {
+  PLACEMENT_TRACKS,
+  RESUME_CHECKLIST,
+  LEARNING_DOMAINS,
+} = require("../db/seedData");
 const { requireAuth } = require("../middleware/auth");
+
+const GOV_COUNTRIES = [
+  "India",
+  "United States",
+  "United Kingdom",
+  "Canada",
+  "Germany",
+  "Australia",
+  "Singapore",
+  "Global / International",
+];
 
 function asyncHandler(fn) {
   return (req, res, next) => {
@@ -10,13 +25,16 @@ function asyncHandler(fn) {
   };
 }
 
+// All ecosystem exploration routes require login
+router.use(requireAuth);
+
 // 1. Placement Series, Roadmaps & Interview Vault
 router.get(
   "/placement",
   asyncHandler(async (req, res) => {
     const search = req.query.q ? String(req.query.q).trim() : "";
     const [completedSteps, experiences] = await Promise.all([
-      req.user ? store.getRoadmapProgress(req.user.id) : [],
+      store.getRoadmapProgress(req.user.id),
       store.listInterviewExperiences({ search }),
     ]);
 
@@ -56,7 +74,6 @@ router.get(
 
 router.post(
   "/placement/experiences",
-  requireAuth,
   asyncHandler(async (req, res) => {
     const company = req.body.company ? String(req.body.company).trim() : "";
     const role = req.body.role ? String(req.body.role).trim() : "";
@@ -89,7 +106,6 @@ router.post(
 
 router.post(
   "/api/roadmaps/toggle",
-  requireAuth,
   asyncHandler(async (req, res) => {
     const stepId = req.body.stepId ? String(req.body.stepId).trim() : "";
     if (!stepId) {
@@ -100,7 +116,291 @@ router.post(
   })
 );
 
-// 2. Hackathons & Partner Finder
+// 2. Domain Resources (YouTube Videos, Free Websites, Paid Courses)
+router.get(
+  "/resources",
+  asyncHandler(async (req, res) => {
+    const domain = req.query.domain ? String(req.query.domain).trim() : "";
+    const resourceType = req.query.type ? String(req.query.type).trim() : "";
+    const pricing = req.query.pricing ? String(req.query.pricing).trim() : "";
+    const search = req.query.q ? String(req.query.q).trim() : "";
+
+    const resources = await store.listDomainResources({
+      domain,
+      resourceType,
+      pricing,
+      search,
+    });
+
+    res.render("resources", {
+      pageTitle: "Domain Learning Hub — YouTube, Free & Paid Resources",
+      activeNav: "resources",
+      domains: LEARNING_DOMAINS,
+      resources,
+      domain,
+      resourceType,
+      pricing,
+      search,
+      posted: req.query.posted === "1",
+    });
+  })
+);
+
+router.post(
+  "/resources",
+  asyncHandler(async (req, res) => {
+    const domain = req.body.domain
+      ? String(req.body.domain).trim()
+      : "DSA & Coding Interviews";
+    const resourceType = req.body.resource_type
+      ? String(req.body.resource_type).trim()
+      : "YouTube";
+    const isPaid = resourceType === "Paid Course" || req.body.is_paid === "true";
+    const priceLabel = req.body.price_label
+      ? String(req.body.price_label).trim()
+      : isPaid
+      ? "Paid"
+      : "Free";
+    const title = req.body.title ? String(req.body.title).trim() : "";
+    const provider = req.body.provider ? String(req.body.provider).trim() : "";
+    const level = req.body.level
+      ? String(req.body.level).trim()
+      : "Zero → Hero";
+    const url = req.body.url ? String(req.body.url).trim() : "";
+    const description = req.body.description
+      ? String(req.body.description).trim()
+      : "";
+
+    if (!title || !url) {
+      return res.redirect("/resources");
+    }
+
+    await store.createDomainResource({
+      domain,
+      resourceType,
+      isPaid,
+      priceLabel,
+      title,
+      provider,
+      level,
+      url,
+      description,
+      authorId: req.user.id,
+    });
+    return res.redirect(`/resources?domain=${encodeURIComponent(domain)}&posted=1`);
+  })
+);
+
+// 3. Country-Wise Government & Public Sector Jobs
+router.get(
+  "/gov-jobs",
+  asyncHandler(async (req, res) => {
+    const country = req.query.country ? String(req.query.country).trim() : "";
+    const category = req.query.category
+      ? String(req.query.category).trim()
+      : "";
+    const search = req.query.q ? String(req.query.q).trim() : "";
+
+    const jobs = await store.listGovJobs({ country, category, search });
+
+    res.render("gov_jobs", {
+      pageTitle: "Country-Wise Government & Public Sector Jobs",
+      activeNav: "govjobs",
+      countries: GOV_COUNTRIES,
+      jobs,
+      country,
+      category,
+      search,
+      posted: req.query.posted === "1",
+    });
+  })
+);
+
+router.post(
+  "/gov-jobs",
+  asyncHandler(async (req, res) => {
+    const country = req.body.country ? String(req.body.country).trim() : "India";
+    const agency = req.body.agency ? String(req.body.agency).trim() : "";
+    const roleTitle = req.body.role_title
+      ? String(req.body.role_title).trim()
+      : "";
+    const category = req.body.category
+      ? String(req.body.category).trim()
+      : "Engineering & IT";
+    const eligibility = req.body.eligibility
+      ? String(req.body.eligibility).trim()
+      : "";
+    const cycle = req.body.cycle ? String(req.body.cycle).trim() : "";
+    const officialUrl = req.body.official_url
+      ? String(req.body.official_url).trim()
+      : "";
+    const summary = req.body.summary ? String(req.body.summary).trim() : "";
+
+    if (!agency || !roleTitle) {
+      return res.redirect("/gov-jobs");
+    }
+
+    await store.createGovJob({
+      country,
+      agency,
+      roleTitle,
+      category,
+      eligibility,
+      cycle,
+      officialUrl,
+      summary,
+      authorId: req.user.id,
+    });
+    return res.redirect(`/gov-jobs?country=${encodeURIComponent(country)}&posted=1`);
+  })
+);
+
+// 4. Global Peers Directory (LinkedIn Connect + Private Chat)
+router.get(
+  "/people",
+  asyncHandler(async (req, res) => {
+    const domain = req.query.domain ? String(req.query.domain).trim() : "";
+    const country = req.query.country ? String(req.query.country).trim() : "";
+    const search = req.query.q ? String(req.query.q).trim() : "";
+
+    const peers = await store.listPeers({
+      domain,
+      country,
+      search,
+      excludeUserId: req.user.id,
+    });
+
+    res.render("people", {
+      pageTitle: "Global Peers — LinkedIn Connect & Private Chat",
+      activeNav: "people",
+      domains: LEARNING_DOMAINS,
+      peers,
+      domain,
+      country,
+      search,
+    });
+  })
+);
+
+// 5. Private 1-on-1 Student Chat
+router.get(
+  "/chat",
+  asyncHandler(async (req, res) => {
+    const [conversations, peers] = await Promise.all([
+      store.listChatConversations(req.user.id),
+      store.listPeers({ excludeUserId: req.user.id }),
+    ]);
+
+    const firstPeerId = conversations[0]?.peer_id || peers[0]?.id || "";
+    if (firstPeerId) {
+      return res.redirect(`/chat/${encodeURIComponent(firstPeerId)}`);
+    }
+
+    return res.render("chat", {
+      pageTitle: "Private Messages",
+      activeNav: "chat",
+      conversations: [],
+      peers: [],
+      activePeer: null,
+      messages: [],
+    });
+  })
+);
+
+router.get(
+  "/chat/:peerId",
+  asyncHandler(async (req, res) => {
+    const peerId = req.params.peerId;
+    const [activePeer, conversations, peers] = await Promise.all([
+      store.findUserById(peerId),
+      store.listChatConversations(req.user.id),
+      store.listPeers({ excludeUserId: req.user.id }),
+    ]);
+
+    if (!activePeer) {
+      return res.status(404).send("User not found");
+    }
+
+    const rawMessages = await store.getPrivateMessages(req.user.id, peerId);
+    const messages = rawMessages.map((m) => ({
+      ...m,
+      isSelf: m.sender_id === req.user.id,
+    }));
+
+    return res.render("chat", {
+      pageTitle: `Chat with ${activePeer.username}`,
+      activeNav: "chat",
+      conversations,
+      peers,
+      activePeer,
+      messages,
+    });
+  })
+);
+
+router.post(
+  "/chat/:peerId",
+  asyncHandler(async (req, res) => {
+    const peerId = req.params.peerId;
+    const body = req.body.message ? String(req.body.message).trim() : "";
+    if (body && peerId && peerId !== req.user.id) {
+      const peer = await store.findUserById(peerId);
+      if (peer) {
+        await store.sendPrivateMessage({
+          senderId: req.user.id,
+          receiverId: peerId,
+          body,
+        });
+      }
+    }
+    return res.redirect(`/chat/${encodeURIComponent(peerId)}`);
+  })
+);
+
+router.get(
+  "/api/chat/:peerId/messages",
+  asyncHandler(async (req, res) => {
+    const rawMessages = await store.getPrivateMessages(
+      req.user.id,
+      req.params.peerId
+    );
+    const messages = rawMessages.map((m) => ({
+      ...m,
+      isSelf: m.sender_id === req.user.id,
+    }));
+    return res.json({ ok: true, messages });
+  })
+);
+
+router.post(
+  "/api/chat/:peerId/messages",
+  asyncHandler(async (req, res) => {
+    const peerId = req.params.peerId;
+    const body = req.body.message ? String(req.body.message).trim() : "";
+    if (!body || !peerId || peerId === req.user.id) {
+      return res.status(400).json({ ok: false, error: "Valid message required" });
+    }
+    const peer = await store.findUserById(peerId);
+    if (!peer) {
+      return res.status(404).json({ ok: false, error: "Peer not found" });
+    }
+    const msg = await store.sendPrivateMessage({
+      senderId: req.user.id,
+      receiverId: peerId,
+      body,
+    });
+    return res.json({
+      ok: true,
+      message: {
+        ...msg,
+        sender_name: req.user.username,
+        isSelf: true,
+      },
+    });
+  })
+);
+
+// 6. Hackathons & Partner Finder
 router.get(
   "/hackathons",
   asyncHandler(async (req, res) => {
@@ -129,7 +429,6 @@ router.get(
 
 router.post(
   "/hackathons",
-  requireAuth,
   asyncHandler(async (req, res) => {
     const title = req.body.title ? String(req.body.title).trim() : "";
     const organizer = req.body.organizer
@@ -171,7 +470,6 @@ router.post(
 
 router.post(
   "/hackathons/teams",
-  requireAuth,
   asyncHandler(async (req, res) => {
     const hackathonTitle = req.body.hackathon_title
       ? String(req.body.hackathon_title).trim()
@@ -208,7 +506,6 @@ router.post(
 
 router.post(
   "/hackathons/teams/:teamId/join",
-  requireAuth,
   asyncHandler(async (req, res) => {
     const teamId = req.params.teamId;
     const skills = req.body.skills
@@ -229,7 +526,7 @@ router.post(
   })
 );
 
-// 3. Startup Openings & Project Co-Builder Board
+// 7. Startup Openings & Project Co-Builder Board
 router.get(
   "/startups",
   asyncHandler(async (req, res) => {
@@ -256,7 +553,6 @@ router.get(
 
 router.post(
   "/startups",
-  requireAuth,
   asyncHandler(async (req, res) => {
     const company = req.body.company ? String(req.body.company).trim() : "";
     const stage = req.body.stage
@@ -303,7 +599,6 @@ router.post(
 
 router.post(
   "/startups/:startupId/apply",
-  requireAuth,
   asyncHandler(async (req, res) => {
     const startupId = req.params.startupId;
     const note = req.body.note ? String(req.body.note).trim() : "";
@@ -325,7 +620,6 @@ router.post(
 
 router.post(
   "/projects",
-  requireAuth,
   asyncHandler(async (req, res) => {
     const title = req.body.title ? String(req.body.title).trim() : "";
     const stack = req.body.stack ? String(req.body.stack).trim() : "";
@@ -352,7 +646,7 @@ router.post(
   })
 );
 
-// 4. Research Guidance & Mentors
+// 8. Research Guidance & Mentors
 router.get(
   "/mentors",
   asyncHandler(async (req, res) => {
@@ -374,7 +668,6 @@ router.get(
 
 router.post(
   "/mentors",
-  requireAuth,
   asyncHandler(async (req, res) => {
     const name = req.body.name ? String(req.body.name).trim() : req.user.username;
     const headline = req.body.headline ? String(req.body.headline).trim() : "";
@@ -410,7 +703,6 @@ router.post(
 
 router.post(
   "/mentors/:mentorId/request",
-  requireAuth,
   asyncHandler(async (req, res) => {
     const mentorId = req.params.mentorId;
     const topic = req.body.topic ? String(req.body.topic).trim() : "";
@@ -431,7 +723,7 @@ router.post(
   })
 );
 
-// 5. Learning Blogs
+// 9. Learning Blogs
 router.get(
   "/blogs",
   asyncHandler(async (req, res) => {
@@ -451,7 +743,6 @@ router.get(
 
 router.post(
   "/blogs",
-  requireAuth,
   asyncHandler(async (req, res) => {
     const title = req.body.title ? String(req.body.title).trim() : "";
     const category = req.body.category
@@ -508,7 +799,6 @@ router.get(
 
 router.post(
   "/blogs/:id/comments",
-  requireAuth,
   asyncHandler(async (req, res) => {
     const blogId = req.params.id;
     const body = req.body.comment ? String(req.body.comment).trim() : "";
@@ -525,10 +815,9 @@ router.post(
   })
 );
 
-// 6. Personal Activity & Bookmarks Dashboard
+// 10. Personal Activity & Bookmarks Dashboard
 router.get(
   "/dashboard",
-  requireAuth,
   asyncHandler(async (req, res) => {
     const data = await store.getUserDashboardData(req.user.id);
     const totalRoadmapSteps = PLACEMENT_TRACKS.reduce(
@@ -553,10 +842,9 @@ router.get(
   })
 );
 
-// 7. Interactive JSON Actions (Upvotes & Bookmarks)
+// 11. Interactive JSON Actions (Upvotes & Bookmarks)
 router.post(
   "/api/upvotes",
-  requireAuth,
   asyncHandler(async (req, res) => {
     const itemType = req.body.itemType ? String(req.body.itemType).trim() : "";
     const itemId = req.body.itemId ? String(req.body.itemId).trim() : "";
@@ -572,7 +860,6 @@ router.post(
 
 router.post(
   "/api/bookmarks",
-  requireAuth,
   asyncHandler(async (req, res) => {
     const itemType = req.body.itemType ? String(req.body.itemType).trim() : "";
     const itemId = req.body.itemId ? String(req.body.itemId).trim() : "";

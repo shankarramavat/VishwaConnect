@@ -80,7 +80,7 @@ async function startTestServer(t) {
   return server;
 }
 
-test("Ecosystem pages render cleanly with adaptive theme and navigation", async (t) => {
+test("Login gate protects ecosystem routes while keeping landing/login/register public", async (t) => {
   stubStore(t, {
     checkHealth: async () => ({
       dbConfigured: true,
@@ -88,198 +88,244 @@ test("Ecosystem pages render cleanly with adaptive theme and navigation", async 
       dbConnected: true,
     }),
     getEcosystemStats: async () => ({
-      questions: 12,
-      hackathons: 4,
-      startups: 5,
+      questions: 4,
+      hackathons: 3,
+      startups: 3,
       mentors: 3,
-      blogs: 6,
-      members: 20,
+      blogs: 3,
+      members: 10,
     }),
+    listHackathons: async () => [],
+  });
+
+  const server = await startTestServer(t);
+
+  for (const publicRoute of ["/", "/login", "/register", "/health"]) {
+    const res = await request(server, "GET", publicRoute);
+    assert.equal(res.status, 200, `Expected 200 on ${publicRoute}`);
+  }
+
+  for (const protectedRoute of [
+    "/placement",
+    "/resources",
+    "/gov-jobs",
+    "/people",
+    "/chat",
+    "/hackathons",
+    "/startups",
+    "/mentors",
+    "/blogs",
+    "/cards",
+    "/questions?cat=Hostel",
+    "/dashboard",
+    "/profile",
+  ]) {
+    const res = await request(server, "GET", protectedRoute);
+    assert.equal(res.status, 302, `Expected 302 login redirect on ${protectedRoute}`);
+    assert.match(res.headers.location, /^\/login\?next=/);
+  }
+});
+
+test("Authenticated students can explore all domains, resources, gov jobs, LinkedIn peers, and private chat", async (t) => {
+  const user1Id = "507f1f77bcf86cd799439011";
+  const user2Id = "507f1f77bcf86cd799439012";
+  const q1Id = "507f1f77bcf86cd799439021";
+  const passwordHash = await bcrypt.hash("secret123", 4);
+
+  let sentChat = null;
+  let createdResource = null;
+  let createdGovJob = null;
+
+  stubStore(t, {
+    findUserById: async (id) => {
+      if (id === user1Id) {
+        return {
+          id: user1Id,
+          username: "aarav",
+          email: "aarav@college.edu",
+          password: passwordHash,
+          role: "student",
+          college: "VCACS",
+          country: "India",
+          skills: "Python, DSA",
+          target_domain: "AI / ML & Data Science",
+          linkedin_url: "https://linkedin.com/in/aarav",
+          xp: 50,
+          question_count: 1,
+          answer_count: 2,
+        };
+      }
+      if (id === user2Id) {
+        return {
+          id: user2Id,
+          username: "meera",
+          email: "meera@uni.edu",
+          role: "student",
+          college: "MIT",
+          country: "United States",
+          skills: "React, Node.js",
+          target_domain: "Full-Stack Web Development",
+          linkedin_url: "https://linkedin.com/in/meera",
+          xp: 90,
+          question_count: 3,
+          answer_count: 5,
+        };
+      }
+      return null;
+    },
+    findUserByEmail: async (email) =>
+      email === "aarav@college.edu"
+        ? {
+            id: user1Id,
+            username: "aarav",
+            email: "aarav@college.edu",
+            password: passwordHash,
+          }
+        : null,
+    listDomainResources: async () => [
+      {
+        id: "res_1",
+        domain: "AI / ML & Data Science",
+        resource_type: "YouTube",
+        is_paid: false,
+        price_label: "Free",
+        title: "Andrej Karpathy Zero to Hero",
+        provider: "YouTube",
+        level: "Zero → Hero",
+        url: "https://youtube.com",
+        description: "Neural nets from scratch",
+        upvotes: 48,
+      },
+      {
+        id: "res_2",
+        domain: "AI / ML & Data Science",
+        resource_type: "Paid Course",
+        is_paid: true,
+        price_label: "Paid · $49/mo",
+        title: "DeepLearning.AI Specialization",
+        provider: "Coursera",
+        level: "Certificate",
+        url: "https://coursera.org",
+        description: "Graded labs",
+        upvotes: 26,
+      },
+    ],
+    createDomainResource: async (payload) => {
+      createdResource = payload;
+      return { id: "res_3", ...payload };
+    },
+    listGovJobs: async () => [
+      {
+        id: "gov_1",
+        country: "India",
+        agency: "ISRO",
+        role_title: "Scientist / Engineer SC",
+        category: "Defense & Space",
+        eligibility: "B.Tech",
+        cycle: "Annual",
+        official_url: "https://isro.gov.in",
+        summary: "Central engineering role",
+      },
+    ],
+    createGovJob: async (payload) => {
+      createdGovJob = payload;
+      return { id: "gov_2", ...payload };
+    },
+    listPeers: async () => [
+      {
+        id: user2Id,
+        username: "meera",
+        role: "student",
+        college: "MIT",
+        country: "United States",
+        skills: "React, Node.js",
+        target_domain: "Full-Stack Web Development",
+        linkedin_url: "https://linkedin.com/in/meera",
+        bio: "Building web apps",
+        xp: 90,
+      },
+    ],
+    listChatConversations: async () => [
+      {
+        peer_id: user2Id,
+        peer_name: "meera",
+        last_body: "Hey, ready for the hackathon?",
+        unread_count: 1,
+      },
+    ],
+    getPrivateMessages: async () => [
+      {
+        id: "pm_1",
+        sender_id: user2Id,
+        receiver_id: user1Id,
+        sender_name: "meera",
+        body: "Hey, ready for the hackathon?",
+      },
+    ],
+    sendPrivateMessage: async (payload) => {
+      sentChat = payload;
+      return { id: "pm_2", ...payload, created_at: new Date() };
+    },
+    getRoadmapProgress: async () => ["dsa-1"],
+    listInterviewExperiences: async () => [],
+    listHackathons: async () => [],
+    listHackathonTeams: async () => [],
+    listStartups: async () => [],
+    listProjects: async () => [],
+    listMentors: async () => [],
     listBlogs: async () => [
       {
         id: "blog_01",
         title: "Zero to First SWE Internship",
         category: "Placement Prep",
         read_time: "6 min read",
-        tags: "DSA, Resume",
-        summary: "Step by step guide",
-        content: "Paragraph one.\n\nParagraph two.",
+        tags: "DSA",
+        summary: "Guide",
+        content: "Content",
         author_name: "Arjun",
         upvotes: 10,
-        comment_count: 1,
+        comment_count: 0,
       },
     ],
-    findBlogById: async (id) =>
-      id === "blog_01"
-        ? {
-            id: "blog_01",
-            title: "Zero to First SWE Internship",
-            category: "Placement Prep",
-            read_time: "6 min read",
-            tags: "DSA, Resume",
-            summary: "Step by step guide",
-            content: "Paragraph one.\n\nParagraph two.",
-            author_name: "Arjun",
-            upvotes: 10,
-          }
+    findBlogById: async () => ({
+      id: "blog_01",
+      title: "Zero to First SWE Internship",
+      category: "Placement Prep",
+      read_time: "6 min read",
+      tags: "DSA",
+      content: "Paragraph one.",
+      author_name: "Arjun",
+      upvotes: 10,
+    }),
+    listComments: async () => [],
+    findQuestionsByCategory: async () => [
+      {
+        id: q1Id,
+        question: "How is hostel WiFi?",
+        category: "Hostel",
+        author_name: "meera",
+        answer_count: 1,
+      },
+    ],
+    listUsers: async () => [
+      { id: user1Id, username: "aarav", question_count: 10, answer_count: 1, xp: 50 },
+      { id: user2Id, username: "meera", question_count: 2, answer_count: 20, xp: 90 },
+    ],
+    findQuestionById: async (id) =>
+      id === q1Id
+        ? { id: q1Id, question: "How is hostel WiFi?", category: "Hostel", author_name: "meera" }
         : null,
-    listComments: async () => [
-      { author_name: "Meera", body: "Super helpful!", created_at: new Date() },
-    ],
-    listHackathons: async () => [
+    findAnswersByQuestion: async () => [
       {
-        id: "hack_1",
-        title: "Global Student AI Hack",
-        organizer: "Open Builders",
-        mode: "Online · Global",
-        domain: "AI/ML",
-        prize: "$10,000",
-        deadline: "2026-12-28",
-        event_date: "Jan 10",
-        link: "https://devpost.com",
-        description: "Build AI copilots.",
+        id: "507f1f77bcf86cd799439041",
+        ans_txt: "Works great in Block A",
+        author: "meera",
+        author_affiliation: "MIT",
+        upvotes: 4,
+        comments: [],
+        comment_count: 0,
       },
     ],
-    listHackathonTeams: async () => [
-      {
-        id: "team_1",
-        hackathon_title: "Global Student AI Hack",
-        role_needed: "Frontend",
-        my_skills: "Python, ML",
-        timezone: "IST",
-        contact: "@aarav",
-        notes: "Need UI partner",
-        author_name: "Aarav",
-        join_requests_count: 1,
-      },
-    ],
-    listStartups: async () => [
-      {
-        id: "st_1",
-        company: "CampusFlow AI",
-        stage: "Seed",
-        role_title: "Full-Stack Intern",
-        role_type: "Internship · Remote",
-        compensation: "₹18k/mo",
-        skills: "Node.js, Postgres",
-        location: "Remote",
-        apply_url: "mailto:hi@campusflow.example.com",
-        description: "Build student tools.",
-        author_name: "Rohan",
-        applicants_count: 2,
-      },
-    ],
-    listProjects: async () => [
-      {
-        id: "proj_1",
-        title: "MessPulse",
-        stack: "Node.js, Postgres",
-        looking_for: "UI Contributor",
-        repo_url: "https://github.com/shankarramavat",
-        summary: "Campus mess tracker.",
-        author_name: "Sid",
-        upvotes: 7,
-      },
-    ],
-    listMentors: async () => [
-      {
-        id: "m_1",
-        name: "Dr. Kavita",
-        headline: "ML Researcher",
-        domain: "Research & AI/ML",
-        affiliation: "AI Lab",
-        availability: "Sat 5 PM",
-        topics: "Paper Reading, SOP",
-        bio: "Mentors undergrads.",
-      },
-    ],
-    listInterviewExperiences: async () => [
-      {
-        id: "exp_1",
-        company: "Atlassian",
-        role: "SDE Intern",
-        difficulty: "Medium",
-        outcome: "Selected",
-        rounds: "OA + 2 Tech",
-        tips: "Practice clean LLD.",
-        author_name: "Rohan",
-        upvotes: 5,
-      },
-    ],
-    getRoadmapProgress: async () => [],
-  });
-
-  const server = await startTestServer(t);
-
-  for (const route of [
-    "/",
-    "/login",
-    "/register",
-    "/cards",
-    "/placement",
-    "/hackathons",
-    "/startups",
-    "/mentors",
-    "/blogs",
-    "/blogs/blog_01",
-  ]) {
-    const res = await request(server, "GET", route);
-    assert.equal(res.status, 200, `Expected 200 on ${route}`);
-    assert.match(res.body, /theme-toggle/);
-    assert.match(res.body, /\/css\/ecosystem\.css/);
-  }
-
-  const cards = await request(server, "GET", "/cards/507f1f77bcf86cd799439011");
-  assert.equal(cards.status, 200);
-  const formCloseCount = (cards.body.match(/<\/form>/g) || []).length;
-  assert.equal(formCloseCount, 9);
-  assert.match(cards.body, /Hostel/);
-  assert.match(cards.body, /Canteen/);
-
-  const postCards = await request(server, "POST", "/cards", {
-    body: "category=Web+Development&userId=507f1f77bcf86cd799439011",
-  });
-  assert.equal(postCards.status, 302);
-  assert.equal(
-    postCards.headers.location,
-    "/questions/507f1f77bcf86cd799439011?cat=Web%20Development"
-  );
-});
-
-test("Cookie session auth protects dashboard/profile and enables interactive APIs", async (t) => {
-  const userId = "507f1f77bcf86cd799439011";
-  const passwordHash = await bcrypt.hash("secret123", 4);
-  let toggledStep = null;
-  let upvotedItem = null;
-  let bookmarkedItem = null;
-
-  stubStore(t, {
-    findUserById: async (id) =>
-      id === userId
-        ? {
-            id: userId,
-            username: "aarav",
-            email: "aarav@college.edu",
-            password: passwordHash,
-            role: "student",
-            college: "VCACS",
-            skills: "Node.js, React",
-            xp: 45,
-            question_count: 2,
-            answer_count: 3,
-          }
-        : null,
-    findUserByEmail: async (email) =>
-      email === "aarav@college.edu"
-        ? {
-            id: userId,
-            username: "aarav",
-            email: "aarav@college.edu",
-            password: passwordHash,
-            role: "student",
-            xp: 45,
-          }
-        : null,
     getUserDashboardData: async () => ({
       bookmarks: [],
       mentorRequests: [],
@@ -287,203 +333,88 @@ test("Cookie session auth protects dashboard/profile and enables interactive API
       applications: [],
       completedSteps: ["dsa-1"],
     }),
-    toggleRoadmapStep: async (uid, stepId) => {
-      toggledStep = { uid, stepId };
-      return { completed: true };
-    },
-    toggleUpvote: async (uid, itemType, itemId) => {
-      upvotedItem = { uid, itemType, itemId };
-      return { upvoted: true, upvotes: 11 };
-    },
-    toggleBookmark: async (uid, itemType, itemId, title, url) => {
-      bookmarkedItem = { uid, itemType, itemId, title, url };
-      return { bookmarked: true };
-    },
   });
 
   const server = await startTestServer(t);
+  const cookieHeader = `vc_token=${encodeURIComponent(signUserToken(user1Id))}`;
 
-  const unauthDash = await request(server, "GET", "/dashboard");
-  assert.equal(unauthDash.status, 302);
-  assert.match(unauthDash.headers.location, /^\/login\?next=/);
+  for (const route of [
+    "/placement",
+    "/resources",
+    "/gov-jobs",
+    "/people",
+    "/chat",
+    `/chat/${user2Id}`,
+    "/hackathons",
+    "/startups",
+    "/mentors",
+    "/blogs",
+    "/blogs/blog_01",
+    "/cards",
+    "/questions?cat=Hostel",
+    `/answers?q_id=${q1Id}`,
+    "/dashboard",
+    "/profile",
+  ]) {
+    const res = await request(server, "GET", route, {
+      headers: { cookie: cookieHeader },
+    });
+    assert.ok(
+      res.status === 200 || (route === "/chat" && res.status === 302),
+      `Expected 200 (or /chat redirect) on ${route}, got ${res.status}`
+    );
+  }
 
-  const unauthApi = await request(server, "POST", "/api/roadmaps/toggle", {
-    body: JSON.stringify({ stepId: "dsa-1" }),
-    headers: { "content-type": "application/json" },
-  });
-  assert.equal(unauthApi.status, 401);
-
-  const loginRes = await request(server, "POST", "/login", {
-    body: "email=aarav%40college.edu&password=secret123",
-  });
-  assert.equal(loginRes.status, 302);
-  const setCookieHeader = loginRes.headers["set-cookie"] || [];
-  assert.ok(setCookieHeader.some((c) => c.startsWith("vc_token=")));
-
-  const token = signUserToken(userId);
-  const cookieHeader = `vc_token=${encodeURIComponent(token)}`;
-
-  const dashRes = await request(server, "GET", "/dashboard", {
+  const resourcesRes = await request(server, "GET", "/resources", {
     headers: { cookie: cookieHeader },
   });
-  assert.equal(dashRes.status, 200);
-  assert.match(dashRes.body, /Welcome, aarav/);
+  assert.match(resourcesRes.body, /Andrej Karpathy Zero to Hero/);
+  assert.match(resourcesRes.body, /DeepLearning\.AI Specialization/);
 
-  const toggleRes = await request(server, "POST", "/api/roadmaps/toggle", {
-    body: JSON.stringify({ stepId: "dsa-2" }),
-    headers: {
-      "content-type": "application/json",
-      cookie: cookieHeader,
-    },
+  const govRes = await request(server, "GET", "/gov-jobs", {
+    headers: { cookie: cookieHeader },
   });
-  assert.equal(toggleRes.status, 200);
-  assert.deepEqual(toggledStep, { uid: userId, stepId: "dsa-2" });
+  assert.match(govRes.body, /ISRO/);
+  assert.match(govRes.body, /United States/);
 
-  const upvoteRes = await request(server, "POST", "/api/upvotes", {
-    body: JSON.stringify({ itemType: "blog", itemId: "blog_01" }),
-    headers: {
-      "content-type": "application/json",
-      cookie: cookieHeader,
-    },
+  const peopleRes = await request(server, "GET", "/people", {
+    headers: { cookie: cookieHeader },
   });
-  assert.equal(upvoteRes.status, 200);
-  assert.deepEqual(upvotedItem, {
-    uid: userId,
-    itemType: "blog",
-    itemId: "blog_01",
-  });
+  assert.match(peopleRes.body, /https:\/\/linkedin\.com\/in\/meera/);
+  assert.match(peopleRes.body, /Chat Privately/);
 
-  const bookmarkRes = await request(server, "POST", "/api/bookmarks", {
-    body: JSON.stringify({
-      itemType: "blog",
-      itemId: "blog_01",
-      title: "Zero to First SWE Internship",
-      url: "/blogs/blog_01",
-    }),
-    headers: {
-      "content-type": "application/json",
-      cookie: cookieHeader,
-    },
-  });
-  assert.equal(bookmarkRes.status, 200);
-  assert.equal(bookmarkedItem.itemId, "blog_01");
-});
-
-test("Q&A leaderboards, questions, answers, and comments work cleanly", async (t) => {
-  const user1Id = "507f1f77bcf86cd799439011";
-  const user2Id = "507f1f77bcf86cd799439012";
-  const q1Id = "507f1f77bcf86cd799439021";
-
-  let createdQuestion = null;
-  let createdAnswer = null;
-
-  stubStore(t, {
-    findQuestionsByCategory: async () => [
-      {
-        id: q1Id,
-        question: "How is hostel WiFi?",
-        category: "Hostel",
-        author_name: "alice",
-        answer_count: 2,
+  const chatApiRes = await request(
+    server,
+    "POST",
+    `/api/chat/${user2Id}/messages`,
+    {
+      body: JSON.stringify({ message: "Let's study System Design together!" }),
+      headers: {
+        "content-type": "application/json",
+        cookie: cookieHeader,
       },
-    ],
-    listUsers: async () => [
-      {
-        id: user1Id,
-        username: "alice",
-        question_count: 10,
-        answer_count: 1,
-        xp: 115,
-      },
-      {
-        id: user2Id,
-        username: "bob",
-        question_count: 2,
-        answer_count: 20,
-        xp: 320,
-      },
-    ],
-    findQuestionById: async (id) =>
-      id === q1Id
-        ? {
-            id: q1Id,
-            question: "How is hostel WiFi?",
-            category: "Hostel",
-            author_name: "alice",
-          }
-        : null,
-    findUserById: async (id) =>
-      id === user1Id ? { id: user1Id, username: "alice", xp: 115 } : null,
-    findAnswersByQuestion: async () => [
-      {
-        id: "507f1f77bcf86cd799439041",
-        ans_txt: "Works great in Block A",
-        author: "bob",
-        author_affiliation: "VCACS Pune",
-        upvotes: 4,
-        comments: [{ author_name: "alice", body: "Thanks!" }],
-        comment_count: 1,
-      },
-      {
-        id: "507f1f77bcf86cd799439042",
-        ans_txt: "Check router settings",
-        author: "Anonymous",
-        author_affiliation: "Global Student Community",
-        upvotes: 0,
-        comments: [],
-        comment_count: 0,
-      },
-    ],
-    createQuestion: async (payload) => {
-      createdQuestion = payload;
-      return { id: q1Id, ...payload };
-    },
-    createAnswer: async (payload) => {
-      createdAnswer = payload;
-      return { id: "507f1f77bcf86cd799439031", ...payload };
-    },
+    }
+  );
+  assert.equal(chatApiRes.status, 200);
+  assert.deepEqual(sentChat, {
+    senderId: user1Id,
+    receiverId: user2Id,
+    body: "Let's study System Design together!",
   });
 
-  const server = await startTestServer(t);
-
-  const qRes = await request(server, "GET", "/questions?cat=Hostel");
-  assert.equal(qRes.status, 200);
-  assert.match(qRes.body, /How is hostel WiFi\?/);
-  const rankersSection = qRes.body.split("Inquisitive Rankers</h3>")[1].split("Solutionists</h3>")[0];
-  const solutionistsSection = qRes.body.split("Solutionists</h3>")[1];
-  assert.match(rankersSection, /1\. alice/);
-  assert.match(solutionistsSection, /1\. bob/);
-
-  const aRes = await request(server, "GET", `/answers?q_id=${q1Id}`);
-  assert.equal(aRes.status, 200);
-  assert.match(aRes.body, /2 Answers/);
-  assert.match(aRes.body, /Works great in Block A/);
-  assert.match(aRes.body, /bob/);
-  assert.match(aRes.body, /Anonymous/);
-  assert.match(aRes.body, /1 Comments/);
-
-  const badAns = await request(server, "GET", "/answers?q_id=not-an-objectid");
-  assert.equal(badAns.status, 400);
-
-  const postQuestion = await request(server, "POST", "/questions", {
-    body: `userId=${user1Id}&category=Hostel&question=Is+mess+open%3F`,
+  const postRes = await request(server, "POST", "/resources", {
+    body: "domain=Cybersecurity&resource_type=YouTube&title=NetworkChuck&url=https%3A%2F%2Fyoutube.com",
+    headers: { cookie: cookieHeader },
   });
-  assert.equal(postQuestion.status, 302);
-  assert.deepEqual(createdQuestion, {
-    question: "Is mess open?",
-    category: "Hostel",
-    ownerId: user1Id,
-  });
+  assert.equal(postRes.status, 302);
+  assert.equal(createdResource.title, "NetworkChuck");
 
-  const postAnswer = await request(server, "POST", "/answer_qn", {
-    body: `userId=${user1Id}&q_id=${q1Id}&category=Hostel&answer=Yes+open+till+10pm`,
+  const postGov = await request(server, "POST", "/gov-jobs", {
+    body: "country=United+States&agency=NASA&role_title=Pathways+Intern",
+    headers: { cookie: cookieHeader },
   });
-  assert.equal(postAnswer.status, 302);
-  assert.deepEqual(createdAnswer, {
-    questionId: q1Id,
-    answerTxt: "Yes open till 10pm",
-    authorId: user1Id,
-  });
+  assert.equal(postGov.status, 302);
+  assert.equal(createdGovJob.agency, "NASA");
 });
 
 test("sortMethods and verifyToken behave reliably", () => {

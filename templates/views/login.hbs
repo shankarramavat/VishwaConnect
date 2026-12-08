@@ -8,6 +8,9 @@
       <p style="color: var(--muted); margin: 0; font-size: 0.92rem;">Track placement roadmaps, match with hackathon teams, apply to startups, and earn community XP.</p>
     </div>
 
+    {{#if loginNotice}}
+      <div class="alert-vc alert-success">Please sign in (or create a free student account) to explore VishwaConnect.</div>
+    {{/if}}
     {{#if error}}
       <div class="alert-vc alert-error">{{error}}</div>
     {{/if}}

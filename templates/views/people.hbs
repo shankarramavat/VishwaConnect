@@ -1,0 +1,91 @@
+{{>header}}
+
+<section class="page-hero">
+  <div class="container-vc">
+    <div class="hero-eyebrow">Global Student Network · LinkedIn &amp; Private Chat</div>
+    <h1 class="hero-title">Connect with Domain Learners Worldwide</h1>
+    <p class="hero-subtitle">Find students, mentors, and builders learning the same domain — connect directly on LinkedIn or start a private 1-on-1 chat.</p>
+  </div>
+</section>
+
+<section class="section-block">
+  <div class="container-vc">
+    <div class="section-head">
+      <div>
+        <h2>Global Peers Directory</h2>
+        <p>Filter by target domain, country, college, or skill tags.</p>
+      </div>
+      <form action="/people" method="GET" class="filter-bar" style="margin: 0;">
+        <input class="input-vc" type="text" name="q" value="{{search}}" placeholder="Search name, skills, college..." />
+        <select class="select-vc" name="domain">
+          <option value="">All Learning Domains</option>
+          {{#each domains}}
+            <option value="{{this}}" {{#if (eq ../domain this)}}selected{{/if}}>{{this}}</option>
+          {{/each}}
+        </select>
+        <input class="input-vc" type="text" name="country" value="{{country}}" placeholder="Country (e.g. India, USA)" />
+        <button class="btn-vc btn-vc-secondary btn-vc-sm" type="submit">Find Peers</button>
+      </form>
+    </div>
+
+    {{#unless currentUser.linkedin_url}}
+      <div class="alert-vc alert-success">
+        Tip: <a href="/profile" style="text-decoration: underline; font-weight: 700;">Add your LinkedIn URL and Target Domain in your Profile</a> so other learners in your domain can connect with you!
+      </div>
+    {{/unless}}
+
+    {{#if peers.length}}
+      <div class="grid-auto-3">
+        {{#each peers}}
+        <div class="card-vc">
+          <div class="meta-row">
+            <div style="display: flex; align-items: center; gap: 10px;">
+              <div class="avatar-circle">{{initials username}}</div>
+              <div>
+                <h3 style="margin: 0;"><a href="/profile/{{id}}">{{username}}</a></h3>
+                <div style="font-size: 0.82rem; color: var(--muted);">{{role}}{{#if college}} · {{college}}{{/if}}</div>
+              </div>
+            </div>
+            <span class="pill-vc pill-green">{{xp}} XP</span>
+          </div>
+
+          <div class="tags-row">
+            {{#if target_domain}}<span class="pill-vc pill-blue">{{target_domain}}</span>{{/if}}
+            {{#if country}}<span class="pill-vc">{{country}}</span>{{/if}}
+          </div>
+
+          {{#if bio}}
+            <p style="color: var(--muted); font-size: 0.88rem; margin: 0;">{{bio}}</p>
+          {{/if}}
+
+          {{#if skills}}
+            <div class="tags-row">
+              {{#each (splitTags skills)}}
+                <span class="pill-vc">{{this}}</span>
+              {{/each}}
+            </div>
+          {{/if}}
+
+          <div class="tags-row" style="margin-top: auto;">
+            <a href="/chat/{{id}}" class="btn-vc btn-vc-primary btn-vc-sm">Chat Privately</a>
+            {{#if linkedin_url}}
+              <a href="{{linkedin_url}}" target="_blank" rel="noopener" class="btn-vc btn-vc-secondary btn-vc-sm">LinkedIn Connect ↗</a>
+            {{else}}
+              <a href="/profile/{{id}}" class="btn-vc btn-vc-secondary btn-vc-sm">View Profile</a>
+            {{/if}}
+          </div>
+        </div>
+        {{/each}}
+      </div>
+    {{else}}
+      <div class="card-vc">
+        <h3 style="margin-bottom: 4px;">No matching peers found yet</h3>
+        <p style="color: var(--muted); margin: 0;">
+          Update your <a href="/profile" style="color: var(--accent); font-weight: 600;">Profile</a> with your Target Domain, Skills, and LinkedIn link, or browse <a href="/mentors" style="color: var(--accent); font-weight: 600;">Mentors &amp; Research Guides</a>.
+        </p>
+      </div>
+    {{/if}}
+  </div>
+</section>
+
+{{>footer}}

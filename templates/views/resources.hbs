@@ -1,0 +1,137 @@
+{{>header}}
+
+<section class="page-hero">
+  <div class="container-vc">
+    <div class="hero-eyebrow">YouTube Playlists · Free Websites · Paid Courses</div>
+    <h1 class="hero-title">Domain Learning Hub: Whole Free &amp; Paid Resources</h1>
+    <p class="hero-subtitle">Curated YouTube series, full documentation/practice sites, and top paid courses &amp; certifications for every engineering and research domain.</p>
+  </div>
+</section>
+
+<section class="section-block">
+  <div class="container-vc">
+    <div class="section-head">
+      <div>
+        <h2>Explore by Domain &amp; Format</h2>
+        <p>Filter YouTube videos, complete free websites, and paid courses or recommend a resource (+15 XP).</p>
+      </div>
+      <form action="/resources" method="GET" class="filter-bar" style="margin: 0;">
+        <input class="input-vc" type="text" name="q" value="{{search}}" placeholder="Search resource or channel..." />
+        <select class="select-vc" name="domain">
+          <option value="">All Domains</option>
+          {{#each domains}}
+            <option value="{{this}}" {{#if (eq ../domain this)}}selected{{/if}}>{{this}}</option>
+          {{/each}}
+        </select>
+        <select class="select-vc" name="type">
+          <option value="">All Formats</option>
+          <option value="YouTube" {{#if (eq resourceType 'YouTube')}}selected{{/if}}>YouTube Videos</option>
+          <option value="Website" {{#if (eq resourceType 'Website')}}selected{{/if}}>Free Websites</option>
+          <option value="Paid Course" {{#if (eq resourceType 'Paid Course')}}selected{{/if}}>Paid Courses</option>
+        </select>
+        <select class="select-vc" name="pricing">
+          <option value="">Free + Paid</option>
+          <option value="free" {{#if (eq pricing 'free')}}selected{{/if}}>Free Only</option>
+          <option value="paid" {{#if (eq pricing 'paid')}}selected{{/if}}>Paid Only</option>
+        </select>
+        <button class="btn-vc btn-vc-secondary btn-vc-sm" type="submit">Filter</button>
+      </form>
+    </div>
+
+    {{#if posted}}
+      <div class="alert-vc alert-success">Resource added to the Domain Hub! (+15 XP)</div>
+    {{/if}}
+
+    <div class="split-layout">
+      <div class="grid-auto-2">
+        {{#if resources.length}}
+          {{#each resources}}
+          <div class="card-vc">
+            <div class="meta-row">
+              <div class="tags-row">
+                <span class="pill-vc pill-blue">{{resource_type}}</span>
+                {{#if is_paid}}
+                  <span class="pill-vc pill-amber">{{price_label}}</span>
+                {{else}}
+                  <span class="pill-vc pill-green">{{price_label}}</span>
+                {{/if}}
+              </div>
+              <span class="pill-vc">{{level}}</span>
+            </div>
+            <div style="font-size: 0.8rem; color: var(--secondary); font-weight: 700;">{{domain}}</div>
+            <h3 style="margin: 0;">{{title}}</h3>
+            <div style="font-size: 0.85rem; color: var(--muted);">By {{provider}}</div>
+            <p style="color: var(--muted); font-size: 0.9rem; margin: 0;">{{description}}</p>
+            <div class="meta-row" style="margin-top: auto;">
+              <div class="tags-row">
+                <button type="button" class="btn-vc btn-vc-secondary btn-vc-sm" data-upvote-btn data-item-type="resource" data-item-id="{{id}}">
+                  ▲ (<span data-upvote-count>{{upvotes}}</span>)
+                </button>
+                <button type="button" class="btn-vc btn-vc-secondary btn-vc-sm" data-bookmark-btn data-item-type="resource" data-item-id="{{id}}" data-title="{{title}}" data-url="/resources?domain={{domain}}">☆ Save</button>
+              </div>
+              <a href="{{url}}" target="_blank" rel="noopener" class="btn-vc btn-vc-primary btn-vc-sm">Open Resource ↗</a>
+            </div>
+          </div>
+          {{/each}}
+        {{else}}
+          <div class="card-vc">
+            <p style="color: var(--muted); margin: 0;">No resources matched that filter. Try clearing filters or contribute one on the right!</p>
+          </div>
+        {{/if}}
+      </div>
+
+      <div class="card-vc">
+        <h3>Recommend a Resource</h3>
+        <form action="/resources" method="POST" style="display: flex; flex-direction: column; gap: 10px;">
+          <div class="field-vc">
+            <label>Domain</label>
+            <select class="select-vc" name="domain">
+              {{#each domains}}
+                <option value="{{this}}">{{this}}</option>
+              {{/each}}
+            </select>
+          </div>
+          <div class="form-grid">
+            <div class="field-vc">
+              <label>Resource Type</label>
+              <select class="select-vc" name="resource_type">
+                <option value="YouTube">YouTube</option>
+                <option value="Website">Website</option>
+                <option value="Paid Course">Paid Course</option>
+              </select>
+            </div>
+            <div class="field-vc">
+              <label>Pricing Label</label>
+              <input class="input-vc" type="text" name="price_label" placeholder="Free or Paid · ~$20" />
+            </div>
+          </div>
+          <div class="field-vc">
+            <label>Resource Title</label>
+            <input class="input-vc" type="text" name="title" placeholder="e.g. Namaste JavaScript / MIT 6.824" required />
+          </div>
+          <div class="form-grid">
+            <div class="field-vc">
+              <label>Channel / Platform</label>
+              <input class="input-vc" type="text" name="provider" placeholder="YouTube / Coursera / MDN" />
+            </div>
+            <div class="field-vc">
+              <label>Level</label>
+              <input class="input-vc" type="text" name="level" placeholder="Zero → Hero" />
+            </div>
+          </div>
+          <div class="field-vc">
+            <label>Direct URL</label>
+            <input class="input-vc" type="url" name="url" placeholder="https://youtube.com/..." required />
+          </div>
+          <div class="field-vc">
+            <label>Why it helps</label>
+            <textarea class="textarea-vc" name="description" placeholder="What does this playlist/site/course cover?"></textarea>
+          </div>
+          <button class="btn-vc btn-vc-primary" type="submit">Add Resource (+15 XP)</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+
+{{>footer}}

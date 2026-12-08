@@ -369,4 +369,25 @@ module.exports = {
   toggleBookmark: (...args) => postgres.toggleBookmark(...args),
   getUserDashboardData: (...args) => postgres.getUserDashboardData(...args),
   createContactMessage: (...args) => postgres.createContactMessage(...args),
+  listGovJobs: (...args) =>
+    getBackendType() === "postgres"
+      ? postgres.listGovJobs(...args)
+      : seedData.STARTER_GOV_JOBS,
+  createGovJob: (...args) => postgres.createGovJob(...args),
+  listDomainResources: (...args) =>
+    getBackendType() === "postgres"
+      ? postgres.listDomainResources(...args)
+      : seedData.STARTER_DOMAIN_RESOURCES,
+  createDomainResource: (...args) => postgres.createDomainResource(...args),
+  listPeers: (...args) =>
+    getBackendType() === "postgres" ? postgres.listPeers(...args) : [],
+  listChatConversations: (...args) =>
+    getBackendType() === "postgres"
+      ? postgres.listChatConversations(...args)
+      : [],
+  getPrivateMessages: (...args) =>
+    getBackendType() === "postgres"
+      ? postgres.getPrivateMessages(...args)
+      : [],
+  sendPrivateMessage: (...args) => postgres.sendPrivateMessage(...args),
 };
