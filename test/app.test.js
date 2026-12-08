@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const http = require("node:http");
-const jwt = require("jsonwebtoken");
+const jwt = require("../src/functions/jwt");
 
 const app = require("../src/app");
 const store = require("../src/db/store");

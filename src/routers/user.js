@@ -1,7 +1,7 @@
 const express = require("express");
 const router = new express.Router();
 const bcrypt = require("bcryptjs"); //encryption
-const jwt = require("jsonwebtoken"); //session store
+const jwt = require("../functions/jwt"); //session store
 const { sortByQuestions, sortByAnswers } = require("../functions/sortMethods");
 const store = require("../db/store");
 
