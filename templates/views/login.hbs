@@ -1,54 +1,35 @@
 {{>header}}
-<link rel="stylesheet" href="/css/login.css">
-<div class="container">
-  <section class="login_section">
-    <div class="maindiv">
-      <h2>Login Here</h2>
-      <div class="loginbox">
-        <div class="avtar"></div>
-        <form class="form" action="/login" method="POST">
-          <div class="error_msg">
-            <h6>{{error}}</h6>
-          </div>
-          <div class="fitcontents">
-            <input
-              class="formfield"
-              type="email"
-              id="name"
-              placeholder="Email Id"
-              name="email"
-              required
-            />
-            <div class="imageholder image1"></div>
-          </div>
-          <div class="fitcontents">
-            <input
-              class="formfield"
-              name="password"
-              type="password"
-              id="password"
-              placeholder="Password"
-              required
-            />
-            <div class="imageholder image2"></div>
-          </div>
 
-          <div class="fitcontents">
-            <input class="btn-success" type="submit" value="Login"/>
-          </div>
-          <div>
-            <br />
-            <a href="#" class="text">Forgot Password?</a>
-          </div>
-          <div class="text" style="color: black">Or</div>
-          <div class="icon">
-            <div class="imageholder1 image3"></div>
-            <div class="imageholder1 image4"></div>
-            <div class="imageholder1 image5"></div>
-          </div>
-        </form>
-      </div>
+<div class="auth-wrap">
+  <div class="auth-card">
+    <div style="margin-bottom: 18px;">
+      <span class="pill-vc pill-green">Welcome back</span>
+      <h2 style="margin: 10px 0 4px;">Sign in to VishwaConnect</h2>
+      <p style="color: var(--muted); margin: 0; font-size: 0.92rem;">Track placement roadmaps, match with hackathon teams, apply to startups, and earn community XP.</p>
     </div>
-  </section>
+
+    {{#if error}}
+      <div class="alert-vc alert-error">{{error}}</div>
+    {{/if}}
+
+    <form action="/login" method="POST" style="display: flex; flex-direction: column; gap: 14px;">
+      <input type="hidden" name="next" value="{{next}}" />
+      <div class="field-vc">
+        <label for="email">Email address</label>
+        <input class="input-vc" type="email" id="email" name="email" placeholder="you@university.edu" required />
+      </div>
+      <div class="field-vc">
+        <label for="password">Password</label>
+        <input class="input-vc" type="password" id="password" name="password" placeholder="Enter your password" required />
+      </div>
+      <button class="btn-vc btn-vc-primary" type="submit">Sign In</button>
+    </form>
+
+    <div class="meta-row" style="margin-top: 18px;">
+      <span>New to VishwaConnect?</span>
+      <a href="/register" style="color: var(--accent); font-weight: 600;">Create a free account →</a>
+    </div>
+  </div>
 </div>
+
 {{>footer}}

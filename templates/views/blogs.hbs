@@ -1,0 +1,104 @@
+{{>header}}
+
+<section class="page-hero">
+  <div class="container-vc">
+    <div class="hero-eyebrow">Learn in Public · Share Playbooks</div>
+    <h1 class="hero-title">Zero-to-Hero Learning Blogs</h1>
+    <p class="hero-subtitle">Engineering deep dives, placement roadmaps, research starter guides, hackathon retrospectives, and hostel/campus guides written by students &amp; mentors.</p>
+  </div>
+</section>
+
+<section class="section-block">
+  <div class="container-vc">
+    <div class="section-head">
+      <div>
+        <h2>Latest Community Articles</h2>
+        <p>Filter by category or publish your own learning story.</p>
+      </div>
+      <form action="/blogs" method="GET" class="filter-bar" style="margin: 0;">
+        <input class="input-vc" type="text" name="q" value="{{search}}" placeholder="Search articles or tags..." />
+        <select class="select-vc" name="cat">
+          <option value="">All Categories</option>
+          <option value="Placement Prep" {{#if (eq category 'Placement Prep')}}selected{{/if}}>Placement Prep</option>
+          <option value="Research & Papers" {{#if (eq category 'Research & Papers')}}selected{{/if}}>Research &amp; Papers</option>
+          <option value="Hackathon Stories" {{#if (eq category 'Hackathon Stories')}}selected{{/if}}>Hackathon Stories</option>
+          <option value="Hostel & Campus Life" {{#if (eq category 'Hostel & Campus Life')}}selected{{/if}}>Hostel &amp; Campus Life</option>
+          <option value="Tech Deep Dive" {{#if (eq category 'Tech Deep Dive')}}selected{{/if}}>Tech Deep Dive</option>
+        </select>
+        <button class="btn-vc btn-vc-secondary btn-vc-sm" type="submit">Filter</button>
+      </form>
+    </div>
+
+    <div class="split-layout">
+      <div style="display: flex; flex-direction: column; gap: 16px;">
+        {{#each blogs}}
+        <article class="card-vc">
+          <div class="meta-row">
+            <span class="pill-vc pill-blue">{{category}}</span>
+            <span>{{read_time}} · {{comment_count}} comments</span>
+          </div>
+          <h3 style="margin: 2px 0;"><a href="/blogs/{{id}}">{{title}}</a></h3>
+          <div style="font-size: 0.86rem; color: var(--muted);">By <strong>{{author_name}}</strong></div>
+          <p style="color: var(--muted); font-size: 0.92rem; margin: 0;">{{summary}}</p>
+          <div class="tags-row">
+            {{#each (splitTags tags)}}
+              <span class="pill-vc">{{this}}</span>
+            {{/each}}
+          </div>
+          <div class="meta-row">
+            <div class="tags-row">
+              <button type="button" class="btn-vc btn-vc-secondary btn-vc-sm" data-upvote-btn data-item-type="blog" data-item-id="{{id}}">
+                ▲ (<span data-upvote-count>{{upvotes}}</span>)
+              </button>
+              <button type="button" class="btn-vc btn-vc-secondary btn-vc-sm" data-bookmark-btn data-item-type="blog" data-item-id="{{id}}" data-title="{{title}}" data-url="/blogs/{{id}}">☆ Save</button>
+            </div>
+            <a href="/blogs/{{id}}" class="btn-vc btn-vc-primary btn-vc-sm">Read Article →</a>
+          </div>
+        </article>
+        {{/each}}
+      </div>
+
+      <div class="card-vc">
+        <h3>Write a Learning Blog</h3>
+        {{#if currentUser}}
+          <form action="/blogs" method="POST" style="display: flex; flex-direction: column; gap: 10px;">
+            <div class="field-vc">
+              <label>Title</label>
+              <input class="input-vc" type="text" name="title" placeholder="e.g. How I Built My First Full-Stack App" required />
+            </div>
+            <div class="form-grid">
+              <div class="field-vc">
+                <label>Category</label>
+                <select class="select-vc" name="category">
+                  <option>Placement Prep</option>
+                  <option>Tech Deep Dive</option>
+                  <option>Research &amp; Papers</option>
+                  <option>Hackathon Stories</option>
+                  <option>Hostel &amp; Campus Life</option>
+                </select>
+              </div>
+              <div class="field-vc">
+                <label>Tags (comma separated)</label>
+                <input class="input-vc" type="text" name="tags" placeholder="Node, Postgres, DSA" />
+              </div>
+            </div>
+            <div class="field-vc">
+              <label>Short Summary</label>
+              <input class="input-vc" type="text" name="summary" placeholder="One-sentence takeaway..." />
+            </div>
+            <div class="field-vc">
+              <label>Article Content</label>
+              <textarea class="textarea-vc" style="min-height: 160px;" name="content" placeholder="Share your learnings step by step..." required></textarea>
+            </div>
+            <button class="btn-vc btn-vc-primary" type="submit">Publish Blog (+25 XP)</button>
+          </form>
+        {{else}}
+          <p style="color: var(--muted); margin: 0;">Sign in to publish articles and earn +25 XP.</p>
+          <a href="/login?next=/blogs" class="btn-vc btn-vc-primary">Sign In to Write</a>
+        {{/if}}
+      </div>
+    </div>
+  </div>
+</section>
+
+{{>footer}}

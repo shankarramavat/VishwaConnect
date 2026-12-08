@@ -1,28 +1,57 @@
-const express = require("express"); //url translation
-const path = require("path"); //local path configure
-const hbs = require("hbs"); //dynamic html
-const bodyParser = require("body-parser"); //client server communication module
+const express = require("express");
+const path = require("path");
+const hbs = require("hbs");
+const bodyParser = require("body-parser");
 const dotenv = require("dotenv");
 const store = require("./db/store");
+const { attachUser } = require("./middleware/auth");
 
 dotenv.config({ path: path.join(__dirname, "../.env.local") });
 dotenv.config();
 
-const app = express(); //instance class
+const app = express();
 const port = process.env.PORT || 3000;
-const static_path = path.join(__dirname, "../public"); //local non dynamic files
+const static_path = path.join(__dirname, "../public");
 const templates_path = path.join(__dirname, "../templates/views");
-const partials_path = path.join(__dirname, "../templates/partials"); //parts of html
+const partials_path = path.join(__dirname, "../templates/partials");
 
 app.set("trust proxy", 1);
-app.use(express.json()); //server communication lang
+app.use(express.json());
 app.use(express.static(static_path));
-app.use(bodyParser.urlencoded({ extended: true })); //utf8 encoding
+app.use(bodyParser.urlencoded({ extended: true }));
 
-app.set("view engine", "hbs"); //browser engine set to hbs instead of html
+app.set("view engine", "hbs");
 app.set("views", templates_path);
 
 hbs.registerPartials(partials_path);
+hbs.registerHelper("eq", (a, b) => a === b);
+hbs.registerHelper("splitTags", (str) =>
+  String(str || "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean)
+);
+hbs.registerHelper("initials", (name) => {
+  const parts = String(name || "VC")
+    .trim()
+    .split(/\s+/);
+  return parts
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() || "")
+    .join("");
+});
+hbs.registerHelper("formatDate", (dt) => {
+  if (!dt) return "";
+  try {
+    return new Date(dt).toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    });
+  } catch (err) {
+    return String(dt);
+  }
+});
 
 app.get("/health", async (req, res, next) => {
   try {
@@ -36,9 +65,15 @@ app.get("/health", async (req, res, next) => {
   }
 });
 
+app.use((req, res, next) => {
+  attachUser(req, res, next).catch(next);
+});
+
 const userRouter = require("./routers/user");
+const ecosystemRouter = require("./routers/ecosystem");
 
 app.use(userRouter);
+app.use(ecosystemRouter);
 
 app.use((err, req, res, next) => {
   console.error(err);

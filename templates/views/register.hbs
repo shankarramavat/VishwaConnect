@@ -1,45 +1,76 @@
 {{>header}}
-<link rel="stylesheet" href="/css/register.css">
 
-<h2>REGISTER HERE </h2><br />
-<!-- <span class="dot"><span> <img class="uimg" src="user1.png" alt=""></span></span>     -->
-<img class="user" src="/images/user1.png" alt="" />
-<div class="Registration">
-  <div class="error_msg">
-  <h6>{{error}}</h6>
-</div>
-  <form id="Registration" method="POST" action="/register">
-    <div class="user2">
-      Username
-      <input type="text" name="username" id="Uname" placeholder="Username" />
+<div class="auth-wrap">
+  <div class="auth-card" style="max-width: 560px;">
+    <div style="margin-bottom: 18px;">
+      <span class="pill-vc pill-blue">Global Student Network</span>
+      <h2 style="margin: 10px 0 4px;">Join VishwaConnect</h2>
+      <p style="color: var(--muted); margin: 0; font-size: 0.92rem;">Build your global student, mentor, or startup founder profile.</p>
     </div>
-    <div class="ema">
-      Email Id
-      <input type="email" name="email" id="Uname" placeholder="Email Id" />
-    </div>
-    <div class="passw">
-      Password
-      <input type="Password" name="password" id="Pass" placeholder="Password" />
-    </div>
-    <input type="checkbox" id="check" />
-    <span>Remember me</span>
-    <br /><br />
-    <input type="submit" id="log" value="Register"/>
+
+    {{#if error}}
+      <div class="alert-vc alert-error">{{error}}</div>
+    {{/if}}
+
+    <form id="Registration" method="POST" action="/register" style="display: flex; flex-direction: column; gap: 14px;">
+      <input type="hidden" name="next" value="{{next}}" />
+      <div class="form-grid">
+        <div class="field-vc">
+          <label for="Uname">Username</label>
+          <input class="input-vc" type="text" name="username" id="Uname" placeholder="e.g. aarav_dev" required />
+        </div>
+        <div class="field-vc">
+          <label for="role">I am joining as</label>
+          <select class="select-vc" name="role" id="role">
+            <option value="student">Student / Learner</option>
+            <option value="mentor">Mentor / Senior</option>
+            <option value="researcher">Researcher / Advisor</option>
+            <option value="founder">Startup Founder / Recruiter</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="field-vc">
+          <label for="Email">Email Id</label>
+          <input class="input-vc" type="email" name="email" id="Email" placeholder="you@college.edu" required />
+        </div>
+        <div class="field-vc">
+          <label for="Pass">Password (min 6 chars)</label>
+          <input class="input-vc" type="password" name="password" id="Pass" placeholder="Create password" required />
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="field-vc">
+          <label for="college">College / Organization</label>
+          <input class="input-vc" type="text" name="college" id="college" placeholder="VCACS / University name" />
+        </div>
+        <div class="field-vc">
+          <label for="country">Country / City</label>
+          <input class="input-vc" type="text" name="country" id="country" placeholder="India / Global" />
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="field-vc">
+          <label for="grad_year">Graduation Year</label>
+          <input class="input-vc" type="text" name="grad_year" id="grad_year" placeholder="2027" />
+        </div>
+        <div class="field-vc">
+          <label for="skills">Skills (comma separated)</label>
+          <input class="input-vc" type="text" name="skills" id="skills" placeholder="Python, React, DSA, ML" />
+        </div>
+      </div>
+
+      <button type="submit" class="btn-vc btn-vc-primary">Create Account &amp; Start (+10 XP)</button>
     </form>
-    {{!-- <br /><br /> --}}
-    <h5 class="social_heading">Use Social Login</h5>
-    <div class="icon">
-      <a href="https://www.gmail.com/"><div
-          class="imageholder1 image3"
-        ></div></a>
-      <a href="https://www.twitter.com/"><div
-          class="imageholder1 image4"
-        ></div></a>
-      <a href="https://www.facebook.com/"><div
-          class="imageholder1 image5"
-        ></div></a>
 
+    <div class="meta-row" style="margin-top: 18px;">
+      <span>Already have an account?</span>
+      <a href="/login" style="color: var(--accent); font-weight: 600;">Sign in →</a>
     </div>
-  
+  </div>
 </div>
+
 {{>footer}}

@@ -1,45 +1,49 @@
 <!DOCTYPE html>
-<html lang="en">
-
+<html lang="en" data-theme="dark">
 <head>
-    <meta charset="UTF-8" />
-    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.0.0/dist/css/bootstrap.min.css"
-        integrity="sha384-Gn5384xqQ1aoWXA+058RXPxPg6fy4IWvTNh0E263XmFcJlSAwiGgFAW/dAiS6JXm" crossorigin="anonymous">
-    <link rel="stylesheet" href="/css/navbar.css">
-    <title>Vishwa Connect</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{#if pageTitle}}{{pageTitle}} · {{/if}}VishwaConnect</title>
+  <script>
+    (function () {
+      var saved = localStorage.getItem("vc-theme");
+      var theme = saved === "light" || saved === "dark"
+        ? saved
+        : (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+      document.documentElement.setAttribute("data-theme", theme);
+    })();
+  </script>
+  <link rel="stylesheet" href="/css/ecosystem.css" />
 </head>
+<body data-authed="{{#if currentUser}}true{{else}}false{{/if}}">
+  <header class="vc-header">
+    <div class="container-vc vc-nav">
+      <a class="vc-brand" href="/">
+        <span class="vc-brand-badge">VC</span>
+        <span>VishwaConnect</span>
+      </a>
 
-<body>
-  <header>
-    <nav class="navbar navbar-expand-lg navbar-dark color">
-        <a class="navbar-brand" href="/">VishwaConnect</a>
-        <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarSupportedContent"
-            aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
-            <span class="navbar-toggler-icon"></span>
-        </button>
+      <ul class="vc-nav-links" id="vc-nav-links">
+        <li><a class="vc-nav-link {{#if (eq activeNav 'placement')}}active{{/if}}" href="/placement">Placement</a></li>
+        <li><a class="vc-nav-link {{#if (eq activeNav 'hackathons')}}active{{/if}}" href="/hackathons">Hackathons</a></li>
+        <li><a class="vc-nav-link {{#if (eq activeNav 'startups')}}active{{/if}}" href="/startups">Startups</a></li>
+        <li><a class="vc-nav-link {{#if (eq activeNav 'mentors')}}active{{/if}}" href="/mentors">Mentors</a></li>
+        <li><a class="vc-nav-link {{#if (eq activeNav 'blogs')}}active{{/if}}" href="/blogs">Blogs</a></li>
+        <li><a class="vc-nav-link {{#if (eq activeNav 'qna')}}active{{/if}}" href="/cards">Campus Q&amp;A</a></li>
+      </ul>
 
-        <div class="collapse navbar-collapse" id="navbarSupportedContent">
-            <ul class="navbar-nav mr-auto">
-                <li class="nav-item active">
-                    <a class="nav-link" href="/">Home <span class="sr-only">(current)</span></a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" href="/cards">See Answers</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" href="/login">Answer/Ask Question</a>
-                </li>
-            </ul>
-            <ul class="navbar-nav justify-content-end">
-                <li class="nav-item">
-                    <a class="nav-link" href="/login">Login</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" href="/register">Sign up</a>
-                </li>
-            </ul>
-        </div>
-    </nav>
+      <div class="vc-nav-actions">
+        <button type="button" id="theme-toggle" class="vc-theme-btn" aria-label="Toggle theme">☀️</button>
+        {{#if currentUser}}
+          <a class="btn-vc btn-vc-secondary btn-vc-sm" href="/dashboard">Dashboard</a>
+          <a class="btn-vc btn-vc-primary btn-vc-sm" href="/profile">{{currentUser.username}} · {{currentUser.xp}} XP</a>
+          <a class="btn-vc btn-vc-secondary btn-vc-sm" href="/logout">Logout</a>
+        {{else}}
+          <a class="btn-vc btn-vc-secondary btn-vc-sm" href="/login">Login</a>
+          <a class="btn-vc btn-vc-primary btn-vc-sm" href="/register">Join Free</a>
+        {{/if}}
+        <button type="button" id="nav-toggle" class="vc-menu-btn" aria-label="Toggle menu">Menu</button>
+      </div>
+    </div>
   </header>
+  <main>

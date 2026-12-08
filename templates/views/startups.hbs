@@ -1,0 +1,224 @@
+{{>header}}
+
+<section class="page-hero">
+  <div class="container-vc">
+    <div class="hero-eyebrow">Startups · Internships · Co-Builders</div>
+    <h1 class="hero-title">Startup Openings &amp; Student Project Showcase</h1>
+    <p class="hero-subtitle">Founders post early-stage internships and campus roles, while student builders showcase projects and recruit global co-builders.</p>
+    <div class="tags-row">
+      <a href="#openings" class="btn-vc btn-vc-primary btn-vc-sm">Startup Openings</a>
+      <a href="#projects" class="btn-vc btn-vc-secondary btn-vc-sm">Project Showcase &amp; Co-Builders</a>
+    </div>
+  </div>
+</section>
+
+<section class="section-block" id="openings">
+  <div class="container-vc">
+    <div class="section-head">
+      <div>
+        <h2>Live Startup Openings</h2>
+        <p>Direct applications to student-friendly and early-stage startups worldwide.</p>
+      </div>
+      <form action="/startups" method="GET" class="filter-bar" style="margin: 0;">
+        <input class="input-vc" type="text" name="q" value="{{search}}" placeholder="Search skills, startup, role..." />
+        <select class="select-vc" name="type">
+          <option value="">All Role Types</option>
+          <option value="Internship" {{#if (eq roleType 'Internship')}}selected{{/if}}>Internship</option>
+          <option value="Part-Time" {{#if (eq roleType 'Part-Time')}}selected{{/if}}>Part-Time</option>
+          <option value="Campus" {{#if (eq roleType 'Campus')}}selected{{/if}}>Campus Role</option>
+          <option value="Full-Time" {{#if (eq roleType 'Full-Time')}}selected{{/if}}>Full-Time / Founding</option>
+        </select>
+        <button class="btn-vc btn-vc-secondary btn-vc-sm" type="submit">Filter</button>
+      </form>
+    </div>
+
+    {{#if (eq posted 'opening')}}
+      <div class="alert-vc alert-success">Startup opening published! (+15 XP)</div>
+    {{/if}}
+    {{#if applied}}
+      <div class="alert-vc alert-success">Application sent! Track it on your Dashboard.</div>
+    {{/if}}
+
+    <div class="split-layout">
+      <div style="display: flex; flex-direction: column; gap: 16px;">
+        {{#each startups}}
+        <div class="card-vc">
+          <div class="meta-row">
+            <div class="tags-row">
+              <span class="pill-vc pill-purple">{{stage}}</span>
+              <span class="pill-vc pill-blue">{{role_type}}</span>
+            </div>
+            <span>{{location}} · {{applicants_count}} applied</span>
+          </div>
+          <h3 style="margin: 2px 0;">{{role_title}} · {{company}}</h3>
+          <div class="meta-row">
+            <strong style="color: var(--accent);">{{compensation}}</strong>
+            <span>Posted by {{author_name}}</span>
+          </div>
+          <p style="color: var(--muted); font-size: 0.9rem; margin: 0;">{{description}}</p>
+          <div class="tags-row">
+            {{#each (splitTags skills)}}
+              <span class="pill-vc">{{this}}</span>
+            {{/each}}
+          </div>
+          {{#if ../currentUser}}
+            <form action="/startups/{{id}}/apply" method="POST" style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px;">
+              <input class="input-vc" style="flex: 1; min-width: 170px;" type="url" name="portfolio_url" value="{{../currentUser.github_url}}" placeholder="GitHub / Portfolio URL" />
+              <input class="input-vc" style="flex: 2; min-width: 200px;" type="text" name="note" placeholder="Short note on why you fit..." />
+              <button class="btn-vc btn-vc-primary btn-vc-sm" type="submit">Quick Apply</button>
+              <button type="button" class="btn-vc btn-vc-secondary btn-vc-sm" data-bookmark-btn data-item-type="startup" data-item-id="{{id}}" data-title="{{role_title}} at {{company}}" data-url="/startups">☆ Save</button>
+            </form>
+          {{else}}
+            <div class="tags-row">
+              <a href="/login?next=/startups" class="btn-vc btn-vc-primary btn-vc-sm">Sign in to Apply</a>
+              {{#if apply_url}}<a href="{{apply_url}}" class="btn-vc btn-vc-secondary btn-vc-sm">External Contact ↗</a>{{/if}}
+            </div>
+          {{/if}}
+        </div>
+        {{/each}}
+      </div>
+
+      <div class="card-vc">
+        <h3>Post a Startup Opening</h3>
+        {{#if currentUser}}
+          <form action="/startups" method="POST" style="display: flex; flex-direction: column; gap: 10px;">
+            <div class="form-grid">
+              <div class="field-vc">
+                <label>Startup / Company Name</label>
+                <input class="input-vc" type="text" name="company" placeholder="e.g. CampusFlow AI" required />
+              </div>
+              <div class="field-vc">
+                <label>Stage</label>
+                <select class="select-vc" name="stage">
+                  <option>Idea / Pre-Seed</option>
+                  <option>Seed</option>
+                  <option>Campus Venture</option>
+                  <option>Growth</option>
+                </select>
+              </div>
+            </div>
+            <div class="field-vc">
+              <label>Role Title</label>
+              <input class="input-vc" type="text" name="role_title" placeholder="Full-Stack Intern / Founding Builder" required />
+            </div>
+            <div class="form-grid">
+              <div class="field-vc">
+                <label>Role Type</label>
+                <select class="select-vc" name="role_type">
+                  <option>Internship · Remote</option>
+                  <option>Part-Time · Remote</option>
+                  <option>Campus Role · Hybrid</option>
+                  <option>Full-Time · Founding</option>
+                </select>
+              </div>
+              <div class="field-vc">
+                <label>Stipend / Equity</label>
+                <input class="input-vc" type="text" name="compensation" placeholder="₹15k/mo / $500/mo / Equity" />
+              </div>
+            </div>
+            <div class="form-grid">
+              <div class="field-vc">
+                <label>Location</label>
+                <input class="input-vc" type="text" name="location" placeholder="Remote (Global)" />
+              </div>
+              <div class="field-vc">
+                <label>Apply Link / Email</label>
+                <input class="input-vc" type="text" name="apply_url" placeholder="https://... or mailto:..." />
+              </div>
+            </div>
+            <div class="field-vc">
+              <label>Required Skills (comma separated)</label>
+              <input class="input-vc" type="text" name="skills" placeholder="Node.js, React, Python" />
+            </div>
+            <div class="field-vc">
+              <label>Role Description</label>
+              <textarea class="textarea-vc" name="description" placeholder="What will the student build?"></textarea>
+            </div>
+            <button class="btn-vc btn-vc-primary" type="submit">Publish Opening (+15 XP)</button>
+          </form>
+        {{else}}
+          <p style="color: var(--muted); margin: 0;">Sign in as a founder or team lead to post roles for students.</p>
+          <a href="/login?next=/startups" class="btn-vc btn-vc-primary">Sign In</a>
+        {{/if}}
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section-block" id="projects">
+  <div class="container-vc">
+    <div class="section-head">
+      <div>
+        <h2>Student Project Showcase &amp; Co-Builder Board</h2>
+        <p>Turn side projects into portfolio proof-of-work or recruit contributors from any campus.</p>
+      </div>
+    </div>
+
+    {{#if (eq posted 'project')}}
+      <div class="alert-vc alert-success">Project added to showcase! (+20 XP)</div>
+    {{/if}}
+
+    <div class="split-layout">
+      <div class="grid-auto-2">
+        {{#each projects}}
+        <div class="card-vc">
+          <div class="meta-row">
+            <span class="pill-vc pill-green">Seeking: {{looking_for}}</span>
+            <span>By {{author_name}}</span>
+          </div>
+          <h3 style="margin: 2px 0;">{{title}}</h3>
+          <div class="tags-row">
+            {{#each (splitTags stack)}}
+              <span class="pill-vc pill-blue">{{this}}</span>
+            {{/each}}
+          </div>
+          <p style="color: var(--muted); font-size: 0.9rem; margin: 0;">{{summary}}</p>
+          <div class="meta-row" style="margin-top: auto;">
+            <button type="button" class="btn-vc btn-vc-secondary btn-vc-sm" data-upvote-btn data-item-type="project" data-item-id="{{id}}">
+              ▲ Upvote (<span data-upvote-count>{{upvotes}}</span>)
+            </button>
+            <div class="tags-row">
+              <button type="button" class="btn-vc btn-vc-secondary btn-vc-sm" data-bookmark-btn data-item-type="project" data-item-id="{{id}}" data-title="{{title}}" data-url="/startups#projects">☆ Save</button>
+              {{#if repo_url}}<a href="{{repo_url}}" target="_blank" rel="noopener" class="btn-vc btn-vc-primary btn-vc-sm">Repo ↗</a>{{/if}}
+            </div>
+          </div>
+        </div>
+        {{/each}}
+      </div>
+
+      <div class="card-vc">
+        <h3>Showcase Your Project</h3>
+        {{#if currentUser}}
+          <form action="/projects" method="POST" style="display: flex; flex-direction: column; gap: 10px;">
+            <div class="field-vc">
+              <label>Project Title</label>
+              <input class="input-vc" type="text" name="title" placeholder="e.g. MessPulse" required />
+            </div>
+            <div class="field-vc">
+              <label>Tech Stack (comma separated)</label>
+              <input class="input-vc" type="text" name="stack" placeholder="Express, Postgres, React" />
+            </div>
+            <div class="field-vc">
+              <label>Looking for Co-Builders</label>
+              <input class="input-vc" type="text" name="looking_for" placeholder="UI Designer / ML Engineer / Open" />
+            </div>
+            <div class="field-vc">
+              <label>GitHub / Demo URL</label>
+              <input class="input-vc" type="url" name="repo_url" placeholder="https://github.com/..." />
+            </div>
+            <div class="field-vc">
+              <label>Project Summary</label>
+              <textarea class="textarea-vc" name="summary" placeholder="Problem solved and what help you want..." required></textarea>
+            </div>
+            <button class="btn-vc btn-vc-primary" type="submit">Post Project (+20 XP)</button>
+          </form>
+        {{else}}
+          <p style="color: var(--muted); margin: 0;">Sign in to publish your project and recruit co-builders.</p>
+          <a href="/login?next=/startups#projects" class="btn-vc btn-vc-primary">Sign In</a>
+        {{/if}}
+      </div>
+    </div>
+  </div>
+</section>
+
+{{>footer}}

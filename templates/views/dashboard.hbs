@@ -1,0 +1,114 @@
+{{>header}}
+
+<section class="page-hero">
+  <div class="container-vc">
+    <div class="hero-eyebrow">Personal Hub · {{currentUser.xp}} XP</div>
+    <h1 class="hero-title">Welcome, {{currentUser.username}}</h1>
+    <p class="hero-subtitle">Track your Zero-to-Hero placement progress, saved bookmarks, hackathon team requests, startup applications, and mentorship sessions.</p>
+    <div class="stats-bar">
+      <div class="stat-tile">
+        <div class="stat-num">{{overallProgress}}%</div>
+        <div class="stat-label">Roadmaps ({{completedTrackSteps}}/{{totalRoadmapSteps}})</div>
+      </div>
+      <div class="stat-tile">
+        <div class="stat-num">{{bookmarks.length}}</div>
+        <div class="stat-label">Saved Bookmarks</div>
+      </div>
+      <div class="stat-tile">
+        <div class="stat-num">{{mentorRequests.length}}</div>
+        <div class="stat-label">Mentor Requests</div>
+      </div>
+      <div class="stat-tile">
+        <div class="stat-num">{{teamRequests.length}}</div>
+        <div class="stat-label">Hackathon Team Pings</div>
+      </div>
+      <div class="stat-tile">
+        <div class="stat-num">{{applications.length}}</div>
+        <div class="stat-label">Startup Applications</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section-block">
+  <div class="container-vc">
+    <div class="grid-auto-2">
+      <div class="card-vc">
+        <div class="meta-row">
+          <h3 style="margin: 0;">Saved Bookmarks</h3>
+          <a href="/blogs" class="btn-vc btn-vc-secondary btn-vc-sm">Browse Blogs</a>
+        </div>
+        {{#if bookmarks.length}}
+          {{#each bookmarks}}
+            <a href="{{url}}" class="comment-box" style="display: flex; justify-content: space-between; align-items: center;">
+              <span><strong>{{title}}</strong></span>
+              <span class="pill-vc pill-blue">{{item_type}}</span>
+            </a>
+          {{/each}}
+        {{else}}
+          <p style="color: var(--muted); margin: 0;">No bookmarks saved yet. Click ☆ Save on any blog, answer, or project.</p>
+        {{/if}}
+      </div>
+
+      <div class="card-vc">
+        <div class="meta-row">
+          <h3 style="margin: 0;">Mentorship &amp; Research Guidance</h3>
+          <a href="/mentors" class="btn-vc btn-vc-secondary btn-vc-sm">Find Mentors</a>
+        </div>
+        {{#if mentorRequests.length}}
+          {{#each mentorRequests}}
+            <div class="comment-box">
+              <div class="meta-row">
+                <strong>{{mentor_name}} · {{mentor_domain}}</strong>
+                <span class="pill-vc pill-amber">{{status}}</span>
+              </div>
+              <div style="margin-top: 4px;">Topic: {{topic}} (from {{student_name}})</div>
+            </div>
+          {{/each}}
+        {{else}}
+          <p style="color: var(--muted); margin: 0;">No mentorship requests yet. Connect with a research or placement guide!</p>
+        {{/if}}
+      </div>
+
+      <div class="card-vc">
+        <div class="meta-row">
+          <h3 style="margin: 0;">Hackathon Team Requests</h3>
+          <a href="/hackathons" class="btn-vc btn-vc-secondary btn-vc-sm">Partner Finder</a>
+        </div>
+        {{#if teamRequests.length}}
+          {{#each teamRequests}}
+            <div class="comment-box">
+              <strong>{{hackathon_title}}</strong> — {{role_needed}}
+              <div style="color: var(--muted); font-size: 0.84rem; margin-top: 4px;">
+                {{requester_name}} ({{skills}}): {{message}}
+              </div>
+            </div>
+          {{/each}}
+        {{else}}
+          <p style="color: var(--muted); margin: 0;">No hackathon team requests yet.</p>
+        {{/if}}
+      </div>
+
+      <div class="card-vc">
+        <div class="meta-row">
+          <h3 style="margin: 0;">Startup Role Applications</h3>
+          <a href="/startups" class="btn-vc btn-vc-secondary btn-vc-sm">Startup Board</a>
+        </div>
+        {{#if applications.length}}
+          {{#each applications}}
+            <div class="comment-box">
+              <strong>{{company}}</strong> · {{role_title}}
+              <div style="color: var(--muted); font-size: 0.84rem; margin-top: 4px;">
+                Applicant: {{applicant_name}} {{#if note}}— {{note}}{{/if}}
+              </div>
+            </div>
+          {{/each}}
+        {{else}}
+          <p style="color: var(--muted); margin: 0;">No startup applications submitted yet.</p>
+        {{/if}}
+      </div>
+    </div>
+  </div>
+</section>
+
+{{>footer}}

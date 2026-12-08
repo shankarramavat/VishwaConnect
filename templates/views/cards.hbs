@@ -1,90 +1,29 @@
 {{>header}}
-<link rel="stylesheet" href="/css/cards.css">
-  <div class="contain">
-  <!-- <div class="titll" style="padding: 25px;">Junior Web Team</div> -->
-  <div class="box box1 mg">
-    <div class="obox">
-      <div class="cardstyl">
-        <img src="/images/amico.svg" class="styll" />
-        <div class="tit">
-          <form action="/cards" method="POST">
-            <input type="hidden" name="userId" value="{{userId}}" />
-            <button class="btn-success" value="Web Development" name="category" type="submit">Web Development</button>
-          </form>
-        </div>
+
+<section class="page-hero">
+  <div class="container-vc">
+    <div class="hero-eyebrow">Campus &amp; Tech Q&amp;A Hub</div>
+    <h1 class="hero-title">Pick a Category to Explore or Ask Doubts</h1>
+    <p class="hero-subtitle">From hostel WiFi and canteen/mess timings to Web Development, DSA, AI/ML, and Placements — connect with peers worldwide.</p>
+  </div>
+</section>
+
+<section class="section-block">
+  <div class="container-vc">
+    <div class="grid-auto-3">
+      {{#each categories}}
+      <div class="card-vc card-vc-interactive" style="align-items: center; text-align: center;">
+        <img src="{{image}}" alt="{{name}}" style="height: 120px; width: auto; object-fit: contain;" />
+        <h3 style="margin: 4px 0 0;">{{name}}</h3>
+        <p style="color: var(--muted); font-size: 0.88rem; margin: 0;">{{tagline}}</p>
+        <form action="/cards" method="POST" style="width: 100%; margin-top: auto;">
+          <input type="hidden" name="userId" value="{{../userId}}" />
+          <button class="btn-vc btn-vc-primary" style="width: 100%;" value="{{name}}" name="category" type="submit">Open {{name}}</button>
+        </form>
       </div>
-      <div class="cardstyl">
-        <img src="/images/hostel.svg" class="styll" />
-        <div class="tit">
-          <form action="/cards" method="POST">
-            <input type="hidden" name="userId" value="{{userId}}" />
-            <button class="btn-success" value="Hostel" name="category" type="submit">Hostel</button>
-          </form>
-        </div>
-      </div>
-    </div>
-    <div class="obox">
-      <div class="cardstyl">
-        <img src="/images/bro.svg" class="styll" />
-        <div class="tit">
-          <form action="/cards" method="POST">
-            <input type="hidden" name="userId" value="{{userId}}" />
-            <button class="btn-success" value="Competitive Programming" name="category" type="submit">Competitive Programming</button>
-          </form>
-        </div>
-      </div>
-      <div class="cardstyl">
-        <img src="/images/cuate.svg" class="styll" />
-        <div class="tit">
-          <form action="/cards" method="POST">
-            <input type="hidden" name="userId" value="{{userId}}" />
-            <button class="btn-success" value="App Development" name="category" type="submit">App Development</button>
-          </form>
-        </div>
-      </div>
+      {{/each}}
     </div>
   </div>
-  <div class="box box2" style="padding-bottom: 100px">
-    <div class="obox">
-      <div class="cardstyl">
-        <img src="/images/Skull.svg" class="styll" />
-        <div class="tit">
-          <form action="/cards" method="POST">
-            <input type="hidden" name="userId" value="{{userId}}" />
-            <button class="btn-success" value="Machine Learning" name="category" type="submit">Machine Learning</button>
-          </form>
-        </div>
-      </div>
-      <div class="cardstyl">
-        <img src="/images/Artificial.svg" class="styll" />
-        <div class="tit">
-          <form action="/cards" method="POST">
-            <input type="hidden" name="userId" value="{{userId}}" />
-            <button class="btn-success" value="Artificial Intelligence" name="category" type="submit">Artificial Intelligence</button>
-          </form>
-        </div>
-      </div>
-    </div>
-    <div class="obox">
-      <div class="cardstyl">
-        <img src="/images/canteen.svg" class="styll" />
-        <div class="tit">
-          <form action="/cards" method="POST">
-            <input type="hidden" name="userId" value="{{userId}}" />
-            <button class="btn-success" value="Canteen" name="category" type="submit">Canteen</button>
-          </form>
-        </div>
-      </div>
-      <div class="cardstyl">
-        <img src="/images/pana.svg" class="styll" />
-        <div class="tit">
-          <form action="/cards" method="POST">
-            <input type="hidden" name="userId" value="{{userId}}" />
-            <button class="btn-success" value="Others" name="category" type="submit">Others</button>
-          </form>
-        </div>
-      </div>
-    </div>
-  </div>
-  </div>
+</section>
+
 {{>footer}}

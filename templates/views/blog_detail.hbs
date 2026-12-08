@@ -1,0 +1,65 @@
+{{>header}}
+
+<section class="page-hero">
+  <div class="container-vc" style="max-width: 860px;">
+    <div class="tags-row" style="margin-bottom: 12px;">
+      <a href="/blogs" class="pill-vc">← All Blogs</a>
+      <span class="pill-vc pill-blue">{{blog.category}}</span>
+      <span class="pill-vc">{{blog.read_time}}</span>
+    </div>
+    <h1 class="hero-title" style="font-size: clamp(1.7rem, 3.2vw, 2.5rem);">{{blog.title}}</h1>
+    <div class="meta-row">
+      <span>By <strong>{{blog.author_name}}</strong></span>
+      <div class="tags-row">
+        <button type="button" class="btn-vc btn-vc-secondary btn-vc-sm" data-upvote-btn data-item-type="blog" data-item-id="{{blog.id}}">
+          ▲ Upvote (<span data-upvote-count>{{blog.upvotes}}</span>)
+        </button>
+        <button type="button" class="btn-vc btn-vc-secondary btn-vc-sm" data-bookmark-btn data-item-type="blog" data-item-id="{{blog.id}}" data-title="{{blog.title}}" data-url="/blogs/{{blog.id}}">☆ Save</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section-block">
+  <div class="container-vc" style="max-width: 860px; display: flex; flex-direction: column; gap: 22px;">
+    <article class="card-vc" style="font-size: 1.02rem; line-height: 1.75;">
+      {{#each paragraphs}}
+        <p style="margin: 0 0 12px;">{{this}}</p>
+      {{/each}}
+      {{#if blog.tags}}
+        <div class="tags-row" style="margin-top: 8px;">
+          {{#each (splitTags blog.tags)}}
+            <span class="pill-vc">{{this}}</span>
+          {{/each}}
+        </div>
+      {{/if}}
+    </article>
+
+    <div class="card-vc" id="comments">
+      <h3 style="margin-bottom: 4px;">Discussion ({{commentCount}} Comments)</h3>
+      {{#if comments.length}}
+        {{#each comments}}
+          <div class="comment-box">
+            <strong>{{author_name}}</strong> <span style="color: var(--muted); font-size: 0.78rem;">· {{formatDate created_at}}</span>
+            <div style="margin-top: 4px;">{{body}}</div>
+          </div>
+        {{/each}}
+      {{else}}
+        <p style="color: var(--muted); margin: 0;">No comments yet. Start the discussion!</p>
+      {{/if}}
+
+      {{#if currentUser}}
+        <form action="/blogs/{{blog.id}}/comments" method="POST" style="display: flex; gap: 10px; margin-top: 8px;">
+          <input class="input-vc" type="text" name="comment" placeholder="Share a takeaway or ask the author..." required />
+          <button class="btn-vc btn-vc-primary btn-vc-sm" type="submit">Post (+5 XP)</button>
+        </form>
+      {{else}}
+        <div style="font-size: 0.9rem; color: var(--muted);">
+          <a href="/login?next=/blogs/{{blog.id}}" style="color: var(--accent); font-weight: 600;">Sign in</a> to post a comment.
+        </div>
+      {{/if}}
+    </div>
+  </div>
+</section>
+
+{{>footer}}

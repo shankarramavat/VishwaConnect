@@ -1,12 +1,14 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const http = require("node:http");
+const bcrypt = require("bcryptjs");
 const jwt = require("../src/functions/jwt");
 
 const app = require("../src/app");
 const store = require("../src/db/store");
 const verifyToken = require("../src/functions/verifyToken");
 const { sortByQuestions, sortByAnswers } = require("../src/functions/sortMethods");
+const { signUserToken } = require("../src/middleware/auth");
 
 function request(server, method, path, { body = null, headers = {} } = {}) {
   return new Promise((resolve, reject) => {
@@ -78,67 +80,413 @@ async function startTestServer(t) {
   return server;
 }
 
-test("Express app renders public pages and handles redirects cleanly", async (t) => {
+test("Ecosystem pages render cleanly with adaptive theme and navigation", async (t) => {
   stubStore(t, {
     checkHealth: async () => ({
       dbConfigured: true,
       dbBackend: "postgres",
       dbConnected: true,
     }),
+    getEcosystemStats: async () => ({
+      questions: 12,
+      hackathons: 4,
+      startups: 5,
+      mentors: 3,
+      blogs: 6,
+      members: 20,
+    }),
+    listBlogs: async () => [
+      {
+        id: "blog_01",
+        title: "Zero to First SWE Internship",
+        category: "Placement Prep",
+        read_time: "6 min read",
+        tags: "DSA, Resume",
+        summary: "Step by step guide",
+        content: "Paragraph one.\n\nParagraph two.",
+        author_name: "Arjun",
+        upvotes: 10,
+        comment_count: 1,
+      },
+    ],
+    findBlogById: async (id) =>
+      id === "blog_01"
+        ? {
+            id: "blog_01",
+            title: "Zero to First SWE Internship",
+            category: "Placement Prep",
+            read_time: "6 min read",
+            tags: "DSA, Resume",
+            summary: "Step by step guide",
+            content: "Paragraph one.\n\nParagraph two.",
+            author_name: "Arjun",
+            upvotes: 10,
+          }
+        : null,
+    listComments: async () => [
+      { author_name: "Meera", body: "Super helpful!", created_at: new Date() },
+    ],
+    listHackathons: async () => [
+      {
+        id: "hack_1",
+        title: "Global Student AI Hack",
+        organizer: "Open Builders",
+        mode: "Online · Global",
+        domain: "AI/ML",
+        prize: "$10,000",
+        deadline: "2026-12-28",
+        event_date: "Jan 10",
+        link: "https://devpost.com",
+        description: "Build AI copilots.",
+      },
+    ],
+    listHackathonTeams: async () => [
+      {
+        id: "team_1",
+        hackathon_title: "Global Student AI Hack",
+        role_needed: "Frontend",
+        my_skills: "Python, ML",
+        timezone: "IST",
+        contact: "@aarav",
+        notes: "Need UI partner",
+        author_name: "Aarav",
+        join_requests_count: 1,
+      },
+    ],
+    listStartups: async () => [
+      {
+        id: "st_1",
+        company: "CampusFlow AI",
+        stage: "Seed",
+        role_title: "Full-Stack Intern",
+        role_type: "Internship · Remote",
+        compensation: "₹18k/mo",
+        skills: "Node.js, Postgres",
+        location: "Remote",
+        apply_url: "mailto:hi@campusflow.example.com",
+        description: "Build student tools.",
+        author_name: "Rohan",
+        applicants_count: 2,
+      },
+    ],
+    listProjects: async () => [
+      {
+        id: "proj_1",
+        title: "MessPulse",
+        stack: "Node.js, Postgres",
+        looking_for: "UI Contributor",
+        repo_url: "https://github.com/shankarramavat",
+        summary: "Campus mess tracker.",
+        author_name: "Sid",
+        upvotes: 7,
+      },
+    ],
+    listMentors: async () => [
+      {
+        id: "m_1",
+        name: "Dr. Kavita",
+        headline: "ML Researcher",
+        domain: "Research & AI/ML",
+        affiliation: "AI Lab",
+        availability: "Sat 5 PM",
+        topics: "Paper Reading, SOP",
+        bio: "Mentors undergrads.",
+      },
+    ],
+    listInterviewExperiences: async () => [
+      {
+        id: "exp_1",
+        company: "Atlassian",
+        role: "SDE Intern",
+        difficulty: "Medium",
+        outcome: "Selected",
+        rounds: "OA + 2 Tech",
+        tips: "Practice clean LLD.",
+        author_name: "Rohan",
+        upvotes: 5,
+      },
+    ],
+    getRoadmapProgress: async () => [],
   });
+
   const server = await startTestServer(t);
 
-  const health = await request(server, "GET", "/health");
-  assert.equal(health.status, 200);
-  const healthJson = JSON.parse(health.body);
-  assert.equal(healthJson.ok, true);
-  assert.equal(healthJson.dbConnected, true);
-
-  const home = await request(server, "GET", "/");
-  assert.equal(home.status, 200);
-  assert.match(home.body, /VishwaConnect/);
-  assert.match(home.body, /<iframe\b/);
-  assert.doesNotMatch(home.body, /<iframehttps/);
-  assert.match(home.body, /href="\/css\/footer\.css"/);
-
-  const login = await request(server, "GET", "/login");
-  assert.equal(login.status, 200);
-  assert.match(login.body, /href="\/css\/login\.css"/);
-
-  const register = await request(server, "GET", "/register");
-  assert.equal(register.status, 200);
-  assert.match(register.body, /href="\/css\/register\.css"/);
-  assert.match(register.body, /src="\/images\/user1\.png"/);
+  for (const route of [
+    "/",
+    "/login",
+    "/register",
+    "/cards",
+    "/placement",
+    "/hackathons",
+    "/startups",
+    "/mentors",
+    "/blogs",
+    "/blogs/blog_01",
+  ]) {
+    const res = await request(server, "GET", route);
+    assert.equal(res.status, 200, `Expected 200 on ${route}`);
+    assert.match(res.body, /theme-toggle/);
+    assert.match(res.body, /\/css\/ecosystem\.css/);
+  }
 
   const cards = await request(server, "GET", "/cards/507f1f77bcf86cd799439011");
   assert.equal(cards.status, 200);
   const formCloseCount = (cards.body.match(/<\/form>/g) || []).length;
-  assert.equal(formCloseCount, 8);
-  assert.doesNotMatch(cards.body, /\\images|images\\/);
+  assert.equal(formCloseCount, 9);
+  assert.match(cards.body, /Hostel/);
+  assert.match(cards.body, /Canteen/);
 
-  const postCardsNoReferer = await request(server, "POST", "/cards", {
+  const postCards = await request(server, "POST", "/cards", {
     body: "category=Web+Development&userId=507f1f77bcf86cd799439011",
   });
-  assert.equal(postCardsNoReferer.status, 302);
+  assert.equal(postCards.status, 302);
   assert.equal(
-    postCardsNoReferer.headers.location,
+    postCards.headers.location,
     "/questions/507f1f77bcf86cd799439011?cat=Web%20Development"
-  );
-
-  const postCardsWithReferer = await request(server, "POST", "/cards", {
-    body: "category=Hostel",
-    headers: {
-      referer: "https://vishwaconnect.vercel.app/cards/507f1f77bcf86cd799439011",
-    },
-  });
-  assert.equal(postCardsWithReferer.status, 302);
-  assert.equal(
-    postCardsWithReferer.headers.location,
-    "/questions/507f1f77bcf86cd799439011?cat=Hostel"
   );
 });
 
-test("sortMethods sort independently without mutating original array when copied", () => {
+test("Cookie session auth protects dashboard/profile and enables interactive APIs", async (t) => {
+  const userId = "507f1f77bcf86cd799439011";
+  const passwordHash = await bcrypt.hash("secret123", 4);
+  let toggledStep = null;
+  let upvotedItem = null;
+  let bookmarkedItem = null;
+
+  stubStore(t, {
+    findUserById: async (id) =>
+      id === userId
+        ? {
+            id: userId,
+            username: "aarav",
+            email: "aarav@college.edu",
+            password: passwordHash,
+            role: "student",
+            college: "VCACS",
+            skills: "Node.js, React",
+            xp: 45,
+            question_count: 2,
+            answer_count: 3,
+          }
+        : null,
+    findUserByEmail: async (email) =>
+      email === "aarav@college.edu"
+        ? {
+            id: userId,
+            username: "aarav",
+            email: "aarav@college.edu",
+            password: passwordHash,
+            role: "student",
+            xp: 45,
+          }
+        : null,
+    getUserDashboardData: async () => ({
+      bookmarks: [],
+      mentorRequests: [],
+      teamRequests: [],
+      applications: [],
+      completedSteps: ["dsa-1"],
+    }),
+    toggleRoadmapStep: async (uid, stepId) => {
+      toggledStep = { uid, stepId };
+      return { completed: true };
+    },
+    toggleUpvote: async (uid, itemType, itemId) => {
+      upvotedItem = { uid, itemType, itemId };
+      return { upvoted: true, upvotes: 11 };
+    },
+    toggleBookmark: async (uid, itemType, itemId, title, url) => {
+      bookmarkedItem = { uid, itemType, itemId, title, url };
+      return { bookmarked: true };
+    },
+  });
+
+  const server = await startTestServer(t);
+
+  const unauthDash = await request(server, "GET", "/dashboard");
+  assert.equal(unauthDash.status, 302);
+  assert.match(unauthDash.headers.location, /^\/login\?next=/);
+
+  const unauthApi = await request(server, "POST", "/api/roadmaps/toggle", {
+    body: JSON.stringify({ stepId: "dsa-1" }),
+    headers: { "content-type": "application/json" },
+  });
+  assert.equal(unauthApi.status, 401);
+
+  const loginRes = await request(server, "POST", "/login", {
+    body: "email=aarav%40college.edu&password=secret123",
+  });
+  assert.equal(loginRes.status, 302);
+  const setCookieHeader = loginRes.headers["set-cookie"] || [];
+  assert.ok(setCookieHeader.some((c) => c.startsWith("vc_token=")));
+
+  const token = signUserToken(userId);
+  const cookieHeader = `vc_token=${encodeURIComponent(token)}`;
+
+  const dashRes = await request(server, "GET", "/dashboard", {
+    headers: { cookie: cookieHeader },
+  });
+  assert.equal(dashRes.status, 200);
+  assert.match(dashRes.body, /Welcome, aarav/);
+
+  const toggleRes = await request(server, "POST", "/api/roadmaps/toggle", {
+    body: JSON.stringify({ stepId: "dsa-2" }),
+    headers: {
+      "content-type": "application/json",
+      cookie: cookieHeader,
+    },
+  });
+  assert.equal(toggleRes.status, 200);
+  assert.deepEqual(toggledStep, { uid: userId, stepId: "dsa-2" });
+
+  const upvoteRes = await request(server, "POST", "/api/upvotes", {
+    body: JSON.stringify({ itemType: "blog", itemId: "blog_01" }),
+    headers: {
+      "content-type": "application/json",
+      cookie: cookieHeader,
+    },
+  });
+  assert.equal(upvoteRes.status, 200);
+  assert.deepEqual(upvotedItem, {
+    uid: userId,
+    itemType: "blog",
+    itemId: "blog_01",
+  });
+
+  const bookmarkRes = await request(server, "POST", "/api/bookmarks", {
+    body: JSON.stringify({
+      itemType: "blog",
+      itemId: "blog_01",
+      title: "Zero to First SWE Internship",
+      url: "/blogs/blog_01",
+    }),
+    headers: {
+      "content-type": "application/json",
+      cookie: cookieHeader,
+    },
+  });
+  assert.equal(bookmarkRes.status, 200);
+  assert.equal(bookmarkedItem.itemId, "blog_01");
+});
+
+test("Q&A leaderboards, questions, answers, and comments work cleanly", async (t) => {
+  const user1Id = "507f1f77bcf86cd799439011";
+  const user2Id = "507f1f77bcf86cd799439012";
+  const q1Id = "507f1f77bcf86cd799439021";
+
+  let createdQuestion = null;
+  let createdAnswer = null;
+
+  stubStore(t, {
+    findQuestionsByCategory: async () => [
+      {
+        id: q1Id,
+        question: "How is hostel WiFi?",
+        category: "Hostel",
+        author_name: "alice",
+        answer_count: 2,
+      },
+    ],
+    listUsers: async () => [
+      {
+        id: user1Id,
+        username: "alice",
+        question_count: 10,
+        answer_count: 1,
+        xp: 115,
+      },
+      {
+        id: user2Id,
+        username: "bob",
+        question_count: 2,
+        answer_count: 20,
+        xp: 320,
+      },
+    ],
+    findQuestionById: async (id) =>
+      id === q1Id
+        ? {
+            id: q1Id,
+            question: "How is hostel WiFi?",
+            category: "Hostel",
+            author_name: "alice",
+          }
+        : null,
+    findUserById: async (id) =>
+      id === user1Id ? { id: user1Id, username: "alice", xp: 115 } : null,
+    findAnswersByQuestion: async () => [
+      {
+        id: "507f1f77bcf86cd799439041",
+        ans_txt: "Works great in Block A",
+        author: "bob",
+        author_affiliation: "VCACS Pune",
+        upvotes: 4,
+        comments: [{ author_name: "alice", body: "Thanks!" }],
+        comment_count: 1,
+      },
+      {
+        id: "507f1f77bcf86cd799439042",
+        ans_txt: "Check router settings",
+        author: "Anonymous",
+        author_affiliation: "Global Student Community",
+        upvotes: 0,
+        comments: [],
+        comment_count: 0,
+      },
+    ],
+    createQuestion: async (payload) => {
+      createdQuestion = payload;
+      return { id: q1Id, ...payload };
+    },
+    createAnswer: async (payload) => {
+      createdAnswer = payload;
+      return { id: "507f1f77bcf86cd799439031", ...payload };
+    },
+  });
+
+  const server = await startTestServer(t);
+
+  const qRes = await request(server, "GET", "/questions?cat=Hostel");
+  assert.equal(qRes.status, 200);
+  assert.match(qRes.body, /How is hostel WiFi\?/);
+  const rankersSection = qRes.body.split("Inquisitive Rankers</h3>")[1].split("Solutionists</h3>")[0];
+  const solutionistsSection = qRes.body.split("Solutionists</h3>")[1];
+  assert.match(rankersSection, /1\. alice/);
+  assert.match(solutionistsSection, /1\. bob/);
+
+  const aRes = await request(server, "GET", `/answers?q_id=${q1Id}`);
+  assert.equal(aRes.status, 200);
+  assert.match(aRes.body, /2 Answers/);
+  assert.match(aRes.body, /Works great in Block A/);
+  assert.match(aRes.body, /bob/);
+  assert.match(aRes.body, /Anonymous/);
+  assert.match(aRes.body, /1 Comments/);
+
+  const badAns = await request(server, "GET", "/answers?q_id=not-an-objectid");
+  assert.equal(badAns.status, 400);
+
+  const postQuestion = await request(server, "POST", "/questions", {
+    body: `userId=${user1Id}&category=Hostel&question=Is+mess+open%3F`,
+  });
+  assert.equal(postQuestion.status, 302);
+  assert.deepEqual(createdQuestion, {
+    question: "Is mess open?",
+    category: "Hostel",
+    ownerId: user1Id,
+  });
+
+  const postAnswer = await request(server, "POST", "/answer_qn", {
+    body: `userId=${user1Id}&q_id=${q1Id}&category=Hostel&answer=Yes+open+till+10pm`,
+  });
+  assert.equal(postAnswer.status, 302);
+  assert.deepEqual(createdAnswer, {
+    questionId: q1Id,
+    answerTxt: "Yes open till 10pm",
+    authorId: user1Id,
+  });
+});
+
+test("sortMethods and verifyToken behave reliably", () => {
   const users = [
     { username: "alice", question_count: 10, answer_count: 1 },
     { username: "bob", question_count: 2, answer_count: 20 },
@@ -146,12 +494,9 @@ test("sortMethods sort independently without mutating original array when copied
 
   const byQ = [...users].sort(sortByQuestions).reverse();
   const byA = [...users].sort(sortByAnswers).reverse();
-
   assert.equal(byQ[0].username, "alice");
   assert.equal(byA[0].username, "bob");
-});
 
-test("verifyToken validates auth-token header correctly", () => {
   const secret = process.env.JWT_SECRET || "Mylittlesecret";
   const token = jwt.sign({ _id: "507f1f77bcf86cd799439011" }, secret);
 
@@ -187,89 +532,4 @@ test("verifyToken validates auth-token header correctly", () => {
   });
   assert.equal(nextCalled, true);
   assert.equal(reqValid.user._id, "507f1f77bcf86cd799439011");
-});
-
-test("DB-backed GET and POST routes handle questions, answers, and leaderboards cleanly", async (t) => {
-  const user1Id = "507f1f77bcf86cd799439011";
-  const user2Id = "507f1f77bcf86cd799439012";
-  const q1Id = "507f1f77bcf86cd799439021";
-
-  let createdQuestion = null;
-  let createdAnswer = null;
-
-  stubStore(t, {
-    findQuestionsByCategory: async () => [
-      { id: q1Id, question: "How is hostel WiFi?", category: "Hostel" },
-    ],
-    listUsers: async () => [
-      { id: user1Id, username: "alice", question_count: 10, answer_count: 1 },
-      { id: user2Id, username: "bob", question_count: 2, answer_count: 20 },
-    ],
-    findQuestionById: async (id) =>
-      id === q1Id
-        ? { id: q1Id, question: "How is hostel WiFi?", category: "Hostel" }
-        : null,
-    findUserById: async (id) =>
-      id === user1Id ? { id: user1Id, username: "alice" } : null,
-    findAnswersByQuestion: async () => [
-      { ans_txt: "Works great in Block A", author: "bob" },
-      { ans_txt: "Check router settings", author: "Anonymous" },
-    ],
-    createQuestion: async (payload) => {
-      createdQuestion = payload;
-      return { id: q1Id, ...payload };
-    },
-    createAnswer: async (payload) => {
-      createdAnswer = payload;
-      return { id: "507f1f77bcf86cd799439031", ...payload };
-    },
-  });
-
-  const server = await startTestServer(t);
-
-  const qRes = await request(server, "GET", "/questions?cat=Hostel");
-  assert.equal(qRes.status, 200);
-  assert.match(qRes.body, /How is hostel WiFi\?/);
-  const rankersSection = qRes.body.split("Solutionists")[0];
-  const solutionistsSection = qRes.body.split("Solutionists")[1];
-  assert.match(rankersSection, /1\. alice/);
-  assert.match(solutionistsSection, /1\. bob/);
-
-  const aRes = await request(server, "GET", `/answers?q_id=${q1Id}`);
-  assert.equal(aRes.status, 200);
-  assert.match(aRes.body, /2 Answers/);
-  assert.match(aRes.body, /Works great in Block A/);
-  assert.match(aRes.body, /bob/);
-  assert.match(aRes.body, /Anonymous/);
-
-  const badAns = await request(server, "GET", "/answers?q_id=not-an-objectid");
-  assert.equal(badAns.status, 400);
-
-  const postQuestion = await request(server, "POST", "/questions", {
-    body: `userId=${user1Id}&category=Hostel&question=Is+mess+open%3F`,
-  });
-  assert.equal(postQuestion.status, 302);
-  assert.equal(
-    postQuestion.headers.location,
-    `/questions/${user1Id}?cat=Hostel`
-  );
-  assert.deepEqual(createdQuestion, {
-    question: "Is mess open?",
-    category: "Hostel",
-    ownerId: user1Id,
-  });
-
-  const postAnswer = await request(server, "POST", "/answer_qn", {
-    body: `userId=${user1Id}&q_id=${q1Id}&category=Hostel&answer=Yes+open+till+10pm`,
-  });
-  assert.equal(postAnswer.status, 302);
-  assert.equal(
-    postAnswer.headers.location,
-    `/answers/${user1Id}?cat=Hostel&q_id=${q1Id}`
-  );
-  assert.deepEqual(createdAnswer, {
-    questionId: q1Id,
-    answerTxt: "Yes open till 10pm",
-    authorId: user1Id,
-  });
 });

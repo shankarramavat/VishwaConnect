@@ -1,144 +1,182 @@
 {{>header}}
-<head>
-    <link rel="stylesheet" href="/css/intro.css">
-  </head>
-    <div class="main-class">
-        <div class="main1">
-            <div class="about">
-                <p>
-                    <div class="images">
 
-                        
-                            <div class="by">
+<section class="page-hero">
+  <div class="container-vc">
+    <div class="hero-eyebrow">Zero → Hero Global College Ecosystem</div>
+    <h1 class="hero-title">Learn, Build, Compete &amp; Launch Together Worldwide.</h1>
+    <p class="hero-subtitle">
+      One unified hub for college students everywhere: structured placement series, global hackathon alerts &amp; teammate matching, startup openings, research mentorship, learning blogs, and campus Q&amp;A (hostel, mess, tech &amp; doubts).
+    </p>
+    <div class="tags-row" style="gap: 12px;">
+      <a href="/placement" class="btn-vc btn-vc-primary">Start Zero → Hero Roadmaps</a>
+      <a href="/hackathons" class="btn-vc btn-vc-secondary">Find Hackathons &amp; Partners</a>
+      <a href="/startups" class="btn-vc btn-vc-secondary">Explore Startup Openings</a>
+      <a href="/cards" class="btn-vc btn-vc-secondary">Campus &amp; Tech Q&amp;A</a>
+    </div>
 
-                                <img class="qnm" src="/images/qn2n2.png" alt="Get your doubts solved here">
-                            </div>
-                            <div class="qn">
+    <div class="stats-bar">
+      <div class="stat-tile">
+        <div class="stat-num">{{stats.questions}}</div>
+        <div class="stat-label">Campus &amp; Tech Doubts</div>
+      </div>
+      <div class="stat-tile">
+        <div class="stat-num">{{stats.hackathons}}</div>
+        <div class="stat-label">Live Hackathons</div>
+      </div>
+      <div class="stat-tile">
+        <div class="stat-num">{{stats.startups}}</div>
+        <div class="stat-label">Startup Openings</div>
+      </div>
+      <div class="stat-tile">
+        <div class="stat-num">{{stats.mentors}}</div>
+        <div class="stat-label">Mentors &amp; Research Guides</div>
+      </div>
+      <div class="stat-tile">
+        <div class="stat-num">{{stats.blogs}}</div>
+        <div class="stat-label">Learning Blogs</div>
+      </div>
+    </div>
+  </div>
+</section>
 
-                                <img class="img4" src="/images/imgb.png" alt="">
-                            </div>
-                            <!-- <img src="bulb.png" alt=""> -->
-                        
-                    </div>
-                        <div class="content">
-                            <div class="content1">
-                                <h2>VishwaConnect</h2>
-                                <h2>VishwaConnect</h2>
-                            </div>
-                    <p class="p1">
-                        A platform that allows rich discussion amongst it's users in the form of inquisitive questions
-                        and enlightening answers. It specifically intents to assist college students in resolving their
-                        queries.
-                    </p>
+<section class="section-block">
+  <div class="container-vc">
+    <div class="section-head">
+      <div>
+        <h2>Everything One Student Needs from Day 1 to Placement</h2>
+        <p>Connect across campuses globally — from hostel/mess queries to shipping startups and publishing research.</p>
+      </div>
+    </div>
 
-                </div>
+    <div class="grid-auto-3">
+      <a href="/placement" class="card-vc card-vc-interactive">
+        <span class="pill-vc pill-green">Placement Series</span>
+        <h3>Zero-to-Hero Roadmaps &amp; Interview Vault</h3>
+        <p style="color: var(--muted); margin: 0;">Interactive progress checklists for DSA, Full-Stack, AI/ML, and Research + real peer interview experiences and resume checklist.</p>
+      </a>
 
-            </div>
+      <a href="/hackathons" class="card-vc card-vc-interactive">
+        <span class="pill-vc pill-blue">Hackathons</span>
+        <h3>Hackathon Radar &amp; Partner Finder</h3>
+        <p style="color: var(--muted); margin: 0;">Track global and campus hackathons, discover prizes &amp; deadlines, and match with frontend, backend, ML, and design teammates.</p>
+      </a>
+
+      <a href="/startups" class="card-vc card-vc-interactive">
+        <span class="pill-vc pill-purple">Startups &amp; Projects</span>
+        <h3>Startup Openings &amp; Co-Builder Showcase</h3>
+        <p style="color: var(--muted); margin: 0;">Early-stage startups post internships and campus roles while students showcase side projects and recruit co-builders.</p>
+      </a>
+
+      <a href="/mentors" class="card-vc card-vc-interactive">
+        <span class="pill-vc pill-amber">Research &amp; Guidance</span>
+        <h3>Research Guides &amp; 1:1 Mentorship</h3>
+        <p style="color: var(--muted); margin: 0;">Connect with seniors, alumni, and researchers for paper reading, first publications, MS/PhD SOPs, and career guidance.</p>
+      </a>
+
+      <a href="/blogs" class="card-vc card-vc-interactive">
+        <span class="pill-vc pill-blue">Knowledge Sharing</span>
+        <h3>Student Learning &amp; Campus Blogs</h3>
+        <p style="color: var(--muted); margin: 0;">Read and publish practical engineering playbooks, hackathon stories, research guides, and first-year campus survival tips.</p>
+      </a>
+
+      <a href="/cards" class="card-vc card-vc-interactive">
+        <span class="pill-vc pill-green">Community Q&amp;A</span>
+        <h3>Campus Life, Hostel, Mess &amp; Tech Q&amp;A</h3>
+        <p style="color: var(--muted); margin: 0;">Ask and answer questions across Web Dev, CP, AI/ML, Placements, Hostel, and Canteen/Mess with live XP leaderboards.</p>
+      </a>
+    </div>
+  </div>
+</section>
+
+{{#if featuredHackathons.length}}
+<section class="section-block" style="padding-top: 8px;">
+  <div class="container-vc">
+    <div class="section-head">
+      <div>
+        <h2>Trending Across VishwaConnect</h2>
+        <p>Fresh opportunities and stories posted by the community.</p>
+      </div>
+      <a href="/hackathons" class="btn-vc btn-vc-secondary btn-vc-sm">View All Opportunities →</a>
+    </div>
+
+    <div class="grid-auto-3">
+      {{#each featuredHackathons}}
+      <div class="card-vc">
+        <div class="meta-row">
+          <span class="pill-vc pill-blue">Hackathon</span>
+          <span>Deadline: {{deadline}}</span>
         </div>
-
-
-        <div class="main1" style="background-color: #272b3b">
-            <p>
-
-            <div class="img2">
-                <img src="/images/see2.jpg" alt="Get your doubts solved here">
-            </div>
-            <div class="content2">
-                <h1>See Answers</h1>
-                <p style="color:white;">
-                    Look up the answers to your own or other people's queries.
-                </p>
-                <a href="/cards"><button class="see">See answers</button></a>
-            </div>
-
+        <h3 style="margin-bottom: 2px;">{{title}}</h3>
+        <p style="color: var(--muted); font-size: 0.9rem; margin: 0;">{{description}}</p>
+        <div class="meta-row" style="margin-top: auto;">
+          <span class="pill-vc pill-green">{{prize}}</span>
+          <a href="/hackathons" style="color: var(--accent); font-weight: 600;">Explore →</a>
         </div>
+      </div>
+      {{/each}}
+    </div>
+  </div>
+</section>
+{{/if}}
 
-
-        <div class="main1">
-            <div class="about3">
-                <p>
-
-                <div class="img3">
-                    <img src="/images/img1.jpg" alt="Get your doubts solved here">
-                </div>
-                <div class="content3">
-                    <h1>Ask/Answer Questions</h1>
-                    <p>
-                        Resolve your queries by asking a question, or solve someone else's by answering one.
-                    </p>
-                    <a href="/login"><button class="ask">Ask/Answer</button></a>
-                </div>
-
+<section class="section-block" id="contact">
+  <div class="container-vc">
+    <div class="split-layout">
+      <div class="card-vc">
+        <h2>Contact &amp; Campus Support</h2>
+        <p style="color: var(--muted); margin: 0;">Want to onboard your college, list a campus hackathon, or suggest a feature? Send us a message.</p>
+        {{#if contactSent}}
+          <div class="alert-vc alert-success">Thanks! Your message has been received by the VishwaConnect team.</div>
+        {{/if}}
+        <form action="/contact" method="POST" style="display: flex; flex-direction: column; gap: 14px;">
+          <div class="form-grid">
+            <div class="field-vc">
+              <label for="fname">First name</label>
+              <input class="input-vc" type="text" id="fname" name="fname" placeholder="Aarav" />
             </div>
+            <div class="field-vc">
+              <label for="lname">Last name</label>
+              <input class="input-vc" type="text" id="lname" name="lname" placeholder="Kulkarni" />
+            </div>
+          </div>
+          <div class="form-grid">
+            <div class="field-vc">
+              <label for="clientemail">Email address</label>
+              <input class="input-vc" type="email" id="clientemail" name="email" placeholder="you@college.edu" />
+            </div>
+            <div class="field-vc">
+              <label for="clientph">Phone number</label>
+              <input class="input-vc" type="tel" id="clientph" name="phone" placeholder="+91 ..." />
+            </div>
+          </div>
+          <div class="field-vc">
+            <label for="subject">Message</label>
+            <textarea class="textarea-vc" id="subject" name="message" placeholder="Write your message here..." required></textarea>
+          </div>
+          <div>
+            <button type="submit" class="btn-vc btn-vc-primary">Send Message</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card-vc">
+        <h3>Campus Roots · Global Reach</h3>
+        <p style="color: var(--muted); margin: 0;">Vishwakarma College of Arts, Commerce &amp; Science (VCACS), Pune — connecting students everywhere.</p>
+        <div class="meta-row">
+          <a href="mailto:vcacs@gmail.com" style="color: var(--accent); font-weight: 600;">vcacs@gmail.com</a>
+          <span>+91 9550993733</span>
         </div>
+        <iframe
+          title="VCACS Campus Map"
+          src="https://www.google.com/maps?q=18.4602915,73.8831676&z=15&output=embed"
+          width="100%"
+          height="230"
+          style="border:0; border-radius: 12px;"
+          allowfullscreen=""
+          loading="lazy"></iframe>
+      </div>
+    </div>
+  </div>
+</section>
 
-        <div class="contact">
-            <div class="formbox">
-                <form>
-                    <h1 class="hc">Contact Us</h1>
-
-
-
-                    <h1 class="hd2">Send a message</h1>
-                    <div class="fr">
-                        <div class="fname">
-
-                            <label class="fn" for="fname">First name:</label>
-                            <label class="ln" for="lname">Last name:</label><br>
-
-
-                            <input class="fn1" type="text" id="fname" name="fname" size="40">
-                            <input class="ln1" type="text" id="lname" name="lname" size="40">
-                        </div>
-                    </div>
-                    <div class="r2">
-
-                        <div class="em">
-                            <label class="eml" for="clientemail" class="form-label">Email address</label>
-                            <label class="phn" for="clientph" class="form-label">Phone Number</label><br>
-
-                            <input class="em1 form1" type="email" id="clientemail" size="40">
-                            <input class="ph1 form1" type="tel" id="clientph" size="40">
-                        </div>
-                    </div>
-                    <div class="align">
-                        <div class="msg">
-
-                            <textarea class="msg2" id="subject" class="message"
-                                placeholder="Write your message here..."></textarea>
-
-                        </div>
-                        <div class="button">
-
-                            <button type="submit" class="btn">Send</button>
-                        </div>
-                    </div>
-
-
-                </form>
-                <div class="sd">
-                    
-                    
-
-                        <div class="cntus">
-                            <div class="cn1">
-                                <a href="mailto:vcacs@gmail.com">Email: vcacs@gmail.com</a><br>
-                            </div>
-                              <div class="cn2">
-
-                                  <a href="">Mobile No: 9550993733</a>
-                                </div>  
-                        </div>
-                    
-                        <div class="map">
-                            <iframe
-                            src="https://www.google.com/maps/dir/18.4699308,73.8316026/vcacs+map/@18.4585691,73.8196332,13z/data=!3m1!4b1!4m9!4m8!1m1!4e1!1m5!1m1!1s0x3bc2eaf48049c001:0x1787c4c9401d5ce7!2m2!1d73.8831676!2d18.4602915"
-                            width="250" height="250" style="border:0;" allowfullscreen="" loading="lazy"></iframe>
-                        </div>
-                    </div>
-                    
-                    </div>
-
-        </div>
-        {{!-- </div> --}}
 {{>footer}}

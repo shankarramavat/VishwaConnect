@@ -1,0 +1,124 @@
+{{>header}}
+
+<section class="page-hero">
+  <div class="container-vc">
+    <div class="hero-eyebrow">Research Guides · Mentors · Higher Studies</div>
+    <h1 class="hero-title">Research Guidance &amp; 1:1 Mentor Directory</h1>
+    <p class="hero-subtitle">Get guidance on reading papers, publishing undergraduate research, writing MS/PhD SOPs, cracking placements, and building startups.</p>
+  </div>
+</section>
+
+<section class="section-block">
+  <div class="container-vc">
+    <div class="section-head">
+      <div>
+        <h2>Find a Mentor or Research Guide</h2>
+        <p>Filter by specialization or volunteer as a mentor for juniors globally.</p>
+      </div>
+      <form action="/mentors" method="GET" class="filter-bar" style="margin: 0;">
+        <input class="input-vc" type="text" name="q" value="{{search}}" placeholder="Search topics, paper, DSA, SOP..." />
+        <select class="select-vc" name="domain">
+          <option value="">All Domains</option>
+          <option value="Research" {{#if (eq domain 'Research')}}selected{{/if}}>Research &amp; AI/ML</option>
+          <option value="Placements" {{#if (eq domain 'Placements')}}selected{{/if}}>Placements &amp; System Design</option>
+          <option value="Startups" {{#if (eq domain 'Startups')}}selected{{/if}}>Startups &amp; Hackathons</option>
+        </select>
+        <button class="btn-vc btn-vc-secondary btn-vc-sm" type="submit">Filter</button>
+      </form>
+    </div>
+
+    {{#if registered}}
+      <div class="alert-vc alert-success">You are now listed in the Mentor &amp; Research Guide directory! (+20 XP)</div>
+    {{/if}}
+    {{#if requested}}
+      <div class="alert-vc alert-success">Guidance request sent! View status on your Dashboard.</div>
+    {{/if}}
+
+    <div class="split-layout">
+      <div style="display: flex; flex-direction: column; gap: 16px;">
+        {{#each mentors}}
+        <div class="card-vc">
+          <div class="meta-row">
+            <div style="display: flex; align-items: center; gap: 12px;">
+              <div class="avatar-circle">{{initials name}}</div>
+              <div>
+                <h3 style="margin: 0;">{{name}}</h3>
+                <div style="font-size: 0.86rem; color: var(--muted);">{{headline}}</div>
+              </div>
+            </div>
+            <span class="pill-vc pill-amber">{{domain}}</span>
+          </div>
+          <div class="meta-row">
+            <span><strong>Affiliation:</strong> {{affiliation}}</span>
+            <span><strong>Office Hours:</strong> {{availability}}</span>
+          </div>
+          <p style="color: var(--muted); font-size: 0.9rem; margin: 0;">{{bio}}</p>
+          <div class="tags-row">
+            {{#each (splitTags topics)}}
+              <span class="pill-vc pill-blue">{{this}}</span>
+            {{/each}}
+          </div>
+          {{#if ../currentUser}}
+            <form action="/mentors/{{id}}/request" method="POST" style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px;">
+              <input class="input-vc" style="flex: 1; min-width: 170px;" type="text" name="topic" placeholder="Topic (e.g. Research paper / Resume)" required />
+              <input class="input-vc" style="flex: 2; min-width: 200px;" type="text" name="message" placeholder="Brief background & question..." />
+              <button class="btn-vc btn-vc-primary btn-vc-sm" type="submit">Request Guidance</button>
+            </form>
+          {{else}}
+            <div><a href="/login?next=/mentors" class="btn-vc btn-vc-secondary btn-vc-sm">Sign in to Request 1:1 Guidance</a></div>
+          {{/if}}
+        </div>
+        {{/each}}
+      </div>
+
+      <div class="card-vc">
+        <h3>Become a Mentor / Research Guide</h3>
+        {{#if currentUser}}
+          <form action="/mentors" method="POST" style="display: flex; flex-direction: column; gap: 10px;">
+            <div class="field-vc">
+              <label>Display Name</label>
+              <input class="input-vc" type="text" name="name" value="{{currentUser.username}}" required />
+            </div>
+            <div class="field-vc">
+              <label>Headline</label>
+              <input class="input-vc" type="text" name="headline" placeholder="e.g. ML Researcher · Final Year CS" required />
+            </div>
+            <div class="field-vc">
+              <label>Primary Domain</label>
+              <select class="select-vc" name="domain">
+                <option>Research &amp; AI/ML</option>
+                <option>Placements &amp; System Design</option>
+                <option>Startups &amp; Hackathons</option>
+                <option>Higher Studies / MS / PhD</option>
+              </select>
+            </div>
+            <div class="form-grid">
+              <div class="field-vc">
+                <label>University / Company</label>
+                <input class="input-vc" type="text" name="affiliation" value="{{currentUser.college}}" placeholder="Lab / Org" />
+              </div>
+              <div class="field-vc">
+                <label>Availability</label>
+                <input class="input-vc" type="text" name="availability" placeholder="Weekends 6-8 PM IST" />
+              </div>
+            </div>
+            <div class="field-vc">
+              <label>Topics (comma separated)</label>
+              <input class="input-vc" type="text" name="topics" placeholder="Paper reading, GSoC, DSA, SOP" required />
+            </div>
+            <div class="field-vc">
+              <label>Short Bio</label>
+              <textarea class="textarea-vc" name="bio" placeholder="How can you help students?"></textarea>
+            </div>
+            <button class="btn-vc btn-vc-primary" type="submit">Join Mentor Directory (+20 XP)</button>
+          </form>
+        {{else}}
+          <p style="color: var(--muted); margin: 0;">Sign in to mentor peers and earn +20 XP.</p>
+          <a href="/login?next=/mentors" class="btn-vc btn-vc-primary">Sign In</a>
+        {{/if}}
+      </div>
+    </div>
+  </div>
+</section>
+
+{{>footer}}

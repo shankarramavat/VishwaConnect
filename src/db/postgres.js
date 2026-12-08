@@ -1,5 +1,15 @@
 const crypto = require("crypto");
 const { neon } = require("@neondatabase/serverless");
+const {
+  STARTER_HACKATHONS,
+  STARTER_HACKATHON_TEAMS,
+  STARTER_STARTUPS,
+  STARTER_PROJECTS,
+  STARTER_MENTORS,
+  STARTER_BLOGS,
+  STARTER_INTERVIEW_EXPERIENCES,
+  STARTER_QUESTIONS,
+} = require("./seedData");
 
 function getDatabaseUrl() {
   return process.env.DATABASE_URL || process.env.POSTGRES_URL || "";
@@ -16,8 +26,20 @@ function getSql() {
 let schemaReadyPromise = null;
 let schemaReadyForUrl = null;
 
+function generateId() {
+  return crypto.randomBytes(12).toString("hex");
+}
+
+async function seedTableIfEmpty(sql, tableName, checkFn, insertFn) {
+  const countRows = await checkFn(sql);
+  const count = Number(countRows[0]?.count || 0);
+  if (count === 0) {
+    await insertFn(sql);
+  }
+}
+
 /**
- * Lazily ensure required PostgreSQL tables exist once per cold start.
+ * Lazily ensure all PostgreSQL tables and migrations exist once per cold start.
  */
 async function ensureSchema() {
   const url = getDatabaseUrl();
@@ -45,6 +67,17 @@ async function ensureSchema() {
       )
     `;
 
+    // Profile & XP columns added safely for existing users table
+    await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS role TEXT NOT NULL DEFAULT 'student'`;
+    await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS college TEXT NOT NULL DEFAULT ''`;
+    await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS country TEXT NOT NULL DEFAULT ''`;
+    await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS grad_year TEXT NOT NULL DEFAULT ''`;
+    await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS skills TEXT NOT NULL DEFAULT ''`;
+    await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS bio TEXT NOT NULL DEFAULT ''`;
+    await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS github_url TEXT NOT NULL DEFAULT ''`;
+    await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS linkedin_url TEXT NOT NULL DEFAULT ''`;
+    await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS xp INTEGER NOT NULL DEFAULT 0`;
+
     await sql`
       CREATE TABLE IF NOT EXISTS questions (
         id TEXT PRIMARY KEY,
@@ -54,10 +87,7 @@ async function ensureSchema() {
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       )
     `;
-
-    await sql`
-      CREATE INDEX IF NOT EXISTS idx_questions_category ON questions(category)
-    `;
+    await sql`CREATE INDEX IF NOT EXISTS idx_questions_category ON questions(category)`;
 
     await sql`
       CREATE TABLE IF NOT EXISTS answers (
@@ -65,13 +95,341 @@ async function ensureSchema() {
         ref_question TEXT NOT NULL REFERENCES questions(id) ON DELETE CASCADE,
         answer_txt TEXT NOT NULL,
         author_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+        upvotes INTEGER NOT NULL DEFAULT 0,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `;
+    await sql`ALTER TABLE answers ADD COLUMN IF NOT EXISTS upvotes INTEGER NOT NULL DEFAULT 0`;
+    await sql`CREATE INDEX IF NOT EXISTS idx_answers_ref_question ON answers(ref_question)`;
+
+    await sql`
+      CREATE TABLE IF NOT EXISTS comments (
+        id TEXT PRIMARY KEY,
+        target_type TEXT NOT NULL,
+        target_id TEXT NOT NULL,
+        author_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+        author_name TEXT NOT NULL DEFAULT 'Anonymous',
+        body TEXT NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `;
+    await sql`CREATE INDEX IF NOT EXISTS idx_comments_target ON comments(target_type, target_id)`;
+
+    await sql`
+      CREATE TABLE IF NOT EXISTS hackathons (
+        id TEXT PRIMARY KEY,
+        title TEXT NOT NULL,
+        organizer TEXT NOT NULL DEFAULT '',
+        mode TEXT NOT NULL DEFAULT 'Online · Global',
+        domain TEXT NOT NULL DEFAULT 'Open Innovation',
+        prize TEXT NOT NULL DEFAULT '',
+        deadline TEXT NOT NULL DEFAULT '',
+        event_date TEXT NOT NULL DEFAULT '',
+        link TEXT NOT NULL DEFAULT '',
+        description TEXT NOT NULL DEFAULT '',
+        author_id TEXT REFERENCES users(id) ON DELETE SET NULL,
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       )
     `;
 
     await sql`
-      CREATE INDEX IF NOT EXISTS idx_answers_ref_question ON answers(ref_question)
+      CREATE TABLE IF NOT EXISTS hackathon_teams (
+        id TEXT PRIMARY KEY,
+        hackathon_title TEXT NOT NULL,
+        role_needed TEXT NOT NULL,
+        my_skills TEXT NOT NULL DEFAULT '',
+        timezone TEXT NOT NULL DEFAULT 'Flexible',
+        contact TEXT NOT NULL DEFAULT '',
+        notes TEXT NOT NULL DEFAULT '',
+        author_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+        author_name TEXT NOT NULL DEFAULT 'Student Builder',
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
     `;
+
+    await sql`
+      CREATE TABLE IF NOT EXISTS team_join_requests (
+        id TEXT PRIMARY KEY,
+        team_id TEXT NOT NULL REFERENCES hackathon_teams(id) ON DELETE CASCADE,
+        requester_id TEXT REFERENCES users(id) ON DELETE CASCADE,
+        requester_name TEXT NOT NULL,
+        skills TEXT NOT NULL DEFAULT '',
+        message TEXT NOT NULL DEFAULT '',
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        UNIQUE(team_id, requester_id)
+      )
+    `;
+
+    await sql`
+      CREATE TABLE IF NOT EXISTS startups (
+        id TEXT PRIMARY KEY,
+        company TEXT NOT NULL,
+        stage TEXT NOT NULL DEFAULT 'Early Stage',
+        role_title TEXT NOT NULL,
+        role_type TEXT NOT NULL DEFAULT 'Internship · Remote',
+        compensation TEXT NOT NULL DEFAULT '',
+        skills TEXT NOT NULL DEFAULT '',
+        location TEXT NOT NULL DEFAULT 'Remote',
+        apply_url TEXT NOT NULL DEFAULT '',
+        description TEXT NOT NULL DEFAULT '',
+        author_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+        author_name TEXT NOT NULL DEFAULT 'Founder',
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `;
+
+    await sql`
+      CREATE TABLE IF NOT EXISTS startup_applications (
+        id TEXT PRIMARY KEY,
+        startup_id TEXT NOT NULL REFERENCES startups(id) ON DELETE CASCADE,
+        applicant_id TEXT REFERENCES users(id) ON DELETE CASCADE,
+        applicant_name TEXT NOT NULL,
+        applicant_email TEXT NOT NULL DEFAULT '',
+        note TEXT NOT NULL DEFAULT '',
+        portfolio_url TEXT NOT NULL DEFAULT '',
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        UNIQUE(startup_id, applicant_id)
+      )
+    `;
+
+    await sql`
+      CREATE TABLE IF NOT EXISTS projects (
+        id TEXT PRIMARY KEY,
+        title TEXT NOT NULL,
+        stack TEXT NOT NULL DEFAULT '',
+        looking_for TEXT NOT NULL DEFAULT '',
+        repo_url TEXT NOT NULL DEFAULT '',
+        summary TEXT NOT NULL DEFAULT '',
+        author_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+        author_name TEXT NOT NULL DEFAULT 'Student Builder',
+        upvotes INTEGER NOT NULL DEFAULT 0,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `;
+
+    await sql`
+      CREATE TABLE IF NOT EXISTS mentors (
+        id TEXT PRIMARY KEY,
+        user_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+        name TEXT NOT NULL,
+        headline TEXT NOT NULL,
+        domain TEXT NOT NULL DEFAULT 'Placements & System Design',
+        affiliation TEXT NOT NULL DEFAULT '',
+        availability TEXT NOT NULL DEFAULT '',
+        topics TEXT NOT NULL DEFAULT '',
+        bio TEXT NOT NULL DEFAULT '',
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `;
+
+    await sql`
+      CREATE TABLE IF NOT EXISTS mentorship_requests (
+        id TEXT PRIMARY KEY,
+        mentor_id TEXT NOT NULL REFERENCES mentors(id) ON DELETE CASCADE,
+        student_id TEXT REFERENCES users(id) ON DELETE CASCADE,
+        student_name TEXT NOT NULL,
+        topic TEXT NOT NULL,
+        message TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL DEFAULT 'Pending',
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `;
+
+    await sql`
+      CREATE TABLE IF NOT EXISTS blogs (
+        id TEXT PRIMARY KEY,
+        title TEXT NOT NULL,
+        category TEXT NOT NULL DEFAULT 'Tech Deep Dive',
+        read_time TEXT NOT NULL DEFAULT '4 min read',
+        tags TEXT NOT NULL DEFAULT '',
+        summary TEXT NOT NULL DEFAULT '',
+        content TEXT NOT NULL,
+        author_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+        author_name TEXT NOT NULL DEFAULT 'Community Writer',
+        upvotes INTEGER NOT NULL DEFAULT 0,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `;
+
+    await sql`
+      CREATE TABLE IF NOT EXISTS interview_experiences (
+        id TEXT PRIMARY KEY,
+        company TEXT NOT NULL,
+        role TEXT NOT NULL,
+        difficulty TEXT NOT NULL DEFAULT 'Medium',
+        outcome TEXT NOT NULL DEFAULT 'Selected',
+        rounds TEXT NOT NULL DEFAULT '',
+        tips TEXT NOT NULL DEFAULT '',
+        author_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+        author_name TEXT NOT NULL DEFAULT 'Candidate',
+        upvotes INTEGER NOT NULL DEFAULT 0,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `;
+
+    await sql`
+      CREATE TABLE IF NOT EXISTS roadmap_progress (
+        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        step_id TEXT NOT NULL,
+        completed_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        PRIMARY KEY (user_id, step_id)
+      )
+    `;
+
+    await sql`
+      CREATE TABLE IF NOT EXISTS bookmarks (
+        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        item_type TEXT NOT NULL,
+        item_id TEXT NOT NULL,
+        title TEXT NOT NULL DEFAULT '',
+        url TEXT NOT NULL DEFAULT '',
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        PRIMARY KEY (user_id, item_type, item_id)
+      )
+    `;
+
+    await sql`
+      CREATE TABLE IF NOT EXISTS upvotes_log (
+        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        item_type TEXT NOT NULL,
+        item_id TEXT NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        PRIMARY KEY (user_id, item_type, item_id)
+      )
+    `;
+
+    await sql`
+      CREATE TABLE IF NOT EXISTS contact_messages (
+        id TEXT PRIMARY KEY,
+        first_name TEXT NOT NULL DEFAULT '',
+        last_name TEXT NOT NULL DEFAULT '',
+        email TEXT NOT NULL DEFAULT '',
+        phone TEXT NOT NULL DEFAULT '',
+        message TEXT NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `;
+
+    // Idempotent starter seed when tables are empty
+    await seedTableIfEmpty(
+      sql,
+      "hackathons",
+      (s) => s`SELECT COUNT(*) AS count FROM hackathons`,
+      async (s) => {
+        for (const h of STARTER_HACKATHONS) {
+          await s`
+            INSERT INTO hackathons (id, title, organizer, mode, domain, prize, deadline, event_date, link, description)
+            VALUES (${h.id}, ${h.title}, ${h.organizer}, ${h.mode}, ${h.domain}, ${h.prize}, ${h.deadline}, ${h.event_date}, ${h.link}, ${h.description})
+            ON CONFLICT (id) DO NOTHING
+          `;
+        }
+      }
+    );
+
+    await seedTableIfEmpty(
+      sql,
+      "hackathon_teams",
+      (s) => s`SELECT COUNT(*) AS count FROM hackathon_teams`,
+      async (s) => {
+        for (const t of STARTER_HACKATHON_TEAMS) {
+          await s`
+            INSERT INTO hackathon_teams (id, hackathon_title, role_needed, my_skills, timezone, contact, notes, author_name)
+            VALUES (${t.id}, ${t.hackathon_title}, ${t.role_needed}, ${t.my_skills}, ${t.timezone}, ${t.contact}, ${t.notes}, ${t.author_name})
+            ON CONFLICT (id) DO NOTHING
+          `;
+        }
+      }
+    );
+
+    await seedTableIfEmpty(
+      sql,
+      "startups",
+      (s) => s`SELECT COUNT(*) AS count FROM startups`,
+      async (s) => {
+        for (const st of STARTER_STARTUPS) {
+          await s`
+            INSERT INTO startups (id, company, stage, role_title, role_type, compensation, skills, location, apply_url, description, author_name)
+            VALUES (${st.id}, ${st.company}, ${st.stage}, ${st.role_title}, ${st.role_type}, ${st.compensation}, ${st.skills}, ${st.location}, ${st.apply_url}, ${st.description}, ${st.author_name})
+            ON CONFLICT (id) DO NOTHING
+          `;
+        }
+      }
+    );
+
+    await seedTableIfEmpty(
+      sql,
+      "projects",
+      (s) => s`SELECT COUNT(*) AS count FROM projects`,
+      async (s) => {
+        for (const p of STARTER_PROJECTS) {
+          await s`
+            INSERT INTO projects (id, title, stack, looking_for, repo_url, summary, author_name, upvotes)
+            VALUES (${p.id}, ${p.title}, ${p.stack}, ${p.looking_for}, ${p.repo_url}, ${p.summary}, ${p.author_name}, ${p.upvotes})
+            ON CONFLICT (id) DO NOTHING
+          `;
+        }
+      }
+    );
+
+    await seedTableIfEmpty(
+      sql,
+      "mentors",
+      (s) => s`SELECT COUNT(*) AS count FROM mentors`,
+      async (s) => {
+        for (const m of STARTER_MENTORS) {
+          await s`
+            INSERT INTO mentors (id, name, headline, domain, affiliation, availability, topics, bio)
+            VALUES (${m.id}, ${m.name}, ${m.headline}, ${m.domain}, ${m.affiliation}, ${m.availability}, ${m.topics}, ${m.bio})
+            ON CONFLICT (id) DO NOTHING
+          `;
+        }
+      }
+    );
+
+    await seedTableIfEmpty(
+      sql,
+      "blogs",
+      (s) => s`SELECT COUNT(*) AS count FROM blogs`,
+      async (s) => {
+        for (const b of STARTER_BLOGS) {
+          await s`
+            INSERT INTO blogs (id, title, category, read_time, tags, summary, content, author_name, upvotes)
+            VALUES (${b.id}, ${b.title}, ${b.category}, ${b.read_time}, ${b.tags}, ${b.summary}, ${b.content}, ${b.author_name}, ${b.upvotes})
+            ON CONFLICT (id) DO NOTHING
+          `;
+        }
+      }
+    );
+
+    await seedTableIfEmpty(
+      sql,
+      "interview_experiences",
+      (s) => s`SELECT COUNT(*) AS count FROM interview_experiences`,
+      async (s) => {
+        for (const exp of STARTER_INTERVIEW_EXPERIENCES) {
+          await s`
+            INSERT INTO interview_experiences (id, company, role, difficulty, outcome, rounds, tips, author_name, upvotes)
+            VALUES (${exp.id}, ${exp.company}, ${exp.role}, ${exp.difficulty}, ${exp.outcome}, ${exp.rounds}, ${exp.tips}, ${exp.author_name}, ${exp.upvotes})
+            ON CONFLICT (id) DO NOTHING
+          `;
+        }
+      }
+    );
+
+    await seedTableIfEmpty(
+      sql,
+      "questions",
+      (s) => s`SELECT COUNT(*) AS count FROM questions`,
+      async (s) => {
+        for (const q of STARTER_QUESTIONS) {
+          await s`
+            INSERT INTO questions (id, question, category)
+            VALUES (${q.id}, ${q.question}, ${q.category})
+            ON CONFLICT (id) DO NOTHING
+          `;
+        }
+      }
+    );
   })().catch((err) => {
     schemaReadyPromise = null;
     schemaReadyForUrl = null;
@@ -81,10 +439,6 @@ async function ensureSchema() {
   return schemaReadyPromise;
 }
 
-function generateId() {
-  return crypto.randomBytes(12).toString("hex");
-}
-
 async function ping() {
   await ensureSchema();
   const sql = getSql();
@@ -92,11 +446,33 @@ async function ping() {
   return true;
 }
 
+async function getEcosystemStats() {
+  await ensureSchema();
+  const sql = getSql();
+  const [q, h, s, m, b, u] = await Promise.all([
+    sql`SELECT COUNT(*) AS c FROM questions`,
+    sql`SELECT COUNT(*) AS c FROM hackathons`,
+    sql`SELECT COUNT(*) AS c FROM startups`,
+    sql`SELECT COUNT(*) AS c FROM mentors`,
+    sql`SELECT COUNT(*) AS c FROM blogs`,
+    sql`SELECT COUNT(*) AS c FROM users`,
+  ]);
+  return {
+    questions: Number(q[0]?.c || 0),
+    hackathons: Number(h[0]?.c || 0),
+    startups: Number(s[0]?.c || 0),
+    mentors: Number(m[0]?.c || 0),
+    blogs: Number(b[0]?.c || 0),
+    members: Number(u[0]?.c || 0),
+  };
+}
+
+// Users & Profiles
 async function findUserById(id) {
   await ensureSchema();
   const sql = getSql();
   const rows = await sql`
-    SELECT id, username, email, password, question_count, answer_count
+    SELECT id, username, email, password, role, college, country, grad_year, skills, bio, github_url, linkedin_url, question_count, answer_count, xp
     FROM users
     WHERE id = ${id}
     LIMIT 1
@@ -108,7 +484,7 @@ async function findUserByEmail(email) {
   await ensureSchema();
   const sql = getSql();
   const rows = await sql`
-    SELECT id, username, email, password, question_count, answer_count
+    SELECT id, username, email, password, role, college, country, grad_year, skills, bio, github_url, linkedin_url, question_count, answer_count, xp
     FROM users
     WHERE LOWER(email) = LOWER(${email})
     LIMIT 1
@@ -120,7 +496,7 @@ async function findUserByUsername(username) {
   await ensureSchema();
   const sql = getSql();
   const rows = await sql`
-    SELECT id, username, email, password, question_count, answer_count
+    SELECT id, username, email, password, role, college, country, grad_year, skills, bio, github_url, linkedin_url, question_count, answer_count, xp
     FROM users
     WHERE username = ${username}
     LIMIT 1
@@ -128,35 +504,70 @@ async function findUserByUsername(username) {
   return rows[0] || null;
 }
 
-async function createUser({ username, email, passwordHash }) {
+async function createUser({
+  username,
+  email,
+  passwordHash,
+  role = "student",
+  college = "",
+  country = "",
+  gradYear = "",
+  skills = "",
+}) {
   await ensureSchema();
   const sql = getSql();
   const id = generateId();
   const rows = await sql`
-    INSERT INTO users (id, username, email, password, question_count, answer_count)
-    VALUES (${id}, ${username}, ${email.toLowerCase()}, ${passwordHash}, 0, 0)
-    RETURNING id, username, email, question_count, answer_count
+    INSERT INTO users (id, username, email, password, role, college, country, grad_year, skills, question_count, answer_count, xp)
+    VALUES (${id}, ${username}, ${email.toLowerCase()}, ${passwordHash}, ${role}, ${college}, ${country}, ${gradYear}, ${skills}, 0, 0, 10)
+    RETURNING id, username, email, role, college, country, grad_year, skills, bio, github_url, linkedin_url, question_count, answer_count, xp
   `;
   return rows[0];
+}
+
+async function updateUserProfile(
+  id,
+  { role, college, country, gradYear, skills, bio, githubUrl, linkedinUrl }
+) {
+  await ensureSchema();
+  const sql = getSql();
+  const rows = await sql`
+    UPDATE users
+    SET role = ${role},
+        college = ${college},
+        country = ${country},
+        grad_year = ${gradYear},
+        skills = ${skills},
+        bio = ${bio},
+        github_url = ${githubUrl},
+        linkedin_url = ${linkedinUrl}
+    WHERE id = ${id}
+    RETURNING id, username, email, role, college, country, grad_year, skills, bio, github_url, linkedin_url, question_count, answer_count, xp
+  `;
+  return rows[0] || null;
 }
 
 async function listUsers() {
   await ensureSchema();
   const sql = getSql();
   return sql`
-    SELECT id, username, question_count, answer_count
+    SELECT id, username, role, college, skills, question_count, answer_count, xp
     FROM users
   `;
 }
 
+// Questions & Answers + Comments
 async function findQuestionsByCategory(category) {
   await ensureSchema();
   const sql = getSql();
   return sql`
-    SELECT id, question, category, owner_id
-    FROM questions
-    WHERE category = ${category}
-    ORDER BY created_at ASC
+    SELECT q.id, q.question, q.category, q.owner_id, q.created_at,
+           COALESCE(u.username, 'Community') AS author_name,
+           (SELECT COUNT(*) FROM answers a WHERE a.ref_question = q.id) AS answer_count
+    FROM questions q
+    LEFT JOIN users u ON q.owner_id = u.id
+    WHERE q.category = ${category}
+    ORDER BY q.created_at DESC
   `;
 }
 
@@ -164,9 +575,11 @@ async function findQuestionById(id) {
   await ensureSchema();
   const sql = getSql();
   const rows = await sql`
-    SELECT id, question, category, owner_id
-    FROM questions
-    WHERE id = ${id}
+    SELECT q.id, q.question, q.category, q.owner_id, q.created_at,
+           COALESCE(u.username, 'Community') AS author_name
+    FROM questions q
+    LEFT JOIN users u ON q.owner_id = u.id
+    WHERE q.id = ${id}
     LIMIT 1
   `;
   return rows[0] || null;
@@ -183,7 +596,7 @@ async function createQuestion({ question, category, ownerId }) {
   `;
   await sql`
     UPDATE users
-    SET question_count = question_count + 1
+    SET question_count = question_count + 1, xp = xp + 10
     WHERE id = ${ownerId}
   `;
   return rows[0];
@@ -192,17 +605,46 @@ async function createQuestion({ question, category, ownerId }) {
 async function findAnswersByQuestion(questionId) {
   await ensureSchema();
   const sql = getSql();
-  const rows = await sql`
-    SELECT a.id, a.answer_txt, COALESCE(u.username, 'Anonymous') AS author
-    FROM answers a
-    LEFT JOIN users u ON a.author_id = u.id
-    WHERE a.ref_question = ${questionId}
-    ORDER BY a.created_at ASC
-  `;
-  return rows.map((row) => ({
-    ans_txt: row.answer_txt,
-    author: row.author,
-  }));
+  const [answerRows, commentRows] = await Promise.all([
+    sql`
+      SELECT a.id, a.answer_txt, a.upvotes, a.created_at, a.author_id,
+             COALESCE(u.username, 'Anonymous') AS author,
+             COALESCE(NULLIF(u.college, ''), 'Global Student Community') AS author_affiliation
+      FROM answers a
+      LEFT JOIN users u ON a.author_id = u.id
+      WHERE a.ref_question = ${questionId}
+      ORDER BY a.upvotes DESC, a.created_at ASC
+    `,
+    sql`
+      SELECT c.id, c.target_id, c.author_name, c.body, c.created_at
+      FROM comments c
+      WHERE c.target_type = 'answer'
+        AND c.target_id IN (SELECT id FROM answers WHERE ref_question = ${questionId})
+      ORDER BY c.created_at ASC
+    `,
+  ]);
+
+  const commentsByAnswer = new Map();
+  for (const c of commentRows) {
+    if (!commentsByAnswer.has(c.target_id)) {
+      commentsByAnswer.set(c.target_id, []);
+    }
+    commentsByAnswer.get(c.target_id).push(c);
+  }
+
+  return answerRows.map((row) => {
+    const comments = commentsByAnswer.get(row.id) || [];
+    return {
+      id: row.id,
+      ans_txt: row.answer_txt,
+      author: row.author,
+      author_id: row.author_id || "",
+      author_affiliation: row.author_affiliation,
+      upvotes: Number(row.upvotes || 0),
+      comments,
+      comment_count: comments.length,
+    };
+  });
 }
 
 async function createAnswer({ questionId, answerTxt, authorId }) {
@@ -216,8 +658,537 @@ async function createAnswer({ questionId, answerTxt, authorId }) {
   `;
   await sql`
     UPDATE users
-    SET answer_count = answer_count + 1
+    SET answer_count = answer_count + 1, xp = xp + 15
     WHERE id = ${authorId}
+  `;
+  return rows[0];
+}
+
+async function listComments(targetType, targetId) {
+  await ensureSchema();
+  const sql = getSql();
+  return sql`
+    SELECT id, target_type, target_id, author_id, author_name, body, created_at
+    FROM comments
+    WHERE target_type = ${targetType} AND target_id = ${targetId}
+    ORDER BY created_at ASC
+  `;
+}
+
+async function createComment({ targetType, targetId, authorId, authorName, body }) {
+  await ensureSchema();
+  const sql = getSql();
+  const id = generateId();
+  const rows = await sql`
+    INSERT INTO comments (id, target_type, target_id, author_id, author_name, body)
+    VALUES (${id}, ${targetType}, ${targetId}, ${authorId}, ${authorName}, ${body})
+    RETURNING id, target_type, target_id, author_id, author_name, body, created_at
+  `;
+  if (authorId) {
+    await sql`UPDATE users SET xp = xp + 5 WHERE id = ${authorId}`;
+  }
+  return rows[0];
+}
+
+// Hackathons & Partner Finder
+async function listHackathons({ domain = "", search = "" } = {}) {
+  await ensureSchema();
+  const sql = getSql();
+  const rows = await sql`
+    SELECT id, title, organizer, mode, domain, prize, deadline, event_date, link, description, author_id, created_at
+    FROM hackathons
+    ORDER BY created_at DESC
+  `;
+  return rows.filter((h) => {
+    const matchDomain =
+      !domain || domain === "All" || h.domain.toLowerCase().includes(domain.toLowerCase());
+    const matchSearch =
+      !search ||
+      `${h.title} ${h.organizer} ${h.domain} ${h.description}`
+        .toLowerCase()
+        .includes(search.toLowerCase());
+    return matchDomain && matchSearch;
+  });
+}
+
+async function createHackathon({
+  title,
+  organizer,
+  mode,
+  domain,
+  prize,
+  deadline,
+  eventDate,
+  link,
+  description,
+  authorId,
+}) {
+  await ensureSchema();
+  const sql = getSql();
+  const id = generateId();
+  const rows = await sql`
+    INSERT INTO hackathons (id, title, organizer, mode, domain, prize, deadline, event_date, link, description, author_id)
+    VALUES (${id}, ${title}, ${organizer}, ${mode}, ${domain}, ${prize}, ${deadline}, ${eventDate}, ${link}, ${description}, ${authorId})
+    RETURNING *
+  `;
+  if (authorId) {
+    await sql`UPDATE users SET xp = xp + 10 WHERE id = ${authorId}`;
+  }
+  return rows[0];
+}
+
+async function listHackathonTeams({ skill = "" } = {}) {
+  await ensureSchema();
+  const sql = getSql();
+  const rows = await sql`
+    SELECT t.id, t.hackathon_title, t.role_needed, t.my_skills, t.timezone, t.contact, t.notes, t.author_id, t.author_name, t.created_at,
+           (SELECT COUNT(*) FROM team_join_requests r WHERE r.team_id = t.id) AS join_requests_count
+    FROM hackathon_teams t
+    ORDER BY t.created_at DESC
+  `;
+  if (!skill) return rows;
+  const needle = skill.toLowerCase();
+  return rows.filter((t) =>
+    `${t.hackathon_title} ${t.role_needed} ${t.my_skills} ${t.notes}`
+      .toLowerCase()
+      .includes(needle)
+  );
+}
+
+async function createHackathonTeam({
+  hackathonTitle,
+  roleNeeded,
+  mySkills,
+  timezone,
+  contact,
+  notes,
+  authorId,
+  authorName,
+}) {
+  await ensureSchema();
+  const sql = getSql();
+  const id = generateId();
+  const rows = await sql`
+    INSERT INTO hackathon_teams (id, hackathon_title, role_needed, my_skills, timezone, contact, notes, author_id, author_name)
+    VALUES (${id}, ${hackathonTitle}, ${roleNeeded}, ${mySkills}, ${timezone}, ${contact}, ${notes}, ${authorId}, ${authorName})
+    RETURNING *
+  `;
+  if (authorId) {
+    await sql`UPDATE users SET xp = xp + 10 WHERE id = ${authorId}`;
+  }
+  return rows[0];
+}
+
+async function createTeamJoinRequest({ teamId, requesterId, requesterName, skills, message }) {
+  await ensureSchema();
+  const sql = getSql();
+  const id = generateId();
+  const rows = await sql`
+    INSERT INTO team_join_requests (id, team_id, requester_id, requester_name, skills, message)
+    VALUES (${id}, ${teamId}, ${requesterId}, ${requesterName}, ${skills}, ${message})
+    ON CONFLICT (team_id, requester_id) DO UPDATE
+      SET skills = EXCLUDED.skills, message = EXCLUDED.message
+    RETURNING *
+  `;
+  return rows[0];
+}
+
+// Startups & Projects
+async function listStartups({ search = "", roleType = "" } = {}) {
+  await ensureSchema();
+  const sql = getSql();
+  const rows = await sql`
+    SELECT s.*,
+           (SELECT COUNT(*) FROM startup_applications a WHERE a.startup_id = s.id) AS applicants_count
+    FROM startups s
+    ORDER BY s.created_at DESC
+  `;
+  return rows.filter((s) => {
+    const matchType =
+      !roleType || roleType === "All" || s.role_type.toLowerCase().includes(roleType.toLowerCase());
+    const matchSearch =
+      !search ||
+      `${s.company} ${s.role_title} ${s.skills} ${s.description}`
+        .toLowerCase()
+        .includes(search.toLowerCase());
+    return matchType && matchSearch;
+  });
+}
+
+async function createStartup({
+  company,
+  stage,
+  roleTitle,
+  roleType,
+  compensation,
+  skills,
+  location,
+  applyUrl,
+  description,
+  authorId,
+  authorName,
+}) {
+  await ensureSchema();
+  const sql = getSql();
+  const id = generateId();
+  const rows = await sql`
+    INSERT INTO startups (id, company, stage, role_title, role_type, compensation, skills, location, apply_url, description, author_id, author_name)
+    VALUES (${id}, ${company}, ${stage}, ${roleTitle}, ${roleType}, ${compensation}, ${skills}, ${location}, ${applyUrl}, ${description}, ${authorId}, ${authorName})
+    RETURNING *
+  `;
+  if (authorId) {
+    await sql`UPDATE users SET xp = xp + 15 WHERE id = ${authorId}`;
+  }
+  return rows[0];
+}
+
+async function createStartupApplication({
+  startupId,
+  applicantId,
+  applicantName,
+  applicantEmail,
+  note,
+  portfolioUrl,
+}) {
+  await ensureSchema();
+  const sql = getSql();
+  const id = generateId();
+  const rows = await sql`
+    INSERT INTO startup_applications (id, startup_id, applicant_id, applicant_name, applicant_email, note, portfolio_url)
+    VALUES (${id}, ${startupId}, ${applicantId}, ${applicantName}, ${applicantEmail}, ${note}, ${portfolioUrl})
+    ON CONFLICT (startup_id, applicant_id) DO UPDATE
+      SET note = EXCLUDED.note, portfolio_url = EXCLUDED.portfolio_url
+    RETURNING *
+  `;
+  return rows[0];
+}
+
+async function listProjects({ search = "" } = {}) {
+  await ensureSchema();
+  const sql = getSql();
+  const rows = await sql`
+    SELECT * FROM projects ORDER BY upvotes DESC, created_at DESC
+  `;
+  if (!search) return rows;
+  const q = search.toLowerCase();
+  return rows.filter((p) =>
+    `${p.title} ${p.stack} ${p.looking_for} ${p.summary}`.toLowerCase().includes(q)
+  );
+}
+
+async function createProject({
+  title,
+  stack,
+  lookingFor,
+  repoUrl,
+  summary,
+  authorId,
+  authorName,
+}) {
+  await ensureSchema();
+  const sql = getSql();
+  const id = generateId();
+  const rows = await sql`
+    INSERT INTO projects (id, title, stack, looking_for, repo_url, summary, author_id, author_name)
+    VALUES (${id}, ${title}, ${stack}, ${lookingFor}, ${repoUrl}, ${summary}, ${authorId}, ${authorName})
+    RETURNING *
+  `;
+  if (authorId) {
+    await sql`UPDATE users SET xp = xp + 20 WHERE id = ${authorId}`;
+  }
+  return rows[0];
+}
+
+// Mentors & Research Guides
+async function listMentors({ domain = "", search = "" } = {}) {
+  await ensureSchema();
+  const sql = getSql();
+  const rows = await sql`
+    SELECT * FROM mentors ORDER BY created_at DESC
+  `;
+  return rows.filter((m) => {
+    const matchDomain =
+      !domain || domain === "All" || m.domain.toLowerCase().includes(domain.toLowerCase());
+    const matchSearch =
+      !search ||
+      `${m.name} ${m.headline} ${m.domain} ${m.topics} ${m.bio}`
+        .toLowerCase()
+        .includes(search.toLowerCase());
+    return matchDomain && matchSearch;
+  });
+}
+
+async function createMentor({
+  userId,
+  name,
+  headline,
+  domain,
+  affiliation,
+  availability,
+  topics,
+  bio,
+}) {
+  await ensureSchema();
+  const sql = getSql();
+  const id = generateId();
+  const rows = await sql`
+    INSERT INTO mentors (id, user_id, name, headline, domain, affiliation, availability, topics, bio)
+    VALUES (${id}, ${userId}, ${name}, ${headline}, ${domain}, ${affiliation}, ${availability}, ${topics}, ${bio})
+    RETURNING *
+  `;
+  if (userId) {
+    await sql`UPDATE users SET xp = xp + 20 WHERE id = ${userId}`;
+  }
+  return rows[0];
+}
+
+async function createMentorshipRequest({
+  mentorId,
+  studentId,
+  studentName,
+  topic,
+  message,
+}) {
+  await ensureSchema();
+  const sql = getSql();
+  const id = generateId();
+  const rows = await sql`
+    INSERT INTO mentorship_requests (id, mentor_id, student_id, student_name, topic, message)
+    VALUES (${id}, ${mentorId}, ${studentId}, ${studentName}, ${topic}, ${message})
+    RETURNING *
+  `;
+  return rows[0];
+}
+
+// Learning Blogs
+async function listBlogs({ category = "", search = "" } = {}) {
+  await ensureSchema();
+  const sql = getSql();
+  const rows = await sql`
+    SELECT b.*,
+           (SELECT COUNT(*) FROM comments c WHERE c.target_type = 'blog' AND c.target_id = b.id) AS comment_count
+    FROM blogs b
+    ORDER BY b.created_at DESC
+  `;
+  return rows.filter((b) => {
+    const matchCat =
+      !category || category === "All" || b.category.toLowerCase() === category.toLowerCase();
+    const matchSearch =
+      !search ||
+      `${b.title} ${b.tags} ${b.summary} ${b.author_name}`
+        .toLowerCase()
+        .includes(search.toLowerCase());
+    return matchCat && matchSearch;
+  });
+}
+
+async function findBlogById(id) {
+  await ensureSchema();
+  const sql = getSql();
+  const rows = await sql`
+    SELECT * FROM blogs WHERE id = ${id} LIMIT 1
+  `;
+  return rows[0] || null;
+}
+
+async function createBlog({
+  title,
+  category,
+  readTime,
+  tags,
+  summary,
+  content,
+  authorId,
+  authorName,
+}) {
+  await ensureSchema();
+  const sql = getSql();
+  const id = generateId();
+  const rows = await sql`
+    INSERT INTO blogs (id, title, category, read_time, tags, summary, content, author_id, author_name)
+    VALUES (${id}, ${title}, ${category}, ${readTime}, ${tags}, ${summary}, ${content}, ${authorId}, ${authorName})
+    RETURNING *
+  `;
+  if (authorId) {
+    await sql`UPDATE users SET xp = xp + 25 WHERE id = ${authorId}`;
+  }
+  return rows[0];
+}
+
+// Interview Experiences & Roadmap Progress
+async function listInterviewExperiences({ search = "" } = {}) {
+  await ensureSchema();
+  const sql = getSql();
+  const rows = await sql`
+    SELECT * FROM interview_experiences ORDER BY upvotes DESC, created_at DESC
+  `;
+  if (!search) return rows;
+  const q = search.toLowerCase();
+  return rows.filter((e) =>
+    `${e.company} ${e.role} ${e.difficulty} ${e.rounds} ${e.tips}`.toLowerCase().includes(q)
+  );
+}
+
+async function createInterviewExperience({
+  company,
+  role,
+  difficulty,
+  outcome,
+  rounds,
+  tips,
+  authorId,
+  authorName,
+}) {
+  await ensureSchema();
+  const sql = getSql();
+  const id = generateId();
+  const rows = await sql`
+    INSERT INTO interview_experiences (id, company, role, difficulty, outcome, rounds, tips, author_id, author_name)
+    VALUES (${id}, ${company}, ${role}, ${difficulty}, ${outcome}, ${rounds}, ${tips}, ${authorId}, ${authorName})
+    RETURNING *
+  `;
+  if (authorId) {
+    await sql`UPDATE users SET xp = xp + 15 WHERE id = ${authorId}`;
+  }
+  return rows[0];
+}
+
+async function getRoadmapProgress(userId) {
+  await ensureSchema();
+  const sql = getSql();
+  const rows = await sql`
+    SELECT step_id FROM roadmap_progress WHERE user_id = ${userId}
+  `;
+  return rows.map((r) => r.step_id);
+}
+
+async function toggleRoadmapStep(userId, stepId) {
+  await ensureSchema();
+  const sql = getSql();
+  const existing = await sql`
+    SELECT step_id FROM roadmap_progress WHERE user_id = ${userId} AND step_id = ${stepId}
+  `;
+  if (existing.length > 0) {
+    await sql`
+      DELETE FROM roadmap_progress WHERE user_id = ${userId} AND step_id = ${stepId}
+    `;
+    return { completed: false };
+  }
+  await sql`
+    INSERT INTO roadmap_progress (user_id, step_id) VALUES (${userId}, ${stepId})
+  `;
+  await sql`UPDATE users SET xp = xp + 5 WHERE id = ${userId}`;
+  return { completed: true };
+}
+
+// Upvotes & Bookmarks & Dashboard
+async function toggleUpvote(userId, itemType, itemId) {
+  await ensureSchema();
+  const sql = getSql();
+  const existing = await sql`
+    SELECT 1 FROM upvotes_log WHERE user_id = ${userId} AND item_type = ${itemType} AND item_id = ${itemId}
+  `;
+  const delta = existing.length > 0 ? -1 : 1;
+  if (existing.length > 0) {
+    await sql`
+      DELETE FROM upvotes_log WHERE user_id = ${userId} AND item_type = ${itemType} AND item_id = ${itemId}
+    `;
+  } else {
+    await sql`
+      INSERT INTO upvotes_log (user_id, item_type, item_id) VALUES (${userId}, ${itemType}, ${itemId})
+    `;
+  }
+
+  let newCount = 0;
+  if (itemType === "answer") {
+    const r = await sql`UPDATE answers SET upvotes = GREATEST(0, upvotes + ${delta}) WHERE id = ${itemId} RETURNING upvotes`;
+    newCount = Number(r[0]?.upvotes || 0);
+  } else if (itemType === "blog") {
+    const r = await sql`UPDATE blogs SET upvotes = GREATEST(0, upvotes + ${delta}) WHERE id = ${itemId} RETURNING upvotes`;
+    newCount = Number(r[0]?.upvotes || 0);
+  } else if (itemType === "project") {
+    const r = await sql`UPDATE projects SET upvotes = GREATEST(0, upvotes + ${delta}) WHERE id = ${itemId} RETURNING upvotes`;
+    newCount = Number(r[0]?.upvotes || 0);
+  } else if (itemType === "experience") {
+    const r = await sql`UPDATE interview_experiences SET upvotes = GREATEST(0, upvotes + ${delta}) WHERE id = ${itemId} RETURNING upvotes`;
+    newCount = Number(r[0]?.upvotes || 0);
+  }
+
+  return { upvoted: delta > 0, upvotes: newCount };
+}
+
+async function toggleBookmark(userId, itemType, itemId, title, url) {
+  await ensureSchema();
+  const sql = getSql();
+  const existing = await sql`
+    SELECT 1 FROM bookmarks WHERE user_id = ${userId} AND item_type = ${itemType} AND item_id = ${itemId}
+  `;
+  if (existing.length > 0) {
+    await sql`
+      DELETE FROM bookmarks WHERE user_id = ${userId} AND item_type = ${itemType} AND item_id = ${itemId}
+    `;
+    return { bookmarked: false };
+  }
+  await sql`
+    INSERT INTO bookmarks (user_id, item_type, item_id, title, url)
+    VALUES (${userId}, ${itemType}, ${itemId}, ${title}, ${url})
+  `;
+  return { bookmarked: true };
+}
+
+async function getUserDashboardData(userId) {
+  await ensureSchema();
+  const sql = getSql();
+  const [bookmarks, mentorRequests, teamRequests, applications, completedSteps] =
+    await Promise.all([
+      sql`SELECT item_type, item_id, title, url, created_at FROM bookmarks WHERE user_id = ${userId} ORDER BY created_at DESC`,
+      sql`
+        SELECT mr.*, m.name AS mentor_name, m.domain AS mentor_domain
+        FROM mentorship_requests mr
+        JOIN mentors m ON mr.mentor_id = m.id
+        WHERE mr.student_id = ${userId} OR m.user_id = ${userId}
+        ORDER BY mr.created_at DESC
+      `,
+      sql`
+        SELECT jr.*, t.hackathon_title, t.role_needed, t.author_name AS team_owner
+        FROM team_join_requests jr
+        JOIN hackathon_teams t ON jr.team_id = t.id
+        WHERE jr.requester_id = ${userId} OR t.author_id = ${userId}
+        ORDER BY jr.created_at DESC
+      `,
+      sql`
+        SELECT sa.*, s.company, s.role_title
+        FROM startup_applications sa
+        JOIN startups s ON sa.startup_id = s.id
+        WHERE sa.applicant_id = ${userId} OR s.author_id = ${userId}
+        ORDER BY sa.created_at DESC
+      `,
+      getRoadmapProgress(userId),
+    ]);
+
+  return {
+    bookmarks,
+    mentorRequests,
+    teamRequests,
+    applications,
+    completedSteps,
+  };
+}
+
+async function createContactMessage({
+  firstName,
+  lastName,
+  email,
+  phone,
+  message,
+}) {
+  await ensureSchema();
+  const sql = getSql();
+  const id = generateId();
+  const rows = await sql`
+    INSERT INTO contact_messages (id, first_name, last_name, email, phone, message)
+    VALUES (${id}, ${firstName}, ${lastName}, ${email}, ${phone}, ${message})
+    RETURNING *
   `;
   return rows[0];
 }
@@ -226,14 +1197,42 @@ module.exports = {
   getDatabaseUrl,
   ensureSchema,
   ping,
+  getEcosystemStats,
   findUserById,
   findUserByEmail,
   findUserByUsername,
   createUser,
+  updateUserProfile,
   listUsers,
   findQuestionsByCategory,
   findQuestionById,
   createQuestion,
   findAnswersByQuestion,
   createAnswer,
+  listComments,
+  createComment,
+  listHackathons,
+  createHackathon,
+  listHackathonTeams,
+  createHackathonTeam,
+  createTeamJoinRequest,
+  listStartups,
+  createStartup,
+  createStartupApplication,
+  listProjects,
+  createProject,
+  listMentors,
+  createMentor,
+  createMentorshipRequest,
+  listBlogs,
+  findBlogById,
+  createBlog,
+  listInterviewExperiences,
+  createInterviewExperience,
+  getRoadmapProgress,
+  toggleRoadmapStep,
+  toggleUpvote,
+  toggleBookmark,
+  getUserDashboardData,
+  createContactMessage,
 };

@@ -1,0 +1,157 @@
+{{>header}}
+
+<section class="page-hero">
+  <div class="container-vc">
+    <div class="hero-eyebrow">Zero → Hero Placement Series</div>
+    <h1 class="hero-title">Structured Learning Tracks, Resume Checklist &amp; Interview Vault</h1>
+    <p class="hero-subtitle">Check off milestones as you progress from beginner fundamentals to interview-ready engineer or researcher.</p>
+  </div>
+</section>
+
+<section class="section-block">
+  <div class="container-vc">
+    <div class="grid-auto-2">
+      {{#each tracks}}
+      <div class="card-vc" data-track-card>
+        <div class="meta-row">
+          <span class="pill-vc pill-green">{{level}} · {{duration}}</span>
+          <strong data-track-pct style="color: var(--accent);">{{completedCount}}/{{totalCount}} ({{percent}}%)</strong>
+        </div>
+        <h3 style="margin: 2px 0;">{{title}}</h3>
+        <p style="color: var(--muted); font-size: 0.9rem; margin: 0;">{{summary}}</p>
+        <div class="progress-track">
+          <div class="progress-fill" data-track-fill style="width: {{percent}}%;"></div>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 6px;">
+          {{#each steps}}
+          <div class="step-item {{#if completed}}done{{/if}}" data-step-item data-step-id="{{id}}">
+            <button type="button" class="step-check" data-step-toggle aria-label="Toggle milestone">{{#if completed}}✓{{/if}}</button>
+            <div>
+              <div style="font-size: 0.76rem; color: var(--secondary); font-weight: 700;">{{stage}}</div>
+              <div style="font-weight: 600; font-size: 0.93rem;">{{title}}</div>
+              <div style="font-size: 0.83rem; color: var(--muted);">{{resource}}</div>
+            </div>
+          </div>
+          {{/each}}
+        </div>
+      </div>
+      {{/each}}
+    </div>
+  </div>
+</section>
+
+<section class="section-block" style="padding-top: 8px;">
+  <div class="container-vc">
+    <div class="card-vc" data-track-card>
+      <div class="section-head" style="margin-bottom: 10px;">
+        <div>
+          <h2>ATS &amp; Resume Readiness Checklist</h2>
+          <p>Verify every item before applying to startups, internships, or off-campus drives.</p>
+        </div>
+        <strong data-track-pct style="color: var(--accent);">Checklist</strong>
+      </div>
+      <div class="grid-auto-3">
+        {{#each checklist}}
+        <div class="step-item {{#if completed}}done{{/if}}" data-step-item data-step-id="{{id}}">
+          <button type="button" class="step-check" data-step-toggle aria-label="Toggle checklist item">{{#if completed}}✓{{/if}}</button>
+          <div style="font-size: 0.9rem; font-weight: 500;">{{title}}</div>
+        </div>
+        {{/each}}
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section-block" id="vault">
+  <div class="container-vc">
+    <div class="section-head">
+      <div>
+        <h2>Peer Interview Experience Vault</h2>
+        <p>Real company rounds, difficulty levels, and preparation takeaways shared by seniors and peers.</p>
+      </div>
+      <form action="/placement#vault" method="GET" class="filter-bar" style="margin: 0;">
+        <input class="input-vc" type="text" name="q" value="{{search}}" placeholder="Search company or role..." />
+        <button class="btn-vc btn-vc-secondary btn-vc-sm" type="submit">Filter</button>
+      </form>
+    </div>
+
+    {{#if saved}}
+      <div class="alert-vc alert-success">Interview experience published! (+15 XP)</div>
+    {{/if}}
+
+    <div class="split-layout">
+      <div style="display: flex; flex-direction: column; gap: 16px;">
+        {{#each experiences}}
+        <div class="card-vc">
+          <div class="meta-row">
+            <div class="tags-row">
+              <span class="pill-vc pill-blue">{{difficulty}}</span>
+              <span class="pill-vc pill-green">{{outcome}}</span>
+            </div>
+            <span>Shared by <strong>{{author_name}}</strong></span>
+          </div>
+          <h3 style="margin: 2px 0;">{{company}} — {{role}}</h3>
+          <div style="font-size: 0.9rem;"><strong>Rounds:</strong> {{rounds}}</div>
+          <p style="color: var(--muted); margin: 0; font-size: 0.92rem;">{{tips}}</p>
+          <div class="meta-row">
+            <button type="button" class="btn-vc btn-vc-secondary btn-vc-sm" data-upvote-btn data-item-type="experience" data-item-id="{{id}}">
+              ▲ Helpful (<span data-upvote-count>{{upvotes}}</span>)
+            </button>
+            <button type="button" class="btn-vc btn-vc-secondary btn-vc-sm" data-bookmark-btn data-item-type="experience" data-item-id="{{id}}" data-title="{{company}} · {{role}}" data-url="/placement#vault">☆ Save</button>
+          </div>
+        </div>
+        {{/each}}
+      </div>
+
+      <div class="card-vc">
+        <h3>Share Your Interview Experience</h3>
+        {{#if currentUser}}
+          <form action="/placement/experiences" method="POST" style="display: flex; flex-direction: column; gap: 12px;">
+            <div class="field-vc">
+              <label>Company / Startup</label>
+              <input class="input-vc" type="text" name="company" placeholder="e.g. Microsoft / Campus Startup" required />
+            </div>
+            <div class="field-vc">
+              <label>Role</label>
+              <input class="input-vc" type="text" name="role" placeholder="SDE Intern / ML Intern" required />
+            </div>
+            <div class="form-grid">
+              <div class="field-vc">
+                <label>Difficulty</label>
+                <select class="select-vc" name="difficulty">
+                  <option>Easy</option>
+                  <option selected>Medium</option>
+                  <option>Hard</option>
+                  <option>Practical</option>
+                </select>
+              </div>
+              <div class="field-vc">
+                <label>Outcome</label>
+                <select class="select-vc" name="outcome">
+                  <option>Selected</option>
+                  <option>Final Round</option>
+                  <option>In Process</option>
+                </select>
+              </div>
+            </div>
+            <div class="field-vc">
+              <label>Rounds Breakdown</label>
+              <input class="input-vc" type="text" name="rounds" placeholder="OA + 2 Tech + HR" />
+            </div>
+            <div class="field-vc">
+              <label>Key Tips &amp; Questions</label>
+              <textarea class="textarea-vc" name="tips" placeholder="What should juniors prepare?" required></textarea>
+            </div>
+            <button class="btn-vc btn-vc-primary" type="submit">Publish Experience (+15 XP)</button>
+          </form>
+        {{else}}
+          <p style="color: var(--muted); margin: 0;">Sign in to share your interview experience and earn +15 XP.</p>
+          <a href="/login?next=/placement" class="btn-vc btn-vc-primary">Sign In to Contribute</a>
+        {{/if}}
+      </div>
+    </div>
+  </div>
+</section>
+
+{{>footer}}

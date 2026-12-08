@@ -1,6 +1,7 @@
 const mongoose = require("mongoose");
 const connectMongo = require("./mongoose");
 const postgres = require("./postgres");
+const seedData = require("./seedData");
 const User = require("../models/user");
 const Question = require("../models/question");
 const Answer = require("../models/answer");
@@ -49,15 +50,28 @@ async function checkHealth() {
   };
 }
 
+async function getEcosystemStats() {
+  if (getBackendType() === "postgres") {
+    return postgres.getEcosystemStats();
+  }
+  return {
+    questions: seedData.STARTER_QUESTIONS.length,
+    hackathons: seedData.STARTER_HACKATHONS.length,
+    startups: seedData.STARTER_STARTUPS.length,
+    mentors: seedData.STARTER_MENTORS.length,
+    blogs: seedData.STARTER_BLOGS.length,
+    members: 0,
+  };
+}
+
+// Users
 async function findUserById(id) {
   const backend = requireBackend();
   if (backend === "postgres") {
     return postgres.findUserById(id);
   }
   await connectMongo();
-  if (!mongoose.Types.ObjectId.isValid(id)) {
-    return null;
-  }
+  if (!mongoose.Types.ObjectId.isValid(id)) return null;
   const user = await User.findById(new mongoose.Types.ObjectId(id));
   return user
     ? {
@@ -65,8 +79,17 @@ async function findUserById(id) {
         username: user.username,
         email: user.email,
         password: user.password,
+        role: "student",
+        college: "",
+        country: "",
+        grad_year: "",
+        skills: "",
+        bio: "",
+        github_url: "",
+        linkedin_url: "",
         question_count: user.question_count || 0,
         answer_count: user.answer_count || 0,
+        xp: (user.question_count || 0) * 10 + (user.answer_count || 0) * 15,
       }
     : null;
 }
@@ -84,8 +107,10 @@ async function findUserByEmail(email) {
         username: user.username,
         email: user.email,
         password: user.password,
+        role: "student",
         question_count: user.question_count || 0,
         answer_count: user.answer_count || 0,
+        xp: (user.question_count || 0) * 10 + (user.answer_count || 0) * 15,
       }
     : null;
 }
@@ -103,31 +128,43 @@ async function findUserByUsername(username) {
         username: user.username,
         email: user.email,
         password: user.password,
+        role: "student",
         question_count: user.question_count || 0,
         answer_count: user.answer_count || 0,
+        xp: 0,
       }
     : null;
 }
 
-async function createUser({ username, email, passwordHash }) {
+async function createUser(payload) {
   const backend = requireBackend();
   if (backend === "postgres") {
-    return postgres.createUser({ username, email, passwordHash });
+    return postgres.createUser(payload);
   }
   await connectMongo();
   const user = new User({
-    username,
-    email: email.toLowerCase(),
-    password: passwordHash,
+    username: payload.username,
+    email: payload.email.toLowerCase(),
+    password: payload.passwordHash,
   });
   const savedUser = await user.save();
   return {
     id: savedUser._id.valueOf().toString(),
     username: savedUser.username,
     email: savedUser.email,
-    question_count: savedUser.question_count || 0,
-    answer_count: savedUser.answer_count || 0,
+    role: "student",
+    question_count: 0,
+    answer_count: 0,
+    xp: 10,
   };
+}
+
+async function updateUserProfile(id, payload) {
+  const backend = requireBackend();
+  if (backend === "postgres") {
+    return postgres.updateUserProfile(id, payload);
+  }
+  return findUserById(id);
 }
 
 async function listUsers() {
@@ -140,11 +177,16 @@ async function listUsers() {
   return users.map((u) => ({
     id: u._id.valueOf().toString(),
     username: u.username,
+    role: "student",
+    college: "",
+    skills: "",
     question_count: u.question_count || 0,
     answer_count: u.answer_count || 0,
+    xp: (u.question_count || 0) * 10 + (u.answer_count || 0) * 15,
   }));
 }
 
+// Q&A
 async function findQuestionsByCategory(category) {
   const backend = requireBackend();
   if (backend === "postgres") {
@@ -157,6 +199,8 @@ async function findQuestionsByCategory(category) {
     question: q.question,
     category: q.category,
     owner_id: q.owner ? q.owner.toString() : null,
+    author_name: "Community",
+    answer_count: 0,
   }));
 }
 
@@ -166,9 +210,7 @@ async function findQuestionById(id) {
     return postgres.findQuestionById(id);
   }
   await connectMongo();
-  if (!mongoose.Types.ObjectId.isValid(id)) {
-    return null;
-  }
+  if (!mongoose.Types.ObjectId.isValid(id)) return null;
   const q = await Question.findById(new mongoose.Types.ObjectId(id));
   return q
     ? {
@@ -176,6 +218,7 @@ async function findQuestionById(id) {
         question: q.question,
         category: q.category,
         owner_id: q.owner ? q.owner.toString() : null,
+        author_name: "Community",
       }
     : null;
 }
@@ -187,11 +230,7 @@ async function createQuestion({ question, category, ownerId }) {
   }
   await connectMongo();
   const ownerObjectId = new mongoose.Types.ObjectId(ownerId);
-  const doc = new Question({
-    question,
-    category,
-    owner: ownerObjectId,
-  });
+  const doc = new Question({ question, category, owner: ownerObjectId });
   const saved = await doc.save();
   await User.findByIdAndUpdate(ownerObjectId, { $inc: { question_count: 1 } });
   return {
@@ -223,8 +262,14 @@ async function findAnswersByQuestion(questionId) {
     const authorId =
       item.answer && item.answer.author ? item.answer.author.toString() : "";
     return {
+      id: item._id.valueOf().toString(),
       ans_txt: item.answer ? item.answer.answer_txt : "",
       author: authorMap.get(authorId) || "Anonymous",
+      author_id: authorId,
+      author_affiliation: "Global Student Community",
+      upvotes: 0,
+      comments: [],
+      comment_count: 0,
     };
   });
 }
@@ -239,10 +284,7 @@ async function createAnswer({ questionId, answerTxt, authorId }) {
   const authorObjectId = new mongoose.Types.ObjectId(authorId);
   const doc = new Answer({
     ref_question: questionObjectId,
-    answer: {
-      answer_txt: answerTxt,
-      author: authorObjectId,
-    },
+    answer: { answer_txt: answerTxt, author: authorObjectId },
   });
   const saved = await doc.save();
   await User.findByIdAndUpdate(authorObjectId, { $inc: { answer_count: 1 } });
@@ -254,18 +296,77 @@ async function createAnswer({ questionId, answerTxt, authorId }) {
   };
 }
 
+// Ecosystem modules (Postgres primary with graceful fallback for unconfigured test/preview)
 module.exports = {
   getBackendType,
   isConfigured,
   checkHealth,
+  getEcosystemStats,
   findUserById,
   findUserByEmail,
   findUserByUsername,
   createUser,
+  updateUserProfile,
   listUsers,
   findQuestionsByCategory,
   findQuestionById,
   createQuestion,
   findAnswersByQuestion,
   createAnswer,
+  listComments: (...args) =>
+    getBackendType() === "postgres" ? postgres.listComments(...args) : [],
+  createComment: (...args) => postgres.createComment(...args),
+  listHackathons: (...args) =>
+    getBackendType() === "postgres"
+      ? postgres.listHackathons(...args)
+      : seedData.STARTER_HACKATHONS,
+  createHackathon: (...args) => postgres.createHackathon(...args),
+  listHackathonTeams: (...args) =>
+    getBackendType() === "postgres"
+      ? postgres.listHackathonTeams(...args)
+      : seedData.STARTER_HACKATHON_TEAMS,
+  createHackathonTeam: (...args) => postgres.createHackathonTeam(...args),
+  createTeamJoinRequest: (...args) => postgres.createTeamJoinRequest(...args),
+  listStartups: (...args) =>
+    getBackendType() === "postgres"
+      ? postgres.listStartups(...args)
+      : seedData.STARTER_STARTUPS,
+  createStartup: (...args) => postgres.createStartup(...args),
+  createStartupApplication: (...args) =>
+    postgres.createStartupApplication(...args),
+  listProjects: (...args) =>
+    getBackendType() === "postgres"
+      ? postgres.listProjects(...args)
+      : seedData.STARTER_PROJECTS,
+  createProject: (...args) => postgres.createProject(...args),
+  listMentors: (...args) =>
+    getBackendType() === "postgres"
+      ? postgres.listMentors(...args)
+      : seedData.STARTER_MENTORS,
+  createMentor: (...args) => postgres.createMentor(...args),
+  createMentorshipRequest: (...args) => postgres.createMentorshipRequest(...args),
+  listBlogs: (...args) =>
+    getBackendType() === "postgres"
+      ? postgres.listBlogs(...args)
+      : seedData.STARTER_BLOGS,
+  findBlogById: (id) =>
+    getBackendType() === "postgres"
+      ? postgres.findBlogById(id)
+      : seedData.STARTER_BLOGS.find((b) => b.id === id) || null,
+  createBlog: (...args) => postgres.createBlog(...args),
+  listInterviewExperiences: (...args) =>
+    getBackendType() === "postgres"
+      ? postgres.listInterviewExperiences(...args)
+      : seedData.STARTER_INTERVIEW_EXPERIENCES,
+  createInterviewExperience: (...args) =>
+    postgres.createInterviewExperience(...args),
+  getRoadmapProgress: (userId) =>
+    getBackendType() === "postgres" && userId
+      ? postgres.getRoadmapProgress(userId)
+      : [],
+  toggleRoadmapStep: (...args) => postgres.toggleRoadmapStep(...args),
+  toggleUpvote: (...args) => postgres.toggleUpvote(...args),
+  toggleBookmark: (...args) => postgres.toggleBookmark(...args),
+  getUserDashboardData: (...args) => postgres.getUserDashboardData(...args),
+  createContactMessage: (...args) => postgres.createContactMessage(...args),
 };

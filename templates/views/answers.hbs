@@ -1,64 +1,96 @@
 {{>header}}
-<link rel="stylesheet" href="/css/answers.css">
-<section>
-  <div class="main-div">
-        <div class="div-1">
-            <div class="question">
-                <div class="question-icon"></div>
-                <div class="align-question">{{q_txt}}?</div>
-            </div>
-            <div class="answer-row">
-                <div class="no-of-answers">{{no_of_answers}} Answers</div>
 
-                <div class="btn-success answer-button" id="button">Answer <div class="select-icon"><img
-                            src="/images/array.svg" height="100%" width="100%" id="img"></div>
-                </div>
-            </div>
-        </div>
-        <div class="div-2" id="invisible">
-            <div class="click-answer-button" id="one">
-                <form action="/answer_qn" method="POST">
-                    <input type="hidden" name="q_id" value="{{q_id}}" />
-                    <input type="hidden" name="userId" value="{{userId}}" />
-                    <input type="hidden" name="category" value="{{category}}" />
-                    <textarea name="answer" placeholder="Type your answer here.."></textarea>
-                    <button type="submit" class="btn-success answer-button-2 {{disabled}}" {{disabled}}>Answer</button>
-                </form>
-            </div>
-
-        </div>
-
-        {{#each answers_list}}
-
-        <div class="answer">
-            <div class="person">
-                <div class="icon"></div>
-                <div class="name">
-                    {{author}}
-                </div>
-                <div class="description">
-                    Student at VCACS,Pune
-                </div>
-            </div>
-           <p>
-               {{ans_txt}}
-           </p>
-            <div class="comments">
-                <div class="no-of-comments">
-                    <h4>5 comments</h4>
-                </div>
-                <div class="btn-success answer-button">Comment
-                  <div class="select-icon">
-                    <img src="/images/array.svg" height="100%" width="100%" id="img">
-                  </div>
-                </div>
-            </div>
-        </div>
-
-        {{/each}}
-
-        <script src="/js/answer.js"></script>
-
+<section class="page-hero">
+  <div class="container-vc">
+    <div class="tags-row" style="margin-bottom: 10px;">
+      <a href="/questions{{#if userId}}/{{userId}}{{/if}}?cat={{category}}" class="pill-vc">← Back to {{category}}</a>
+      <span class="pill-vc pill-green">{{no_of_answers}} Answers</span>
     </div>
+    <h1 class="hero-title" style="font-size: clamp(1.5rem, 3vw, 2.2rem);">{{q_txt}}</h1>
+    <div class="tags-row">
+      <button type="button" id="button" class="btn-vc btn-vc-primary btn-vc-sm">Write an Answer</button>
+      <button
+        type="button"
+        class="btn-vc btn-vc-secondary btn-vc-sm"
+        data-bookmark-btn
+        data-item-type="question"
+        data-item-id="{{q_id}}"
+        data-title="{{q_txt}}"
+        data-url="/answers?cat={{category}}&q_id={{q_id}}">☆ Save</button>
+    </div>
+  </div>
 </section>
-{{!-- {{>footer}} --}}
+
+<section class="section-block">
+  <div class="container-vc" style="display: flex; flex-direction: column; gap: 18px; max-width: 880px;">
+    <div class="card-vc" id="invisible" style="display: none;">
+      <div class="meta-row">
+        <h3 style="margin: 0;">Your Answer</h3>
+        {{#unless canInteract}}
+          <a href="/login?next=/answers?q_id={{q_id}}" class="pill-vc pill-amber">Sign in to post answers →</a>
+        {{/unless}}
+      </div>
+      <form action="/answer_qn" method="POST" style="display: flex; flex-direction: column; gap: 12px;">
+        <input type="hidden" name="q_id" value="{{q_id}}" />
+        <input type="hidden" name="userId" value="{{userId}}" />
+        <input type="hidden" name="category" value="{{category}}" />
+        <textarea class="textarea-vc" name="answer" placeholder="Share a clear, helpful solution..." required></textarea>
+        <div>
+          <button type="submit" class="btn-vc btn-vc-primary {{disabled}}" {{disabled}}>Post Answer (+15 XP)</button>
+        </div>
+      </form>
+    </div>
+
+    {{#if answers_list.length}}
+      {{#each answers_list}}
+      <div class="card-vc">
+        <div class="meta-row">
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <div class="avatar-circle">{{initials author}}</div>
+            <div>
+              <strong>{{author}}</strong>
+              <div style="font-size: 0.8rem; color: var(--muted);">{{author_affiliation}}</div>
+            </div>
+          </div>
+          <div class="tags-row">
+            <button type="button" class="btn-vc btn-vc-secondary btn-vc-sm" data-upvote-btn data-item-type="answer" data-item-id="{{id}}">
+              ▲ Upvote (<span data-upvote-count>{{upvotes}}</span>)
+            </button>
+          </div>
+        </div>
+
+        <p style="margin: 6px 0; white-space: pre-line;">{{ans_txt}}</p>
+
+        <div style="border-top: 1px solid var(--border); padding-top: 12px; display: flex; flex-direction: column; gap: 10px;">
+          <div class="meta-row">
+            <strong>{{comment_count}} Comments</strong>
+          </div>
+          {{#each comments}}
+            <div class="comment-box">
+              <strong>{{author_name}}:</strong> {{body}}
+            </div>
+          {{/each}}
+          {{#if ../currentUser}}
+            <form action="/answers/{{id}}/comments" method="POST" style="display: flex; gap: 8px;">
+              <input type="hidden" name="q_id" value="{{../q_id}}" />
+              <input type="hidden" name="category" value="{{../category}}" />
+              <input class="input-vc" type="text" name="comment" placeholder="Add a comment..." required />
+              <button class="btn-vc btn-vc-secondary btn-vc-sm" type="submit">Comment</button>
+            </form>
+          {{else}}
+            <div style="font-size: 0.84rem; color: var(--muted);">
+              <a href="/login" style="color: var(--accent); font-weight: 600;">Sign in</a> to upvote or add a comment.
+            </div>
+          {{/if}}
+        </div>
+      </div>
+      {{/each}}
+    {{else}}
+      <div class="card-vc">
+        <p style="color: var(--muted); margin: 0;">No answers yet. Click "Write an Answer" above to help out!</p>
+      </div>
+    {{/if}}
+  </div>
+</section>
+
+{{>footer}}

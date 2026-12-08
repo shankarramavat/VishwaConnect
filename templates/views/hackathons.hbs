@@ -1,0 +1,211 @@
+{{>header}}
+
+<section class="page-hero">
+  <div class="container-vc">
+    <div class="hero-eyebrow">Global Hackathons &amp; Squad Matching</div>
+    <h1 class="hero-title">Hackathon Notifications &amp; Partner Finder</h1>
+    <p class="hero-subtitle">Stay updated on global online and campus hackathons, and team up with designers, full-stack engineers, and AI builders across universities.</p>
+    <div class="tags-row">
+      <a href="#radar" class="btn-vc btn-vc-primary btn-vc-sm">Hackathon Updates</a>
+      <a href="#partner-finder" class="btn-vc btn-vc-secondary btn-vc-sm">Find Teammates</a>
+    </div>
+  </div>
+</section>
+
+<section class="section-block" id="radar">
+  <div class="container-vc">
+    <div class="section-head">
+      <div>
+        <h2>Upcoming Hackathons &amp; Alerts</h2>
+        <p>Filter global/campus hackathons or post a new hackathon announcement.</p>
+      </div>
+      <form action="/hackathons" method="GET" class="filter-bar" style="margin: 0;">
+        <input class="input-vc" type="text" name="q" value="{{search}}" placeholder="Search hackathons..." />
+        <select class="select-vc" name="domain">
+          <option value="">All Domains</option>
+          <option value="AI" {{#if (eq domain 'AI')}}selected{{/if}}>AI / ML</option>
+          <option value="Full-Stack" {{#if (eq domain 'Full-Stack')}}selected{{/if}}>Full-Stack / FinTech</option>
+          <option value="Open" {{#if (eq domain 'Open')}}selected{{/if}}>Open Innovation</option>
+        </select>
+        <button class="btn-vc btn-vc-secondary btn-vc-sm" type="submit">Apply</button>
+      </form>
+    </div>
+
+    {{#if (eq posted 'hackathon')}}
+      <div class="alert-vc alert-success">Hackathon notification posted! (+10 XP)</div>
+    {{/if}}
+
+    <div class="split-layout">
+      <div class="grid-auto-2">
+        {{#each hackathons}}
+        <div class="card-vc">
+          <div class="meta-row">
+            <span class="pill-vc pill-blue">{{mode}}</span>
+            <span class="pill-vc pill-amber">Deadline: {{deadline}}</span>
+          </div>
+          <h3 style="margin: 2px 0;">{{title}}</h3>
+          <div style="font-size: 0.85rem; color: var(--muted);">By {{organizer}} · {{event_date}} · {{domain}}</div>
+          <p style="color: var(--muted); font-size: 0.9rem; margin: 0;">{{description}}</p>
+          <div class="meta-row" style="margin-top: auto;">
+            <span class="pill-vc pill-green">{{prize}}</span>
+            <div class="tags-row">
+              <button type="button" class="btn-vc btn-vc-secondary btn-vc-sm" data-bookmark-btn data-item-type="hackathon" data-item-id="{{id}}" data-title="{{title}}" data-url="/hackathons">☆ Save</button>
+              {{#if link}}<a href="{{link}}" target="_blank" rel="noopener" class="btn-vc btn-vc-primary btn-vc-sm">Register ↗</a>{{/if}}
+            </div>
+          </div>
+        </div>
+        {{/each}}
+      </div>
+
+      <div class="card-vc">
+        <h3>Post Hackathon Notification</h3>
+        {{#if currentUser}}
+          <form action="/hackathons" method="POST" style="display: flex; flex-direction: column; gap: 10px;">
+            <div class="field-vc">
+              <label>Hackathon Name</label>
+              <input class="input-vc" type="text" name="title" placeholder="e.g. Global Student AI Hack" required />
+            </div>
+            <div class="form-grid">
+              <div class="field-vc">
+                <label>Organizer</label>
+                <input class="input-vc" type="text" name="organizer" placeholder="College / Community" />
+              </div>
+              <div class="field-vc">
+                <label>Mode</label>
+                <select class="select-vc" name="mode">
+                  <option>Online · Global</option>
+                  <option>Hybrid</option>
+                  <option>In-Person · Campus</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-grid">
+              <div class="field-vc">
+                <label>Domain</label>
+                <input class="input-vc" type="text" name="domain" placeholder="AI/ML, Web3, Open" />
+              </div>
+              <div class="field-vc">
+                <label>Prize Pool</label>
+                <input class="input-vc" type="text" name="prize" placeholder="$10,000 / ₹1,00,000" />
+              </div>
+            </div>
+            <div class="form-grid">
+              <div class="field-vc">
+                <label>Deadline</label>
+                <input class="input-vc" type="date" name="deadline" />
+              </div>
+              <div class="field-vc">
+                <label>Event Dates</label>
+                <input class="input-vc" type="text" name="event_date" placeholder="Feb 14 – Feb 16" />
+              </div>
+            </div>
+            <div class="field-vc">
+              <label>Registration URL</label>
+              <input class="input-vc" type="url" name="link" placeholder="https://..." />
+            </div>
+            <div class="field-vc">
+              <label>Summary</label>
+              <textarea class="textarea-vc" name="description" placeholder="Eligibility, tracks, perks..."></textarea>
+            </div>
+            <button class="btn-vc btn-vc-primary" type="submit">Publish Notification (+10 XP)</button>
+          </form>
+        {{else}}
+          <p style="color: var(--muted); margin: 0;">Sign in to post campus or global hackathon alerts.</p>
+          <a href="/login?next=/hackathons" class="btn-vc btn-vc-primary">Sign In to Post</a>
+        {{/if}}
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section-block" id="partner-finder">
+  <div class="container-vc">
+    <div class="section-head">
+      <div>
+        <h2>Hackathon Partner Finder</h2>
+        <p>Match with global student builders by role needed, tech stack, and timezone.</p>
+      </div>
+      <form action="/hackathons#partner-finder" method="GET" class="filter-bar" style="margin: 0;">
+        <input class="input-vc" type="text" name="skill" value="{{skill}}" placeholder="Filter by role or skill (React, ML)..." />
+        <button class="btn-vc btn-vc-secondary btn-vc-sm" type="submit">Find Match</button>
+      </form>
+    </div>
+
+    {{#if (eq posted 'team')}}
+      <div class="alert-vc alert-success">Teammate listing posted! (+10 XP)</div>
+    {{/if}}
+    {{#if joined}}
+      <div class="alert-vc alert-success">Join request sent! Check your Dashboard for team activity.</div>
+    {{/if}}
+
+    <div class="split-layout">
+      <div style="display: flex; flex-direction: column; gap: 16px;">
+        {{#each teams}}
+        <div class="card-vc">
+          <div class="meta-row">
+            <span class="pill-vc pill-purple">Need: {{role_needed}}</span>
+            <span>{{timezone}} · {{join_requests_count}} request(s)</span>
+          </div>
+          <h3 style="margin: 2px 0;">{{hackathon_title}}</h3>
+          <div style="font-size: 0.88rem;">Posted by <strong>{{author_name}}</strong> · Contact: <span style="color: var(--accent);">{{contact}}</span></div>
+          <div class="tags-row">
+            {{#each (splitTags my_skills)}}
+              <span class="pill-vc">{{this}}</span>
+            {{/each}}
+          </div>
+          <p style="color: var(--muted); font-size: 0.9rem; margin: 0;">{{notes}}</p>
+          {{#if ../currentUser}}
+            <form action="/hackathons/teams/{{id}}/join" method="POST" style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px;">
+              <input class="input-vc" style="flex: 1; min-width: 160px;" type="text" name="skills" placeholder="Your skills (e.g. React, UI)" value="{{../currentUser.skills}}" />
+              <input class="input-vc" style="flex: 2; min-width: 200px;" type="text" name="message" placeholder="Pitch why you'd be a great teammate..." />
+              <button class="btn-vc btn-vc-primary btn-vc-sm" type="submit">Request to Join</button>
+            </form>
+          {{else}}
+            <div><a href="/login?next=/hackathons" class="btn-vc btn-vc-secondary btn-vc-sm">Sign in to Request Team Join</a></div>
+          {{/if}}
+        </div>
+        {{/each}}
+      </div>
+
+      <div class="card-vc">
+        <h3>Post "Looking for Teammates"</h3>
+        {{#if currentUser}}
+          <form action="/hackathons/teams" method="POST" style="display: flex; flex-direction: column; gap: 10px;">
+            <div class="field-vc">
+              <label>Hackathon Name</label>
+              <input class="input-vc" type="text" name="hackathon_title" placeholder="Global Campus AI Buildathon" required />
+            </div>
+            <div class="field-vc">
+              <label>Role Needed</label>
+              <input class="input-vc" type="text" name="role_needed" placeholder="Frontend / ML / UI Designer" required />
+            </div>
+            <div class="field-vc">
+              <label>Your Skills</label>
+              <input class="input-vc" type="text" name="my_skills" value="{{currentUser.skills}}" placeholder="Node.js, Python, Postgres" />
+            </div>
+            <div class="form-grid">
+              <div class="field-vc">
+                <label>Timezone</label>
+                <input class="input-vc" type="text" name="timezone" placeholder="IST / UTC / EST" />
+              </div>
+              <div class="field-vc">
+                <label>Discord / GitHub / Contact</label>
+                <input class="input-vc" type="text" name="contact" placeholder="@handle or email" />
+              </div>
+            </div>
+            <div class="field-vc">
+              <label>Project Idea &amp; Notes</label>
+              <textarea class="textarea-vc" name="notes" placeholder="Describe what you're building..."></textarea>
+            </div>
+            <button class="btn-vc btn-vc-primary" type="submit">Post Team Card (+10 XP)</button>
+          </form>
+        {{else}}
+          <p style="color: var(--muted); margin: 0;">Sign in to create a team card and match with teammates globally.</p>
+          <a href="/login?next=/hackathons" class="btn-vc btn-vc-primary">Sign In</a>
+        {{/if}}
+      </div>
+    </div>
+  </div>
+</section>
+
+{{>footer}}
