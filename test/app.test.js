@@ -1130,3 +1130,91 @@ test("Practice Arena, Self-Tracking Plan Analyzer, Focus Mode filtering, and Wor
   assert.equal(trackJson.newlySolved, true);
   assert.equal(trackedPayload.problemId, "prac_med_cardio");
 });
+
+test("Liquid Glass theme, Ambient World + Academic Icon backdrop, PrepKit Notebooks, Tools & Ctrl+K search work", async (t) => {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const css = fs.readFileSync(
+    path.join(__dirname, "../public/css/ecosystem.css"),
+    "utf8"
+  );
+  assert.match(css, /blur\(20px\)\s+saturate\(160%\)/);
+  assert.match(css, /rgba\(255,\s*255,\s*255,\s*0\.1\)/);
+  assert.match(css, /rgba\(255,\s*255,\s*255,\s*0\.25\)/);
+  assert.match(css, /inset 0 1px 2px rgba\(255,\s*255,\s*255,\s*0\.4\)/);
+
+  const userId = "64b1f1f1f1f1f1f1f1f1f601";
+  stubStore(t, {
+    findUserById: async () => ({
+      id: userId,
+      username: "prep_scholar",
+      role: "student",
+      xp: 85,
+      focus_track: "all",
+    }),
+    getEcosystemStats: async () => ({
+      questions: 5,
+      hackathons: 3,
+      startups: 3,
+      mentors: 8,
+      blogs: 4,
+      members: 7,
+      communities: 9,
+    }),
+    listHackathons: async () => [],
+    getRoadmapProgress: async () => ["prep_dsa_1", "prep_dsa_2"],
+  });
+
+  const server = await startTestServer(t);
+  const cookieHeader = `vc_token=${encodeURIComponent(signUserToken(userId))}`;
+
+  // 1. Ambient world + Books/Laptop/Maths/Physics/Law/Medical SVG backdrop & Search modal present
+  const homeRes = await request(server, "GET", "/");
+  assert.equal(homeRes.status, 200);
+  assert.match(homeRes.body, /vc-ambient-world-svg/);
+  assert.match(homeRes.body, /Open Books Icon/);
+  assert.match(homeRes.body, /Medical Clinical Cross/);
+  assert.match(homeRes.body, /vc-cmd-modal/);
+
+  // 2. PrepKit Hub & Focus filtering
+  const prepHub = await request(server, "GET", "/prep", {
+    headers: { cookie: cookieHeader },
+  });
+  assert.equal(prepHub.status, 200);
+  assert.match(prepHub.body, /5-Step Preparation Rhythm/);
+  assert.match(prepHub.body, /Data Structures &amp; Algorithms/);
+  assert.match(prepHub.body, /Medical \(NEET PG\/USMLE\) &amp; Clinical Psychology/);
+
+  const prepMedicalFocus = await request(server, "GET", "/prep", {
+    headers: { cookie: "vc_focus=medical-psych" },
+  });
+  assert.equal(prepMedicalFocus.status, 200);
+  assert.match(prepMedicalFocus.body, /Medical \(NEET PG\/USMLE\) &amp; Clinical Psychology/);
+  assert.doesNotMatch(prepMedicalFocus.body, /Data Structures &amp; Algorithms/);
+
+  // 3. 3-Tab Subject Workspace (/prep/dsa) & 404 check
+  const dsaRes = await request(server, "GET", "/prep/dsa", {
+    headers: { cookie: cookieHeader },
+  });
+  assert.equal(dsaRes.status, 200);
+  assert.match(dsaRes.body, /Syllabus \(12\)/);
+  assert.match(dsaRes.body, /Quick Notes \(3\)/);
+  assert.match(dsaRes.body, /Resources \(3\)/);
+  assert.match(dsaRes.body, /Dijkstra vs Bellman-Ford/);
+
+  const badSubj = await request(server, "GET", "/prep/unknown-track");
+  assert.equal(badSubj.status, 404);
+
+  // 4. Prep Tools & Search Index API
+  const toolsRes = await request(server, "GET", "/tools");
+  assert.equal(toolsRes.status, 200);
+  assert.match(toolsRes.body, /Weekly Study Schedule Generator/);
+  assert.match(toolsRes.body, /Offer &amp; Fellowship Comparer/);
+  assert.match(toolsRes.body, /India CTC/);
+
+  const searchRes = await request(server, "GET", "/api/search-index");
+  assert.equal(searchRes.status, 200);
+  const searchJson = JSON.parse(searchRes.body);
+  assert.equal(searchJson.ok, true);
+  assert.ok(searchJson.items.length >= 25);
+});

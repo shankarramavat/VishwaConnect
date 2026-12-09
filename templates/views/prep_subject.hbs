@@ -1,0 +1,120 @@
+{{>header}}
+
+<section class="page-hero">
+  <div class="container-vc">
+    <div class="vc-mono-meta" style="margin-bottom: 10px;">
+      <a href="/" style="color: var(--muted);">Home</a> / <a href="/prep" style="color: var(--muted);">Study Notebooks</a> / <span>{{subject.shortLabel}}</span>
+    </div>
+    <div class="hero-eyebrow">{{subject.category}}</div>
+    <h1 class="hero-title">{{subject.title}}</h1>
+    <p class="hero-subtitle">{{subject.tagline}}</p>
+
+    <div class="card-vc" style="max-width: 720px;" data-prep-subject-progress>
+      <div class="meta-row">
+        <strong>Subject Syllabus Mastery</strong>
+        <span class="pill-vc pill-blue"><span id="subj-done-count">{{doneCount}}</span> / <span id="subj-total-count">{{totalTopics}}</span> Topics (<span id="subj-pct">{{pct}}%</span>)</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="subj-progress-bar" style="width: {{pct}}%;"></div>
+      </div>
+      <div class="tags-row">
+        <a href="/prep" class="btn-vc btn-vc-secondary btn-vc-sm">← All Notebooks</a>
+        <a href="/practice?track={{subject.track}}" class="btn-vc btn-vc-primary btn-vc-sm">Practice {{subject.shortLabel}} Drills →</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section-block">
+  <div class="container-vc">
+    <div class="prep-tabs" role="tablist" aria-label="{{subject.title}} workspace tabs">
+      <button type="button" class="btn-vc btn-vc-primary" role="tab" aria-selected="true" data-prep-tab="syllabus">
+        Syllabus ({{totalTopics}})
+      </button>
+      <button type="button" class="btn-vc btn-vc-secondary" role="tab" aria-selected="false" data-prep-tab="notes">
+        Quick Notes ({{subject.quickNotes.length}})
+      </button>
+      <button type="button" class="btn-vc btn-vc-secondary" role="tab" aria-selected="false" data-prep-tab="resources">
+        Resources ({{subject.resources.length}})
+      </button>
+    </div>
+
+    <!-- Tab 1: Syllabus Checklist -->
+    <div class="prep-tab-panel" data-prep-panel="syllabus">
+      <div class="grid-auto-2">
+        {{#each subject.sections}}
+          <div class="card-vc">
+            <div class="meta-row">
+              <h3 style="margin: 0;">{{title}}</h3>
+              <span class="vc-mono-meta">{{topics.length}} ITEMS</span>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 8px;">
+              {{#each topics}}
+                <label class="step-item {{#if done}}done{{/if}}" data-step-item data-step-id="{{id}}" data-prep-topic-item>
+                  <button type="button" class="step-check" data-step-toggle aria-label="Toggle {{title}}">
+                    {{#if done}}✓{{/if}}
+                  </button>
+                  <div style="flex: 1;">
+                    <div style="font-weight: 600; font-size: 0.92rem;">{{title}}</div>
+                    <div class="vc-mono-meta">{{meta}}</div>
+                  </div>
+                </label>
+              {{/each}}
+            </div>
+          </div>
+        {{/each}}
+      </div>
+    </div>
+
+    <!-- Tab 2: Quick Notes Accordions -->
+    <div class="prep-tab-panel" data-prep-panel="notes" hidden>
+      <div class="card-vc">
+        <div class="meta-row">
+          <div>
+            <h3 style="margin: 0;">High-Yield Revision Quick Notes</h3>
+            <p style="margin: 4px 0 0; color: var(--muted); font-size: 0.88rem;">Concise rules, edge cases, and frameworks for last-minute revision.</p>
+          </div>
+          <button type="button" class="btn-vc btn-vc-secondary btn-vc-sm" id="prep-expand-notes-btn">Expand All</button>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+          {{#each subject.quickNotes}}
+            <details class="practice-details" data-prep-note-item>
+              <summary>{{q}}</summary>
+              <p>{{a}}</p>
+            </details>
+          {{/each}}
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 3: Curated Resources -->
+    <div class="prep-tab-panel" data-prep-panel="resources" hidden>
+      <div class="grid-auto-3">
+        {{#each subject.resources}}
+          <div class="card-vc">
+            <div class="meta-row">
+              <span class="pill-vc pill-blue">{{type}}</span>
+              <span class="pill-vc pill-green">{{pricing}}</span>
+            </div>
+            <h3 style="margin-bottom: 4px;">{{title}}</h3>
+            <div class="meta-row" style="margin-top: auto;">
+              <a
+                href="{{url}}"
+                target="_blank"
+                rel="noopener"
+                class="btn-vc btn-vc-primary btn-vc-sm"
+                style="width: 100%; justify-content: center;"
+                data-recent-track
+                data-recent-title="{{title}}"
+                data-recent-category="{{../subject.shortLabel}}"
+              >Open Resource ↗</a>
+            </div>
+          </div>
+        {{/each}}
+      </div>
+    </div>
+  </div>
+</section>
+
+{{>footer}}

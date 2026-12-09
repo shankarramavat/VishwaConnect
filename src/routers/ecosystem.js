@@ -25,6 +25,11 @@ const {
   askWellbeingCompanion,
 } = require("../functions/geminiService");
 const { requireAuth, setFocusCookie } = require("../middleware/auth");
+const {
+  PREP_STEPS,
+  PREP_PATHS,
+  PREP_SUBJECTS,
+} = require("../db/prepData");
 
 const AI_RATE_BUCKETS = new Map();
 function checkAiRateLimit(req) {
@@ -1942,5 +1947,138 @@ router.post(
     });
   })
 );
+
+// 19. PrepKit-Style Study Notebooks, Quick Notes & Prep Tools
+router.get(
+  "/prep",
+  asyncHandler(async (req, res) => {
+    const activeFocus = req.focusTrack || "all";
+    let completedIds = [];
+    if (req.user) {
+      try {
+        completedIds = (await store.getRoadmapProgress(req.user.id)) || [];
+      } catch (err) {
+        completedIds = [];
+      }
+    }
+    const completedSet = new Set(completedIds);
+
+    const rawSubjects =
+      activeFocus !== "all"
+        ? PREP_SUBJECTS.filter((s) => s.track === activeFocus)
+        : PREP_SUBJECTS;
+    const subjectsList = rawSubjects.length ? rawSubjects : PREP_SUBJECTS;
+
+    const subjects = subjectsList.map((subj) => {
+      const topicIds = subj.sections.flatMap((sec) =>
+        sec.topics.map((t) => t.id)
+      );
+      const totalTopics = topicIds.length;
+      const doneCount = topicIds.filter((id) => completedSet.has(id)).length;
+      const pct = totalTopics > 0 ? Math.round((doneCount / totalTopics) * 100) : 0;
+      return {
+        ...subj,
+        totalTopics,
+        notesCount: subj.quickNotes.length,
+        doneCount,
+        pct,
+        topicIdsJson: JSON.stringify(topicIds),
+      };
+    });
+
+    return res.render("prep_hub", {
+      pageTitle: "Study Notebooks, Syllabus & Quick Notes",
+      activeNav: "prep",
+      prepSteps: PREP_STEPS,
+      prepPaths: PREP_PATHS,
+      subjects,
+    });
+  })
+);
+
+router.get(
+  "/prep/:slug",
+  asyncHandler(async (req, res) => {
+    const slug = req.params.slug ? String(req.params.slug).trim() : "";
+    const rawSubject = PREP_SUBJECTS.find((s) => s.slug === slug);
+    if (!rawSubject) {
+      return res.status(404).send("Study notebook not found");
+    }
+
+    let completedIds = [];
+    if (req.user) {
+      try {
+        completedIds = (await store.getRoadmapProgress(req.user.id)) || [];
+      } catch (err) {
+        completedIds = [];
+      }
+    }
+    const completedSet = new Set(completedIds);
+
+    let totalTopics = 0;
+    let doneCount = 0;
+    const sections = rawSubject.sections.map((sec) => {
+      const topics = sec.topics.map((t) => {
+        totalTopics += 1;
+        const done = completedSet.has(t.id);
+        if (done) doneCount += 1;
+        return { ...t, done };
+      });
+      return { ...sec, topics };
+    });
+
+    const pct = totalTopics > 0 ? Math.round((doneCount / totalTopics) * 100) : 0;
+
+    return res.render("prep_subject", {
+      pageTitle: `${rawSubject.title} — Study Notebook`,
+      activeNav: "prep",
+      subject: {
+        ...rawSubject,
+        sections,
+      },
+      totalTopics,
+      doneCount,
+      pct,
+    });
+  })
+);
+
+router.get("/tools", (req, res) => {
+  return res.render("prep_tools", {
+    pageTitle: "Student Prep Tools — Study Planner, Offer Comparer & CTC Calculator",
+    activeNav: "tools",
+  });
+});
+
+router.get("/api/search-index", (req, res) => {
+  const items = [
+    { type: "Notebook", title: "All Study Notebooks & Syllabi", sub: "Structured PrepKit Hub", url: "/prep" },
+    { type: "Tools", title: "Study Planner, Offer Comparer & CTC Calculator", sub: "Interactive Planning Suite", url: "/tools" },
+    { type: "Practice", title: "Free Practice Arena & Plan Analyzer", sub: "15 Cross-Department Drills + Free Platforms", url: "/practice" },
+    { type: "Exams", title: "Competitive Exams Hub (GMAT/GRE/CAT/GATE/CA/UPSC/USMLE)", sub: "14 Exam Tracks", url: "/exams" },
+    { type: "Alerts", title: "Notifications, Scholarships & Gemini Concierge", sub: "All-India + Regional Guidance", url: "/notifications" },
+    { type: "Mentors", title: "Mentors & Research Guides (1st Session Free)", sub: "State, District & Pan-India Online", url: "/mentors" },
+    { type: "Wellbeing", title: "Mental Wellbeing Companion & Tele-MANAS", sub: "Confidential Student Support", url: "/wellness" },
+    ...PREP_SUBJECTS.map((s) => ({
+      type: "Subject Notebook",
+      title: s.title,
+      sub: `${s.category} · Quick Notes & Syllabus`,
+      url: `/prep/${s.slug}`,
+    })),
+    ...EXAM_TRACKS.map((e) => ({
+      type: "Exam Track",
+      title: `${e.short_name} — ${e.name}`,
+      sub: e.category,
+      url: `/exams?q=${encodeURIComponent(e.short_name)}`,
+    })),
+    ...STARTER_PRACTICE_PROBLEMS.map((p) => ({
+      type: "Practice Drill",
+      title: p.title,
+      sub: `${p.department} · ${p.difficulty}`,
+      url: `/practice#${p.id}`,
+    })),
+  ];
+  return res.json({ ok: true, items });
+});
 
 module.exports = router;

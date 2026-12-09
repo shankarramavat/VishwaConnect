@@ -138,6 +138,20 @@
         if (fill) fill.style.width = `${pct}%`;
         if (label) label.textContent = `${doneCount}/${steps.length} (${pct}%)`;
       });
+
+      const subjCard = document.querySelector("[data-prep-subject-progress]");
+      if (subjCard) {
+        const subjItems = document.querySelectorAll("[data-prep-topic-item]");
+        const done = document.querySelectorAll("[data-prep-topic-item].done").length;
+        const total = subjItems.length;
+        const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+        const doneEl = document.getElementById("subj-done-count");
+        const pctEl = document.getElementById("subj-pct");
+        const barEl = document.getElementById("subj-progress-bar");
+        if (doneEl) doneEl.textContent = String(done);
+        if (pctEl) pctEl.textContent = String(pct);
+        if (barEl) barEl.style.width = `${pct}%`;
+      }
     }
 
     const isAuthed = document.body.getAttribute("data-authed") === "true";
@@ -803,5 +817,406 @@
         }
       });
     }
+
+    // PrepKit Hub Guest Card Hydration (/prep)
+    const LOCAL_RECENT_KEY = "vc-recent-links";
+    const prepHubCards = document.querySelectorAll("[data-prep-hub-card]");
+    if (prepHubCards.length && !isAuthed) {
+      try {
+        const saved = new Set(
+          JSON.parse(localStorage.getItem(LOCAL_ROADMAP_KEY) || "[]")
+        );
+        prepHubCards.forEach((card) => {
+          const ids = JSON.parse(
+            card.getAttribute("data-prep-topic-ids") || "[]"
+          );
+          const total = ids.length;
+          const done = ids.filter((id) => saved.has(id)).length;
+          const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+          const countEl = card.querySelector("[data-prep-card-count]");
+          const barEl = card.querySelector("[data-prep-card-bar]");
+          const pctEl = card.querySelector("[data-prep-card-pct]");
+          if (countEl) {
+            const notesPart = (countEl.textContent || "").split("·")[1] || "";
+            countEl.textContent = `${done}/${total} TOPICS · ${notesPart.trim()}`;
+          }
+          if (barEl) barEl.style.width = `${pct}%`;
+          if (pctEl) pctEl.textContent = `${pct}% Complete`;
+        });
+      } catch (err) {}
+    }
+
+    // PrepKit 3-Tab Subject Workspace & Expand All (/prep/:slug)
+    const prepTabBtns = document.querySelectorAll("[data-prep-tab]");
+    const prepPanels = document.querySelectorAll("[data-prep-panel]");
+    if (prepTabBtns.length && prepPanels.length) {
+      prepTabBtns.forEach((btn) => {
+        btn.addEventListener("click", function () {
+          const target = btn.getAttribute("data-prep-tab");
+          prepTabBtns.forEach((b) => {
+            const active = b.getAttribute("data-prep-tab") === target;
+            b.classList.toggle("btn-vc-primary", active);
+            b.classList.toggle("btn-vc-secondary", !active);
+            b.setAttribute("aria-selected", String(active));
+          });
+          prepPanels.forEach((panel) => {
+            const show = panel.getAttribute("data-prep-panel") === target;
+            panel.hidden = !show;
+          });
+        });
+      });
+
+      const expandNotesBtn = document.getElementById("prep-expand-notes-btn");
+      if (expandNotesBtn) {
+        let allExpanded = false;
+        expandNotesBtn.addEventListener("click", function () {
+          allExpanded = !allExpanded;
+          document.querySelectorAll("[data-prep-note-item]").forEach((det) => {
+            det.open = allExpanded;
+          });
+          expandNotesBtn.textContent = allExpanded ? "Collapse All" : "Expand All";
+        });
+      }
+    }
+
+    // Track Recently Opened Resource Links locally
+    document.querySelectorAll("[data-recent-track]").forEach((link) => {
+      link.addEventListener("click", function () {
+        try {
+          const item = {
+            title: link.getAttribute("data-recent-title") || link.textContent.trim(),
+            category: link.getAttribute("data-recent-category") || "Study",
+            url: link.getAttribute("href"),
+            at: new Date().toLocaleDateString(),
+          };
+          const prev = JSON.parse(localStorage.getItem(LOCAL_RECENT_KEY) || "[]");
+          const deduped = [item, ...prev.filter((r) => r.url !== item.url)].slice(0, 20);
+          localStorage.setItem(LOCAL_RECENT_KEY, JSON.stringify(deduped));
+        } catch (err) {}
+      });
+    });
+
+    // Prep Tools Tabs, Calculators, Recently Opened & JSON Backup (/tools)
+    const toolTabs = document.querySelectorAll("[data-tool-tab]");
+    const toolPanels = document.querySelectorAll("[data-tool-panel]");
+    if (toolTabs.length && toolPanels.length) {
+      toolTabs.forEach((btn) => {
+        btn.addEventListener("click", function () {
+          const target = btn.getAttribute("data-tool-tab");
+          toolTabs.forEach((b) => {
+            const active = b.getAttribute("data-tool-tab") === target;
+            b.classList.toggle("btn-vc-primary", active);
+            b.classList.toggle("btn-vc-secondary", !active);
+          });
+          toolPanels.forEach((panel) => {
+            panel.hidden = panel.getAttribute("data-tool-panel") !== target;
+          });
+        });
+      });
+
+      const plannerForm = document.getElementById("vc-planner-form");
+      const plannerOut = document.getElementById("vc-planner-output");
+      const renderStudyPlan = () => {
+        if (!plannerOut) return;
+        const weeks = Math.max(4, Math.min(52, Number(document.getElementById("pl-weeks")?.value || 12)));
+        const hours = Math.max(1, Math.min(12, Number(document.getElementById("pl-hours")?.value || 3)));
+        const track = document.getElementById("pl-track")?.value || "Study Plan";
+        const level = document.getElementById("pl-level")?.value || "Intermediate";
+        const totalHrs = Math.round(weeks * 7 * hours);
+        const p1 = Math.max(1, Math.round(weeks * 0.45));
+        const p2 = Math.max(1, Math.round(weeks * 0.35));
+        const p3 = Math.max(1, weeks - p1 - p2);
+        const ratios =
+          level === "Foundation"
+            ? [0.6, 0.25, 0.15]
+            : level === "Mock Sprint"
+            ? [0.2, 0.45, 0.35]
+            : [0.4, 0.4, 0.2];
+        const blocks = [
+          {
+            badge: `Weeks 1–${p1}`,
+            title: `${track} Concepts & Syllabus`,
+            hrs: `${(hours * ratios[0]).toFixed(1)} hrs/day · ${(totalHrs * ratios[0]).toFixed(0)} total hrs`,
+          },
+          {
+            badge: `Weeks ${p1 + 1}–${p1 + p2}`,
+            title: "Active Recall & Problem Drills",
+            hrs: `${(hours * ratios[1]).toFixed(1)} hrs/day · ${(totalHrs * ratios[1]).toFixed(0)} total hrs`,
+          },
+          {
+            badge: `Weeks ${p1 + p2 + 1}–${weeks}`,
+            title: "Timed Mocks, Quick Notes & Audit",
+            hrs: `${(hours * ratios[2]).toFixed(1)} hrs/day · ${(totalHrs * ratios[2]).toFixed(0)} total hrs`,
+          },
+        ];
+        plannerOut.innerHTML = blocks
+          .map(
+            (b) => `
+          <div class="comment-box">
+            <span class="pill-vc pill-blue" style="margin-bottom: 6px;">${b.badge}</span>
+            <div style="font-weight: 700; margin-bottom: 4px;">${b.title}</div>
+            <div style="font-size: 0.85rem; color: var(--muted);">${b.hrs}</div>
+          </div>`
+          )
+          .join("");
+      };
+      if (plannerForm) {
+        plannerForm.addEventListener("submit", function (e) {
+          e.preventDefault();
+          renderStudyPlan();
+          showToast("Study schedule updated!");
+        });
+        renderStudyPlan();
+      }
+
+      const offerForm = document.getElementById("vc-offer-form");
+      const offerOut = document.getElementById("vc-offer-output");
+      const renderOffers = () => {
+        if (!offerOut) return;
+        const cur = document.getElementById("off-currency")?.value || "₹";
+        const fmt = (n) => `${cur}${Number(n || 0).toLocaleString("en-IN")}`;
+        const aName = document.getElementById("off-a-name")?.value || "Option A";
+        const aBase = Number(document.getElementById("off-a-base")?.value || 0);
+        const aBonus = Number(document.getElementById("off-a-bonus")?.value || 0);
+        const aVar = Number(document.getElementById("off-a-var")?.value || 0);
+        const bName = document.getElementById("off-b-name")?.value || "Option B";
+        const bBase = Number(document.getElementById("off-b-base")?.value || 0);
+        const bBonus = Number(document.getElementById("off-b-bonus")?.value || 0);
+        const bVar = Number(document.getElementById("off-b-var")?.value || 0);
+        const aYr1 = aBase + aBonus + aVar;
+        const bYr1 = bBase + bBonus + bVar;
+        const aRec = aBase + aVar;
+        const bRec = bBase + bVar;
+        offerOut.innerHTML = [
+          { name: aName, yr1: aYr1, rec: aRec, win: aYr1 >= bYr1 },
+          { name: bName, yr1: bYr1, rec: bRec, win: bYr1 > aYr1 },
+        ]
+          .map(
+            (o) => `
+          <div class="comment-box">
+            <div class="meta-row" style="margin-bottom: 6px;">
+              <strong>${o.name}</strong>
+              <span class="pill-vc ${o.win ? "pill-green" : "pill-blue"}">${o.win ? "Higher 1st-Yr Cash" : "Compare Option"}</span>
+            </div>
+            <div>Year 1 Total Cash: <strong>${fmt(o.yr1)}</strong></div>
+            <div style="color: var(--muted); font-size: 0.86rem;">Recurring Annual (Base + Var): ${fmt(o.rec)}</div>
+          </div>`
+          )
+          .join("");
+      };
+      if (offerForm) {
+        offerForm.addEventListener("submit", function (e) {
+          e.preventDefault();
+          renderOffers();
+        });
+        renderOffers();
+      }
+
+      const ctcForm = document.getElementById("vc-ctc-form");
+      const ctcOut = document.getElementById("vc-ctc-output");
+      const renderCtc = () => {
+        if (!ctcOut) return;
+        const ctc = Math.max(0, Number(document.getElementById("ctc-annual")?.value || 0));
+        const varPct = Math.max(0, Math.min(50, Number(document.getElementById("ctc-var-pct")?.value || 0)));
+        const pfMode = document.getElementById("ctc-pf-mode")?.value || "capped";
+        const fixed = ctc * (1 - varPct / 100);
+        const basic = fixed * 0.4;
+        const empPf = pfMode === "capped" ? 21600 : Math.round(basic * 0.12);
+        const taxable = Math.max(0, fixed - 75000);
+        let tax = 0;
+        if (taxable > 1200000) {
+          const slabs = [
+            [400000, 0],
+            [400000, 0.05],
+            [400000, 0.1],
+            [400000, 0.15],
+            [400000, 0.2],
+            [400000, 0.25],
+          ];
+          let rem = taxable;
+          for (const [cap, rate] of slabs) {
+            const slice = Math.min(rem, cap);
+            tax += slice * rate;
+            rem -= slice;
+            if (rem <= 0) break;
+          }
+          if (rem > 0) tax += rem * 0.3;
+          tax = Math.round(tax * 1.04);
+        }
+        const annualInHand = Math.max(0, Math.round(fixed - empPf * 2 - tax));
+        const monthlyInHand = Math.round(annualInHand / 12);
+        ctcOut.innerHTML = `
+          <div class="stat-tile"><div class="stat-num">₹${monthlyInHand.toLocaleString("en-IN")}</div><div class="stat-label">Est. Monthly In-Hand</div></div>
+          <div class="stat-tile"><div class="stat-num">₹${annualInHand.toLocaleString("en-IN")}</div><div class="stat-label">Annual Fixed Net</div></div>
+          <div class="stat-tile"><div class="stat-num">₹${Math.round(tax).toLocaleString("en-IN")}</div><div class="stat-label">Annual Income Tax</div></div>
+          <div class="stat-tile"><div class="stat-num">₹${Math.round(empPf * 2).toLocaleString("en-IN")}</div><div class="stat-label">Employer + Emp EPF/yr</div></div>
+        `;
+      };
+      if (ctcForm) {
+        ctcForm.addEventListener("submit", function (e) {
+          e.preventDefault();
+          renderCtc();
+        });
+        renderCtc();
+      }
+    }
+
+    // Recent Links & Export/Import Backup (/tools)
+    const recentList = document.getElementById("vc-recent-list");
+    const renderRecent = () => {
+      if (!recentList) return;
+      try {
+        const items = JSON.parse(localStorage.getItem(LOCAL_RECENT_KEY) || "[]");
+        if (!items.length) {
+          recentList.innerHTML = `<div class="vc-mono-meta" style="color: var(--muted);">Open any resource inside /prep notebooks to track your recent study trail locally.</div>`;
+          return;
+        }
+        recentList.innerHTML = items
+          .map(
+            (r) => `
+          <a href="${r.url}" target="_blank" rel="noopener" class="practice-track-row">
+            <span><strong>${r.title}</strong> · ${r.category}</span>
+            <span class="vc-mono-meta">${r.at} ↗</span>
+          </a>`
+          )
+          .join("");
+      } catch (err) {}
+    };
+    renderRecent();
+
+    const clearRecentBtn = document.getElementById("vc-clear-recent-btn");
+    if (clearRecentBtn) {
+      clearRecentBtn.addEventListener("click", function () {
+        localStorage.removeItem(LOCAL_RECENT_KEY);
+        renderRecent();
+        showToast("Cleared recent study history");
+      });
+    }
+
+    const exportBtn = document.getElementById("vc-export-backup-btn");
+    if (exportBtn) {
+      exportBtn.addEventListener("click", function () {
+        const payload = {
+          roadmap: JSON.parse(localStorage.getItem(LOCAL_ROADMAP_KEY) || "[]"),
+          practice: JSON.parse(localStorage.getItem(LOCAL_PRACTICE_KEY) || "{}"),
+          recent: JSON.parse(localStorage.getItem(LOCAL_RECENT_KEY) || "[]"),
+          exportedAt: new Date().toISOString(),
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "vishwaconnect-prep-backup.json";
+        a.click();
+        URL.revokeObjectURL(a.href);
+        showToast("Exported prep progress backup");
+      });
+    }
+
+    const importInput = document.getElementById("vc-import-backup-input");
+    if (importInput) {
+      importInput.addEventListener("change", function () {
+        const file = importInput.files && importInput.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function () {
+          try {
+            const parsed = JSON.parse(String(reader.result || "{}"));
+            if (Array.isArray(parsed.roadmap)) {
+              localStorage.setItem(LOCAL_ROADMAP_KEY, JSON.stringify(parsed.roadmap));
+            }
+            if (parsed.practice && typeof parsed.practice === "object") {
+              localStorage.setItem(LOCAL_PRACTICE_KEY, JSON.stringify(parsed.practice));
+            }
+            if (Array.isArray(parsed.recent)) {
+              localStorage.setItem(LOCAL_RECENT_KEY, JSON.stringify(parsed.recent));
+            }
+            renderRecent();
+            showToast("Backup restored cleanly!");
+          } catch (err) {
+            showToast("Invalid JSON backup file");
+          }
+        };
+        reader.readAsText(file);
+      });
+    }
+
+    // Global Quick Search Command Modal (Ctrl+K / Cmd+K)
+    const cmdModal = document.getElementById("vc-cmd-modal");
+    const cmdOpen = document.getElementById("vc-search-open");
+    const cmdClose = document.getElementById("vc-cmd-close");
+    const cmdInput = document.getElementById("vc-cmd-input");
+    const cmdResults = document.getElementById("vc-cmd-results");
+    let cachedSearchItems = null;
+
+    const renderCmdResults = (query) => {
+      if (!cmdResults || !cachedSearchItems) return;
+      const q = String(query || "").trim().toLowerCase();
+      const hits = cachedSearchItems
+        .filter((item) =>
+          !q || `${item.type} ${item.title} ${item.sub}`.toLowerCase().includes(q)
+        )
+        .slice(0, 14);
+      if (!hits.length) {
+        cmdResults.innerHTML = `<div class="vc-mono-meta" style="padding: 10px;">No matching topics, exams, or notebooks found.</div>`;
+        return;
+      }
+      cmdResults.innerHTML = hits
+        .map(
+          (item) => `
+        <a href="${item.url}" class="vc-cmd-item">
+          <div>
+            <div style="font-weight: 600; font-size: 0.9rem;">${item.title}</div>
+            <div class="vc-mono-meta">${item.sub}</div>
+          </div>
+          <span class="pill-vc pill-blue">${item.type}</span>
+        </a>`
+        )
+        .join("");
+    };
+
+    const openCmdPalette = async () => {
+      if (!cmdModal) return;
+      cmdModal.hidden = false;
+      if (cmdInput) {
+        cmdInput.value = "";
+        cmdInput.focus();
+      }
+      if (!cachedSearchItems) {
+        try {
+          const res = await fetch("/api/search-index");
+          const data = await res.json();
+          cachedSearchItems = data.items || [];
+        } catch (err) {
+          cachedSearchItems = [];
+        }
+      }
+      renderCmdResults("");
+    };
+
+    const closeCmdPalette = () => {
+      if (cmdModal) cmdModal.hidden = true;
+    };
+
+    if (cmdOpen) cmdOpen.addEventListener("click", openCmdPalette);
+    if (cmdClose) cmdClose.addEventListener("click", closeCmdPalette);
+    if (cmdModal) {
+      cmdModal.addEventListener("click", function (e) {
+        if (e.target === cmdModal) closeCmdPalette();
+      });
+    }
+    if (cmdInput) {
+      cmdInput.addEventListener("input", function () {
+        renderCmdResults(cmdInput.value);
+      });
+    }
+    document.addEventListener("keydown", function (e) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        if (cmdModal && !cmdModal.hidden) closeCmdPalette();
+        else openCmdPalette();
+      } else if (e.key === "Escape" && cmdModal && !cmdModal.hidden) {
+        closeCmdPalette();
+      }
+    });
   });
 })();

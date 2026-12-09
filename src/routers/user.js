@@ -201,6 +201,26 @@ async function renderAnswersPage(req, res, { paramUserId = "" }) {
 
 const HOME_ECOSYSTEM_CARDS = [
   {
+    id: "card_prep",
+    tracks: ["tech", "design", "finance", "law-civil", "medical-psych", "phd-abroad"],
+    pillClass: "pill-blue",
+    badge: "PrepKit Notebooks",
+    title: "Study Notebooks, Syllabi & Quick Notes",
+    description:
+      "Clean 3-tab subject workspaces combining tickable syllabi, pre-exam revision quick notes, and study planner tools across all disciplines.",
+    url: "/prep",
+  },
+  {
+    id: "card_tools",
+    tracks: ["tech", "design", "finance", "law-civil", "medical-psych", "phd-abroad"],
+    pillClass: "pill-purple",
+    badge: "Calculators & Planner",
+    title: "Prep Tools: Study Planner, Offer & CTC",
+    description:
+      "Generate weekly hour-by-hour prep schedules, compare job offers or fellowships in any currency, and estimate India CTC to monthly in-hand pay.",
+    url: "/tools",
+  },
+  {
     id: "card_practice",
     tracks: ["tech", "design", "finance", "law-civil", "medical-psych", "phd-abroad"],
     pillClass: "pill-green",

@@ -6,6 +6,8 @@
         <div style="font-size: 0.8rem; margin-top: 4px;">Built for students worldwide · Originating from VCACS Pune</div>
       </div>
       <div class="tags-row">
+        <a class="vc-nav-link" href="/prep">Study Notebooks</a>
+        <a class="vc-nav-link" href="/tools">Prep Tools</a>
         <a class="vc-nav-link" href="/notifications">Alerts &amp; Scholarships</a>
         <a class="vc-nav-link" href="/practice">Free Practice Arena</a>
         <a class="vc-nav-link" href="/exams">Competitive Exams</a>
@@ -24,6 +26,16 @@
       </div>
     </div>
   </footer>
+  <div id="vc-cmd-modal" class="vc-cmd-modal" role="dialog" aria-modal="true" aria-labelledby="vc-cmd-label" hidden>
+    <div class="vc-cmd-dialog">
+      <div class="vc-cmd-header">
+        <span id="vc-cmd-label" class="vc-mono-meta">QUICK NAVIGATION · CTRL+K</span>
+        <button type="button" id="vc-cmd-close" class="btn-vc btn-vc-secondary btn-vc-sm" aria-label="Close quick search">Esc</button>
+      </div>
+      <input type="search" id="vc-cmd-input" class="input-vc" placeholder="Jump to DSA, GATE, USMLE, CA, Study Planner, Mentors..." autocomplete="off" />
+      <div id="vc-cmd-results" class="vc-cmd-results"></div>
+    </div>
+  </div>
   <script src="/js/ecosystem.js"></script>
 </body>
 </html>

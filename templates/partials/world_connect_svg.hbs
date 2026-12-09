@@ -1,7 +1,7 @@
-<div class="world-connect-card" aria-label="Minimal animated globe illustration showing global student communities connecting and exploring together">
+<div class="world-connect-card" aria-label="Minimal animated globe illustration showing global student communities connecting and exploring together with Books, Laptop, Maths, Physics, Law and Medical disciplines">
   <div class="world-connect-header">
     <span class="pill-vc pill-green">● Live Global Mesh</span>
-    <span style="font-size: 0.78rem; color: var(--muted); font-weight: 600;">Explore Together · Zero Borders</span>
+    <span class="world-connect-sub">Books · Code · Maths · Physics · Law · Medical</span>
   </div>
   <svg
     class="world-connect-svg"
@@ -12,14 +12,14 @@
     <title id="wc-svg-title">World Connect — Global Students Exploring Together</title>
     <defs>
       <radialGradient id="wcGlobeGlow" cx="50%" cy="48%" r="46%">
-        <stop offset="0%" stop-color="rgba(34, 197, 94, 0.22)" />
-        <stop offset="62%" stop-color="rgba(56, 189, 248, 0.1)" />
-        <stop offset="100%" stop-color="rgba(167, 139, 250, 0)" />
+        <stop offset="0%" stop-color="rgba(129, 140, 248, 0.34)" />
+        <stop offset="62%" stop-color="rgba(99, 102, 241, 0.14)" />
+        <stop offset="100%" stop-color="rgba(129, 140, 248, 0)" />
       </radialGradient>
       <linearGradient id="wcArcGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stop-color="#22c55e" />
-        <stop offset="50%" stop-color="#38bdf8" />
-        <stop offset="100%" stop-color="#a78bfa" />
+        <stop offset="0%" stop-color="#c7d2fe" />
+        <stop offset="50%" stop-color="#818cf8" />
+        <stop offset="100%" stop-color="#f8fafc" />
       </linearGradient>
     </defs>
 
@@ -27,68 +27,84 @@
     <circle cx="210" cy="155" r="126" fill="url(#wcGlobeGlow)" />
 
     <!-- Outer dashed orbital rings -->
-    <circle class="wc-orbit wc-orbit-slow" cx="210" cy="155" r="112" fill="none" stroke="rgba(56, 189, 248, 0.28)" stroke-width="1.2" stroke-dasharray="6 8" />
-    <ellipse class="wc-orbit wc-orbit-rev" cx="210" cy="155" rx="146" ry="58" transform="rotate(-14 210 155)" fill="none" stroke="rgba(167, 139, 250, 0.34)" stroke-width="1.2" stroke-dasharray="5 7" />
+    <circle class="wc-orbit wc-orbit-slow" cx="210" cy="155" r="112" fill="none" stroke="rgba(165, 180, 252, 0.34)" stroke-width="1.2" stroke-dasharray="6 8" />
+    <ellipse class="wc-orbit wc-orbit-rev" cx="210" cy="155" rx="148" ry="58" transform="rotate(-14 210 155)" fill="none" stroke="rgba(255, 255, 255, 0.28)" stroke-width="1.2" stroke-dasharray="5 7" />
 
     <!-- Core globe sphere & minimal meridians -->
-    <circle cx="210" cy="155" r="78" fill="rgba(56, 189, 248, 0.06)" stroke="url(#wcArcGrad)" stroke-width="1.8" />
-    <ellipse cx="210" cy="155" rx="38" ry="78" fill="none" stroke="rgba(148, 163, 184, 0.28)" stroke-width="1.1" />
-    <line x1="132" y1="155" x2="288" y2="155" stroke="rgba(148, 163, 184, 0.26)" stroke-width="1.1" />
-    <path d="M 146 116 Q 210 132 274 116" fill="none" stroke="rgba(148, 163, 184, 0.24)" stroke-width="1.1" />
-    <path d="M 146 194 Q 210 178 274 194" fill="none" stroke="rgba(148, 163, 184, 0.24)" stroke-width="1.1" />
+    <circle cx="210" cy="155" r="76" fill="rgba(255, 255, 255, 0.05)" stroke="url(#wcArcGrad)" stroke-width="1.8" />
+    <ellipse cx="210" cy="155" rx="37" ry="76" fill="none" stroke="rgba(255, 255, 255, 0.22)" stroke-width="1.1" />
+    <line x1="134" y1="155" x2="286" y2="155" stroke="rgba(255, 255, 255, 0.22)" stroke-width="1.1" />
+    <path d="M 148 117 Q 210 133 272 117" fill="none" stroke="rgba(255, 255, 255, 0.2)" stroke-width="1.1" />
+    <path d="M 148 193 Q 210 177 272 193" fill="none" stroke="rgba(255, 255, 255, 0.2)" stroke-width="1.1" />
 
-    <!-- Animated curved student connection bridges across continents -->
-    <path class="wc-bridge" d="M 88 86 Q 170 46 254 112" fill="none" stroke="#22c55e" stroke-width="2" stroke-dasharray="6 6" />
-    <path class="wc-bridge wc-bridge-delay" d="M 254 112 Q 332 104 344 198" fill="none" stroke="#38bdf8" stroke-width="2" stroke-dasharray="6 6" />
-    <path class="wc-bridge" d="M 88 86 Q 76 172 126 238" fill="none" stroke="#a78bfa" stroke-width="2" stroke-dasharray="6 6" />
-    <path class="wc-bridge wc-bridge-delay" d="M 126 238 Q 225 268 344 198" fill="none" stroke="#f59e0b" stroke-width="1.8" stroke-dasharray="6 6" />
-    <path class="wc-bridge" d="M 210 155 Q 152 120 88 86" fill="none" stroke="rgba(34, 197, 94, 0.7)" stroke-width="1.5" stroke-dasharray="4 5" />
+    <!-- Animated curved student connection bridges -->
+    <path class="wc-bridge" d="M 88 86 Q 170 46 254 112" fill="none" stroke="#a5b4fc" stroke-width="1.9" stroke-dasharray="6 6" />
+    <path class="wc-bridge wc-bridge-delay" d="M 254 112 Q 332 104 344 198" fill="none" stroke="#e2e8f0" stroke-width="1.8" stroke-dasharray="6 6" />
+    <path class="wc-bridge" d="M 88 86 Q 76 172 126 238" fill="none" stroke="#818cf8" stroke-width="1.9" stroke-dasharray="6 6" />
+    <path class="wc-bridge wc-bridge-delay" d="M 126 238 Q 225 268 344 198" fill="none" stroke="#c7d2fe" stroke-width="1.8" stroke-dasharray="6 6" />
 
-    <!-- Center hub node (India / Campus Core) -->
+    <!-- Genuine Academic Icon Satellites orbiting the globe -->
+    <!-- Maths (Sigma) & Books at Top Orbit -->
+    <g class="wc-float-badge" transform="translate(194, 48)">
+      <circle cx="16" cy="16" r="14" class="wc-icon-sat" />
+      <path d="M21 10 H11 L16 16 L11 22 H21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+    </g>
+    <!-- Physics Atom Left -->
+    <g class="wc-node-pulse" transform="translate(56, 146)">
+      <circle cx="16" cy="16" r="14" class="wc-icon-sat" />
+      <ellipse cx="16" cy="16" rx="9" ry="3.5" transform="rotate(30 16 16)" fill="none" stroke="currentColor" stroke-width="1.3" />
+      <ellipse cx="16" cy="16" rx="9" ry="3.5" transform="rotate(-30 16 16)" fill="none" stroke="currentColor" stroke-width="1.3" />
+      <circle cx="16" cy="16" r="1.8" fill="currentColor" />
+    </g>
+    <!-- Books Right -->
+    <g class="wc-node-pulse wc-delay-1" transform="translate(332, 128)">
+      <circle cx="16" cy="16" r="14" class="wc-icon-sat" />
+      <path d="M8 12 C11 10.5, 14 11, 16 12.5 C18 11, 21 10.5, 24 12 V22 C21 20.5, 18 21, 16 22.5 C14 21, 11 20.5, 8 22 Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" />
+      <line x1="16" y1="12.5" x2="16" y2="22.5" stroke="currentColor" stroke-width="1.3" />
+    </g>
+
+    <!-- Region Hubs with Academic Chips -->
     <g class="wc-node-pulse">
-      <circle cx="254" cy="112" r="14" fill="rgba(34, 197, 94, 0.16)" />
-      <circle cx="254" cy="112" r="6" fill="#22c55e" stroke="#0f172a" stroke-width="2" />
+      <circle cx="254" cy="112" r="12" fill="rgba(129, 140, 248, 0.25)" />
+      <circle cx="254" cy="112" r="5" fill="#818cf8" stroke="#f8fafc" stroke-width="1.6" />
     </g>
     <g class="wc-float-badge">
-      <rect x="242" y="72" width="128" height="28" rx="14" class="wc-chip-bg" />
-      <text x="306" y="90" text-anchor="middle" class="wc-chip-text">India · Mentors &amp; Exams</text>
+      <rect x="242" y="72" width="132" height="27" rx="13.5" class="wc-chip-bg" />
+      <text x="308" y="89.5" text-anchor="middle" class="wc-chip-text">India · Mentors &amp; Exams</text>
     </g>
 
-    <!-- North America / Tech & Study Abroad Node -->
     <g class="wc-node-pulse wc-delay-1">
-      <circle cx="88" cy="86" r="13" fill="rgba(56, 189, 248, 0.18)" />
-      <circle cx="88" cy="86" r="5.5" fill="#38bdf8" stroke="#0f172a" stroke-width="2" />
+      <circle cx="88" cy="86" r="12" fill="rgba(255, 255, 255, 0.22)" />
+      <circle cx="88" cy="86" r="5" fill="#c7d2fe" stroke="#0f172a" stroke-width="1.6" />
     </g>
     <g class="wc-float-badge wc-float-slow">
-      <rect x="18" y="42" width="124" height="28" rx="14" class="wc-chip-bg" />
-      <text x="80" y="60" text-anchor="middle" class="wc-chip-text">US / Canada · PhD &amp; CS</text>
+      <rect x="18" y="42" width="130" height="27" rx="13.5" class="wc-chip-bg" />
+      <text x="83" y="59.5" text-anchor="middle" class="wc-chip-text">US / CA · Laptop &amp; PhD</text>
     </g>
 
-    <!-- Europe / Design & Research Node -->
     <g class="wc-node-pulse wc-delay-2">
-      <circle cx="126" cy="238" r="12" fill="rgba(167, 139, 250, 0.2)" />
-      <circle cx="126" cy="238" r="5.5" fill="#a78bfa" stroke="#0f172a" stroke-width="2" />
+      <circle cx="126" cy="238" r="11" fill="rgba(165, 180, 252, 0.25)" />
+      <circle cx="126" cy="238" r="5" fill="#818cf8" stroke="#f8fafc" stroke-width="1.6" />
     </g>
     <g class="wc-float-badge">
-      <rect x="26" y="256" width="142" height="28" rx="14" class="wc-chip-bg" />
-      <text x="97" y="274" text-anchor="middle" class="wc-chip-text">EU / UK · Design &amp; Law</text>
+      <rect x="22" y="256" width="146" height="27" rx="13.5" class="wc-chip-bg" />
+      <text x="95" y="273.5" text-anchor="middle" class="wc-chip-text">EU / UK · Law &amp; Design</text>
     </g>
 
-    <!-- APAC / Finance & Startup Node -->
     <g class="wc-node-pulse wc-delay-1">
-      <circle cx="344" cy="198" r="12" fill="rgba(245, 158, 11, 0.2)" />
-      <circle cx="344" cy="198" r="5.5" fill="#f59e0b" stroke="#0f172a" stroke-width="2" />
+      <circle cx="344" cy="198" r="11" fill="rgba(255, 255, 255, 0.22)" />
+      <circle cx="344" cy="198" r="5" fill="#c7d2fe" stroke="#0f172a" stroke-width="1.6" />
     </g>
     <g class="wc-float-badge wc-float-slow">
-      <rect x="256" y="220" width="144" height="28" rx="14" class="wc-chip-bg" />
-      <text x="328" y="238" text-anchor="middle" class="wc-chip-text">APAC · Finance &amp; Startups</text>
+      <rect x="252" y="220" width="148" height="27" rx="13.5" class="wc-chip-bg" />
+      <text x="326" y="237.5" text-anchor="middle" class="wc-chip-text">APAC · Medical &amp; Finance</text>
     </g>
 
-    <!-- Central Student Explorer Emblem -->
-    <circle cx="210" cy="155" r="22" class="wc-center-pill" />
+    <!-- Central VC Core -->
+    <circle cx="210" cy="155" r="21" class="wc-center-pill" />
     <text x="210" y="159" text-anchor="middle" class="wc-center-text">VC</text>
   </svg>
   <div class="world-connect-footer">
-    <span>🌐 Peers &amp; mentors across departments exploring together</span>
+    <span>🌐 Books · Laptops · Maths · Physics · Law · Medical Connected</span>
   </div>
 </div>

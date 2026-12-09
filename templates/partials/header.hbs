@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="/css/ecosystem.css" />
 </head>
 <body data-authed="{{#if currentUser}}true{{else}}false{{/if}}">
+  {{>ambient_world_bg}}
   <header class="vc-header">
     <div class="container-vc vc-nav">
       <a class="vc-brand" href="/">
@@ -26,13 +27,15 @@
 
       <ul class="vc-nav-links" id="vc-nav-links">
         <li class="vc-nav-item">
-          <button type="button" class="vc-nav-link {{#if (eq activeNav 'placement')}}active{{/if}}{{#if (eq activeNav 'exams')}}active{{/if}}{{#if (eq activeNav 'practice')}}active{{/if}}{{#if (eq activeNav 'resources')}}active{{/if}}{{#if (eq activeNav 'blogs')}}active{{/if}}" data-dropdown-toggle>
+          <button type="button" class="vc-nav-link {{#if (eq activeNav 'prep')}}active{{/if}}{{#if (eq activeNav 'tools')}}active{{/if}}{{#if (eq activeNav 'placement')}}active{{/if}}{{#if (eq activeNav 'exams')}}active{{/if}}{{#if (eq activeNav 'practice')}}active{{/if}}{{#if (eq activeNav 'resources')}}active{{/if}}{{#if (eq activeNav 'blogs')}}active{{/if}}" data-dropdown-toggle>
             Learn ▾
           </button>
           <div class="vc-dropdown">
-            <a href="/notifications" class="{{#if (eq activeNav 'notifications')}}active{{/if}}">🔔 Live Exam &amp; Scholarship Alerts</a>
+            <a href="/prep" class="{{#if (eq activeNav 'prep')}}active{{/if}}">Study Notebooks &amp; Quick Notes</a>
+            <a href="/tools" class="{{#if (eq activeNav 'tools')}}active{{/if}}">Prep Tools (Planner, Offers &amp; CTC)</a>
             <a href="/practice" class="{{#if (eq activeNav 'practice')}}active{{/if}}">Free Practice Arena &amp; Plan Analyzer</a>
             <a href="/exams" class="{{#if (eq activeNav 'exams')}}active{{/if}}">Competitive Exams (GMAT/GRE/CAT/GATE/CA/Law/Med)</a>
+            <a href="/notifications" class="{{#if (eq activeNav 'notifications')}}active{{/if}}">🔔 Live Exam &amp; Scholarship Alerts</a>
             <a href="/placement" class="{{#if (eq activeNav 'placement')}}active{{/if}}">Placement &amp; Career Roadmaps</a>
             <a href="/resources" class="{{#if (eq activeNav 'resources')}}active{{/if}}">YouTube, Free &amp; Paid Resources</a>
             <a href="/blogs" class="{{#if (eq activeNav 'blogs')}}active{{/if}}">Learning Blogs</a>
@@ -89,6 +92,10 @@
       </ul>
 
       <div class="vc-nav-actions">
+        <button type="button" id="vc-search-open" class="vc-search-pill desktop-only" title="Quick Search (Ctrl+K)" aria-label="Quick Search Ctrl+K">
+          <span>Search</span>
+          <kbd>Ctrl K</kbd>
+        </button>
         <a href="/notifications" class="vc-theme-btn" title="Live Exam &amp; Scholarship Alerts" aria-label="Live Exam and Scholarship Alerts">🔔</a>
         <button type="button" id="theme-toggle" class="vc-theme-btn" aria-label="Toggle theme">☀️</button>
         {{#if currentUser}}

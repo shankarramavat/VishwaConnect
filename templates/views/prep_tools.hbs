@@ -1,0 +1,171 @@
+{{>header}}
+
+<section class="page-hero">
+  <div class="container-vc">
+    <div class="vc-mono-meta" style="margin-bottom: 10px;">
+      <a href="/" style="color: var(--muted);">Home</a> / <a href="/prep" style="color: var(--muted);">Study Notebooks</a> / <span>Prep Tools</span>
+    </div>
+    <div class="hero-eyebrow">Interactive Browser Calculators · Study Schedule · Offer &amp; Stipend Comparer · CTC Estimator</div>
+    <h1 class="hero-title">Student Planning &amp; Career Decision Tools</h1>
+    <p class="hero-subtitle">Generate realistic weekly study schedules, compare job offers or fellowships across currencies, calculate monthly Indian take-home salary, and manage local study history backups — all inside one clean workspace.</p>
+  </div>
+</section>
+
+<section class="section-block">
+  <div class="container-vc">
+    <div class="prep-tabs" role="tablist" aria-label="Prep tools navigation">
+      <button type="button" class="btn-vc btn-vc-primary" data-tool-tab="planner">1. Study Planner</button>
+      <button type="button" class="btn-vc btn-vc-secondary" data-tool-tab="offers">2. Offer Comparer</button>
+      <button type="button" class="btn-vc btn-vc-secondary" data-tool-tab="ctc">3. India CTC → In-Hand</button>
+    </div>
+
+    <!-- Tool 1: Study Planner Generator -->
+    <div class="card-vc" data-tool-panel="planner" id="planner">
+      <div class="meta-row">
+        <div>
+          <h2 style="margin: 0;">Weekly Study Schedule Generator</h2>
+          <p style="margin: 4px 0 0; color: var(--muted); font-size: 0.9rem;">Turn your available hours and target timeframe into balanced Theory, Active Practice &amp; Revision blocks.</p>
+        </div>
+      </div>
+
+      <form id="vc-planner-form" class="form-grid">
+        <div class="field-vc">
+          <label for="pl-weeks">Preparation Weeks (4–52)</label>
+          <input class="input-vc" id="pl-weeks" type="number" min="4" max="52" value="12" />
+        </div>
+        <div class="field-vc">
+          <label for="pl-hours">Daily Study Hours (1–12)</label>
+          <input class="input-vc" id="pl-hours" type="number" min="1" max="12" step="0.5" value="3" />
+        </div>
+        <div class="field-vc">
+          <label for="pl-track">Primary Stream / Goal</label>
+          <select class="select-vc" id="pl-track">
+            <option value="Software & GATE">Software, DSA &amp; GATE</option>
+            <option value="Finance, CA & MBA">Finance, CA, CFA &amp; MBA CAT</option>
+            <option value="Law & Civil Services">Law &amp; UPSC / State PSC</option>
+            <option value="Medical & Psychology">Medical (NEET/USMLE) &amp; Psychology</option>
+            <option value="UI/UX & Product Design">UI/UX &amp; Product Design</option>
+            <option value="PhD & Study Abroad">PhD &amp; Study Abroad</option>
+          </select>
+        </div>
+        <div class="field-vc">
+          <label for="pl-level">Current Readiness Level</label>
+          <select class="select-vc" id="pl-level">
+            <option value="Foundation">Foundation (Concepts First)</option>
+            <option value="Intermediate" selected>Intermediate (50% Concepts + 50% Drills)</option>
+            <option value="Mock Sprint">Exam Sprint (Timed Mocks + Review)</option>
+          </select>
+        </div>
+        <div class="field-vc">
+          <button type="submit" class="btn-vc btn-vc-primary" style="height: 42px;">Generate Plan</button>
+        </div>
+      </form>
+
+      <div id="vc-planner-output" class="grid-auto-3" style="margin-top: 8px;"></div>
+    </div>
+
+    <!-- Tool 2: Offer & Fellowship Comparer -->
+    <div class="card-vc" data-tool-panel="offers" id="offers" hidden>
+      <div class="meta-row">
+        <div>
+          <h2 style="margin: 0;">Offer &amp; Fellowship Comparer</h2>
+          <p style="margin: 4px 0 0; color: var(--muted); font-size: 0.9rem;">Compare total 1st-year cash compensation against recurring annual pay cleanly in any currency.</p>
+        </div>
+      </div>
+
+      <form id="vc-offer-form" class="grid-auto-3">
+        <div class="comment-box" style="display: flex; flex-direction: column; gap: 10px;">
+          <strong>Option A</strong>
+          <input class="input-vc" id="off-a-name" value="Company / Stipend A" placeholder="Company or University" />
+          <input class="input-vc" id="off-a-base" type="number" value="1200000" placeholder="Annual Base" />
+          <input class="input-vc" id="off-a-bonus" type="number" value="150000" placeholder="Joining Bonus (Yr 1)" />
+          <input class="input-vc" id="off-a-var" type="number" value="100000" placeholder="Annual Variable / Grant" />
+        </div>
+        <div class="comment-box" style="display: flex; flex-direction: column; gap: 10px;">
+          <strong>Option B</strong>
+          <input class="input-vc" id="off-b-name" value="Company / Stipend B" placeholder="Company or University" />
+          <input class="input-vc" id="off-b-base" type="number" value="1350000" placeholder="Annual Base" />
+          <input class="input-vc" id="off-b-bonus" type="number" value="50000" placeholder="Joining Bonus (Yr 1)" />
+          <input class="input-vc" id="off-b-var" type="number" value="120000" placeholder="Annual Variable / Grant" />
+        </div>
+        <div class="comment-box" style="display: flex; flex-direction: column; gap: 10px; justify-content: space-between;">
+          <div>
+            <strong>Currency &amp; Summary</strong>
+            <div class="field-vc" style="margin-top: 8px;">
+              <label for="off-currency">Currency Symbol</label>
+              <select class="select-vc" id="off-currency">
+                <option value="₹">INR (₹)</option>
+                <option value="$">USD ($)</option>
+                <option value="€">EUR (€)</option>
+                <option value="£">GBP (£)</option>
+              </select>
+            </div>
+          </div>
+          <button type="submit" class="btn-vc btn-vc-primary" style="width: 100%;">Compare Offers</button>
+        </div>
+      </form>
+
+      <div id="vc-offer-output" class="grid-auto-2" style="margin-top: 10px;"></div>
+    </div>
+
+    <!-- Tool 3: India CTC to In-Hand Calculator -->
+    <div class="card-vc" data-tool-panel="ctc" id="ctc" hidden>
+      <div class="meta-row">
+        <div>
+          <h2 style="margin: 0;">India CTC → Monthly In-Hand Estimator (FY 2025-26 New Regime)</h2>
+          <p style="margin: 4px 0 0; color: var(--muted); font-size: 0.9rem;">Estimates monthly take-home after Standard Deduction (₹75,000), Section 87A tax rebate (tax-free up to ₹12L taxable), and PF/Gratuity.</p>
+        </div>
+      </div>
+
+      <form id="vc-ctc-form" class="form-grid">
+        <div class="field-vc">
+          <label for="ctc-annual">Annual CTC (INR)</label>
+          <input class="input-vc" id="ctc-annual" type="number" value="1400000" min="100000" step="50000" />
+        </div>
+        <div class="field-vc">
+          <label for="ctc-var-pct">Variable / Bonus Share (%)</label>
+          <input class="input-vc" id="ctc-var-pct" type="number" value="10" min="0" max="40" />
+        </div>
+        <div class="field-vc">
+          <label for="ctc-pf-mode">PF Contribution</label>
+          <select class="select-vc" id="ctc-pf-mode">
+            <option value="capped">Standard EPF Capped (₹1,800/mo each)</option>
+            <option value="full12">12% of Basic (40% of Fixed)</option>
+          </select>
+        </div>
+        <div class="field-vc">
+          <button type="submit" class="btn-vc btn-vc-primary" style="height: 42px;">Calculate Take-Home</button>
+        </div>
+      </form>
+
+      <div id="vc-ctc-output" class="stats-bar" style="margin-top: 12px;"></div>
+    </div>
+
+    <!-- Recently Opened & Local Progress Backup -->
+    <div class="grid-auto-2" style="margin-top: 28px;" id="history">
+      <div class="card-vc">
+        <div class="meta-row">
+          <h3 style="margin: 0;">Recently Opened Study Links</h3>
+          <button type="button" class="btn-vc btn-vc-secondary btn-vc-sm" id="vc-clear-recent-btn">Clear History</button>
+        </div>
+        <div id="vc-recent-list" style="display: flex; flex-direction: column; gap: 8px;">
+          <div class="vc-mono-meta" style="color: var(--muted);">Open any resource inside /prep notebooks to track your recent study trail locally.</div>
+        </div>
+      </div>
+
+      <div class="card-vc">
+        <h3 style="margin: 0;">Backup &amp; Restore Browser Progress</h3>
+        <p style="margin: 0; color: var(--muted); font-size: 0.9rem;">Export your saved guest syllabus checks, practice tracker progress, and study trail as a JSON backup or restore on another device.</p>
+        <div class="tags-row">
+          <button type="button" class="btn-vc btn-vc-primary btn-vc-sm" id="vc-export-backup-btn">Export Progress JSON</button>
+          <label class="btn-vc btn-vc-secondary btn-vc-sm" style="cursor: pointer;">
+            Import Backup JSON
+            <input type="file" id="vc-import-backup-input" accept="application/json" hidden />
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+{{>footer}}

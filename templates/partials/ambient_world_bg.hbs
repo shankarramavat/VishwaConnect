@@ -1,0 +1,96 @@
+<div class="vc-ambient-canvas" aria-hidden="true">
+  <div class="vc-mesh-layer">
+    <span class="vc-mesh-orb vc-orb-1"></span>
+    <span class="vc-mesh-orb vc-orb-2"></span>
+    <span class="vc-mesh-orb vc-orb-3"></span>
+    <span class="vc-mesh-orb vc-orb-4"></span>
+  </div>
+
+  <svg
+    class="vc-ambient-world-svg"
+    viewBox="0 0 1440 900"
+    preserveAspectRatio="xMidYMid slice"
+    focusable="false"
+  >
+    <defs>
+      <radialGradient id="ambientGlobeCore" cx="50%" cy="48%" r="44%">
+        <stop offset="0%" stop-color="var(--indigo-glow)" stop-opacity="0.28" />
+        <stop offset="65%" stop-color="var(--indigo-soft)" stop-opacity="0.1" />
+        <stop offset="100%" stop-color="var(--indigo-glow)" stop-opacity="0" />
+      </radialGradient>
+      <linearGradient id="ambientBridgeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="var(--world-icon-accent)" stop-opacity="0.72" />
+        <stop offset="50%" stop-color="var(--world-icon)" stop-opacity="0.55" />
+        <stop offset="100%" stop-color="var(--world-icon-accent)" stop-opacity="0.72" />
+      </linearGradient>
+    </defs>
+
+    <circle cx="720" cy="440" r="340" fill="url(#ambientGlobeCore)" />
+    <circle cx="720" cy="440" r="245" fill="none" stroke="var(--world-stroke)" stroke-width="1.2" />
+    <ellipse cx="720" cy="440" rx="122" ry="245" fill="none" stroke="var(--world-stroke)" stroke-width="1" />
+    <ellipse cx="720" cy="440" rx="245" ry="96" fill="none" stroke="var(--world-stroke)" stroke-width="1" />
+    <circle class="wc-orbit-slow" cx="720" cy="440" r="320" fill="none" stroke="var(--world-stroke)" stroke-width="1.3" stroke-dasharray="10 14" />
+    <ellipse class="wc-orbit-rev" cx="720" cy="440" rx="460" ry="185" transform="rotate(-11 720 440)" fill="none" stroke="var(--world-stroke)" stroke-width="1.1" stroke-dasharray="7 12" />
+
+    <path class="wc-bridge" d="M 190 210 Q 450 130 720 440" fill="none" stroke="url(#ambientBridgeGrad)" stroke-width="1.8" stroke-dasharray="8 9" />
+    <path class="wc-bridge wc-bridge-delay" d="M 1235 190 Q 980 260 720 440" fill="none" stroke="url(#ambientBridgeGrad)" stroke-width="1.8" stroke-dasharray="8 9" />
+    <path class="wc-bridge" d="M 160 675 Q 430 620 720 440" fill="none" stroke="url(#ambientBridgeGrad)" stroke-width="1.8" stroke-dasharray="8 9" />
+    <path class="wc-bridge wc-bridge-delay" d="M 1275 685 Q 980 560 720 440" fill="none" stroke="url(#ambientBridgeGrad)" stroke-width="1.8" stroke-dasharray="8 9" />
+    <path class="wc-bridge" d="M 380 120 Q 720 70 1055 130" fill="none" stroke="var(--world-stroke)" stroke-width="1.3" stroke-dasharray="6 10" />
+    <path class="wc-bridge wc-bridge-delay" d="M 355 775 Q 720 825 1085 765" fill="none" stroke="var(--world-stroke)" stroke-width="1.3" stroke-dasharray="6 10" />
+
+    <!-- 1. Open Books Icon -->
+    <g class="vc-bg-icon-node wc-float-badge" transform="translate(154, 174)">
+      <circle cx="36" cy="36" r="34" fill="var(--world-node-fill)" stroke="var(--world-stroke)" stroke-width="1.3" />
+      <path d="M18 26 C24 23, 32 24, 36 27 C40 24, 48 23, 54 26 L54 48 C48 45, 40 46, 36 49 C32 46, 24 45, 18 48 Z" fill="none" stroke="var(--world-icon)" stroke-width="1.9" stroke-linejoin="round" />
+      <line x1="36" y1="27" x2="36" y2="49" stroke="var(--world-icon)" stroke-width="1.7" />
+      <line x1="23" y1="33" x2="31" y2="33" stroke="var(--world-icon-accent)" stroke-width="1.5" stroke-linecap="round" />
+      <line x1="23" y1="39" x2="31" y2="39" stroke="var(--world-icon-accent)" stroke-width="1.5" stroke-linecap="round" />
+      <line x1="41" y1="33" x2="49" y2="33" stroke="var(--world-icon-accent)" stroke-width="1.5" stroke-linecap="round" />
+    </g>
+
+    <!-- 2. Laptop / Engineering Terminal Icon -->
+    <g class="vc-bg-icon-node wc-float-badge wc-float-slow" transform="translate(1198, 154)">
+      <circle cx="36" cy="36" r="34" fill="var(--world-node-fill)" stroke="var(--world-stroke)" stroke-width="1.3" />
+      <rect x="20" y="22" width="32" height="21" rx="3" fill="none" stroke="var(--world-icon)" stroke-width="1.9" />
+      <path d="M15 47 L57 47 L53 51 L19 51 Z" fill="none" stroke="var(--world-icon)" stroke-width="1.7" stroke-linejoin="round" />
+      <path d="M31 29 L27 33 L31 37 M41 29 L45 33 L41 37" fill="none" stroke="var(--world-icon-accent)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+      <line x1="37" y1="28" x2="35" y2="38" stroke="var(--world-icon-accent)" stroke-width="1.5" stroke-linecap="round" />
+    </g>
+
+    <!-- 3. Maths Sigma Icon -->
+    <g class="vc-bg-icon-node wc-node-pulse" transform="translate(348, 86)">
+      <circle cx="32" cy="32" r="30" fill="var(--world-node-fill)" stroke="var(--world-stroke)" stroke-width="1.2" />
+      <path d="M43 20 L22 20 L33 32 L22 44 L43 44" fill="none" stroke="var(--world-icon)" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" />
+      <circle cx="47" cy="24" r="2" fill="var(--world-icon-accent)" />
+    </g>
+
+    <!-- 4. Physics Atom Orbital Icon -->
+    <g class="vc-bg-icon-node wc-node-pulse wc-delay-1" transform="translate(1024, 92)">
+      <circle cx="34" cy="34" r="31" fill="var(--world-node-fill)" stroke="var(--world-stroke)" stroke-width="1.2" />
+      <ellipse cx="34" cy="34" rx="20" ry="7.5" transform="rotate(30 34 34)" fill="none" stroke="var(--world-icon)" stroke-width="1.6" />
+      <ellipse cx="34" cy="34" rx="20" ry="7.5" transform="rotate(-30 34 34)" fill="none" stroke="var(--world-icon)" stroke-width="1.6" />
+      <ellipse cx="34" cy="34" rx="20" ry="7.5" transform="rotate(90 34 34)" fill="none" stroke="var(--world-icon-accent)" stroke-width="1.4" />
+      <circle cx="34" cy="34" r="3.4" fill="var(--world-icon-accent)" />
+    </g>
+
+    <!-- 5. Law Scales of Justice Icon -->
+    <g class="vc-bg-icon-node wc-float-badge wc-float-slow" transform="translate(126, 640)">
+      <circle cx="36" cy="36" r="34" fill="var(--world-node-fill)" stroke="var(--world-stroke)" stroke-width="1.3" />
+      <line x1="36" y1="18" x2="36" y2="52" stroke="var(--world-icon)" stroke-width="1.9" stroke-linecap="round" />
+      <line x1="25" y1="52" x2="47" y2="52" stroke="var(--world-icon)" stroke-width="2" stroke-linecap="round" />
+      <line x1="20" y1="24" x2="52" y2="24" stroke="var(--world-icon-accent)" stroke-width="1.9" stroke-linecap="round" />
+      <path d="M20 24 L14 37 L26 37 Z" fill="none" stroke="var(--world-icon)" stroke-width="1.4" stroke-linejoin="round" />
+      <path d="M52 24 L46 37 L58 37 Z" fill="none" stroke="var(--world-icon)" stroke-width="1.4" stroke-linejoin="round" />
+      <path d="M14 37 A6 5 0 0 0 26 37" fill="none" stroke="var(--world-icon)" stroke-width="1.4" />
+      <path d="M46 37 A6 5 0 0 0 58 37" fill="none" stroke="var(--world-icon)" stroke-width="1.4" />
+    </g>
+
+    <!-- 6. Medical Clinical Cross + ECG Pulse Icon -->
+    <g class="vc-bg-icon-node wc-float-badge" transform="translate(1238, 646)">
+      <circle cx="36" cy="36" r="34" fill="var(--world-node-fill)" stroke="var(--world-stroke)" stroke-width="1.3" />
+      <path d="M32 18 H40 V32 H54 V40 H40 V54 H32 V40 H18 V32 H32 Z" fill="none" stroke="var(--world-icon)" stroke-width="1.8" stroke-linejoin="round" />
+      <path d="M20 36 H28 L31 30 L35 42 L39 33 L42 36 H52" fill="none" stroke="var(--world-icon-accent)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+    </g>
+  </svg>
+</div>

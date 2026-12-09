@@ -1,0 +1,97 @@
+{{>header}}
+
+<section class="page-hero">
+  <div class="container-vc">
+    <div class="hero-eyebrow">Structured Preparation Notebooks · Syllabus · Quick Notes · Prep Tools</div>
+    <h1 class="hero-title">Everything for Your Stream, in Clean Study Notebooks.</h1>
+    <p class="hero-subtitle">
+      Built for calm, focused preparation across Engineering, Design, Finance/CA/CFA, Law &amp; Civil Services, Medical &amp; Psychology, and PhD Research. Pick your track, check off syllabus units, review Quick Notes before tests, and plan every week.
+    </p>
+    <div class="tags-row">
+      <a href="#subjects" class="btn-vc btn-vc-primary">Browse Subject Notebooks</a>
+      <a href="/practice" class="btn-vc btn-vc-secondary">Open Practice Arena</a>
+      <a href="/tools" class="btn-vc btn-vc-secondary">Study Planner &amp; CTC Tools</a>
+    </div>
+  </div>
+</section>
+
+<section class="section-block">
+  <div class="container-vc">
+    <div class="section-head">
+      <div class="section-head-row">
+        <div>
+          <span class="vc-mono-meta">STEP-BY-STEP WORKFLOW</span>
+          <h2>5-Step Preparation Rhythm</h2>
+          <p>Follow one clear order without getting lost in dozens of open browser tabs.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-auto-3" style="margin-bottom: 36px;">
+      {{#each prepSteps}}
+        <a href="{{url}}" class="card-vc card-vc-interactive">
+          <div class="meta-row">
+            <span class="pill-vc pill-blue">Step {{step}}</span>
+            <span class="vc-mono-meta">{{cta}} →</span>
+          </div>
+          <h3 style="margin-bottom: 2px;">{{title}}</h3>
+          <p style="margin: 0; color: var(--muted); font-size: 0.92rem;">{{description}}</p>
+        </a>
+      {{/each}}
+    </div>
+
+    <div class="section-head">
+      <div>
+        <span class="vc-mono-meta">CHOOSE YOUR PATH</span>
+        <h2>Where Are You Starting From?</h2>
+        <p>Jump straight into the curated notebook built for your stage and stream.</p>
+      </div>
+    </div>
+
+    <div class="grid-auto-3" style="margin-bottom: 38px;">
+      {{#each prepPaths}}
+        <a href="{{url}}" class="card-vc card-vc-interactive">
+          <div class="meta-row">
+            <span class="pill-vc pill-purple">{{badge}}</span>
+            <span style="color: var(--accent); font-weight: 600;">{{cta}} →</span>
+          </div>
+          <h3 style="margin-bottom: 2px;">{{title}}</h3>
+          <p style="margin: 0; color: var(--muted); font-size: 0.92rem;">{{summary}}</p>
+        </a>
+      {{/each}}
+    </div>
+
+    <div class="section-head" id="subjects">
+      <div class="section-head-row">
+        <div>
+          <span class="vc-mono-meta">3-TAB WORKSPACES · SYLLABUS + QUICK NOTES + RESOURCES</span>
+          <h2>All-Stream Subject Notebooks ({{subjects.length}})</h2>
+          <p>Each notebook opens with Syllabus tracking, expandable Quick Notes cheat sheets, and verified Free/Official resources.</p>
+        </div>
+        <a href="/tools" class="btn-vc btn-vc-secondary btn-vc-sm">Study Planner &amp; Offer Tools →</a>
+      </div>
+    </div>
+
+    <div class="grid-auto-2">
+      {{#each subjects}}
+        <a href="/prep/{{slug}}" class="card-vc card-vc-interactive" data-prep-hub-card="{{slug}}" data-prep-topic-ids="{{topicIdsJson}}">
+          <div class="meta-row">
+            <span class="pill-vc pill-blue">{{category}}</span>
+            <span class="vc-mono-meta" data-prep-card-count>{{doneCount}}/{{totalTopics}} TOPICS · {{notesCount}} NOTES</span>
+          </div>
+          <h3 style="margin-bottom: 2px;">{{title}}</h3>
+          <p style="margin: 0; color: var(--muted); font-size: 0.92rem;">{{tagline}}</p>
+          <div class="progress-track">
+            <div class="progress-fill" data-prep-card-bar style="width: {{pct}}%;"></div>
+          </div>
+          <div class="meta-row" style="margin-top: auto;">
+            <span data-prep-card-pct>{{pct}}% Complete</span>
+            <span style="color: var(--accent); font-weight: 600;">Open 3-Tab Notebook →</span>
+          </div>
+        </a>
+      {{/each}}
+    </div>
+  </div>
+</section>
+
+{{>footer}}
