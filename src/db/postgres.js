@@ -93,6 +93,7 @@ async function ensureSchema() {
     await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS city TEXT NOT NULL DEFAULT ''`;
     await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS profile_visibility TEXT NOT NULL DEFAULT 'public'`;
     await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS study_abroad_country TEXT NOT NULL DEFAULT ''`;
+    await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS focus_track TEXT NOT NULL DEFAULT 'all'`;
     await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS xp INTEGER NOT NULL DEFAULT 0`;
 
     await sql`
@@ -830,6 +831,20 @@ async function ensureSchema() {
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       )
     `;
+
+    // All-Department Practice Progress & Self-Study Tracker
+    await sql`
+      CREATE TABLE IF NOT EXISTS practice_progress (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        problem_id TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'pending',
+        note TEXT NOT NULL DEFAULT '',
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        UNIQUE(user_id, problem_id)
+      )
+    `;
+    await sql`CREATE INDEX IF NOT EXISTS idx_practice_user ON practice_progress(user_id)`;
   })().catch((err) => {
     schemaReadyPromise = null;
     schemaReadyForUrl = null;
@@ -873,7 +888,7 @@ async function findUserById(id) {
   await ensureSchema();
   const sql = getSql();
   const rows = await sql`
-    SELECT id, username, email, password, role, college, country, state, city, grad_year, skills, bio, github_url, linkedin_url, target_domain, profile_visibility, study_abroad_country, question_count, answer_count, xp
+    SELECT id, username, email, password, role, college, country, state, city, grad_year, skills, bio, github_url, linkedin_url, target_domain, profile_visibility, study_abroad_country, COALESCE(focus_track, 'all') AS focus_track, question_count, answer_count, xp
     FROM users
     WHERE id = ${id}
     LIMIT 1
@@ -885,7 +900,7 @@ async function findUserByEmail(email) {
   await ensureSchema();
   const sql = getSql();
   const rows = await sql`
-    SELECT id, username, email, password, role, college, country, state, city, grad_year, skills, bio, github_url, linkedin_url, target_domain, profile_visibility, study_abroad_country, question_count, answer_count, xp
+    SELECT id, username, email, password, role, college, country, state, city, grad_year, skills, bio, github_url, linkedin_url, target_domain, profile_visibility, study_abroad_country, COALESCE(focus_track, 'all') AS focus_track, question_count, answer_count, xp
     FROM users
     WHERE LOWER(email) = LOWER(${email})
     LIMIT 1
@@ -897,7 +912,7 @@ async function findUserByUsername(username) {
   await ensureSchema();
   const sql = getSql();
   const rows = await sql`
-    SELECT id, username, email, password, role, college, country, state, city, grad_year, skills, bio, github_url, linkedin_url, target_domain, profile_visibility, study_abroad_country, question_count, answer_count, xp
+    SELECT id, username, email, password, role, college, country, state, city, grad_year, skills, bio, github_url, linkedin_url, target_domain, profile_visibility, study_abroad_country, COALESCE(focus_track, 'all') AS focus_track, question_count, answer_count, xp
     FROM users
     WHERE username = ${username}
     LIMIT 1
@@ -1689,6 +1704,7 @@ async function getUserDashboardData(userId) {
     organizedEvents,
     joinedCommunities,
     wellnessCheckins,
+    practiceProgress,
   ] = await Promise.all([
     sql`SELECT item_type, item_id, title, url, created_at FROM bookmarks WHERE user_id = ${userId} ORDER BY created_at DESC`,
     sql`
@@ -1723,6 +1739,7 @@ async function getUserDashboardData(userId) {
     sql`SELECT * FROM events WHERE organizer_id = ${userId} ORDER BY created_at DESC`,
     sql`SELECT community_slug, joined_at FROM community_members WHERE user_id = ${userId}`,
     sql`SELECT id, mood, energy_level, note, created_at FROM wellness_checkins WHERE user_id = ${userId} ORDER BY created_at DESC LIMIT 8`,
+    getPracticeProgress(userId),
   ]);
 
   return {
@@ -1735,6 +1752,7 @@ async function getUserDashboardData(userId) {
     organizedEvents,
     joinedCommunities,
     wellnessCheckins,
+    practiceProgress: practiceProgress || [],
   };
 }
 
@@ -2455,6 +2473,65 @@ async function setCachedAiResponse({
   return true;
 }
 
+async function updateUserFocusTrack(userId, focusTrack = "all") {
+  await ensureSchema();
+  const sql = getSql();
+  await sql`
+    UPDATE users SET focus_track = ${focusTrack || "all"} WHERE id = ${userId}
+  `;
+  return focusTrack || "all";
+}
+
+async function getPracticeProgress(userId) {
+  await ensureSchema();
+  const sql = getSql();
+  return sql`
+    SELECT problem_id, status, note, updated_at
+    FROM practice_progress
+    WHERE user_id = ${userId}
+    ORDER BY updated_at DESC
+  `;
+}
+
+async function upsertPracticeProgress({
+  userId,
+  problemId,
+  status = "attempted",
+  note = "",
+}) {
+  await ensureSchema();
+  const sql = getSql();
+  const safeStatus = ["pending", "attempted", "solved"].includes(status)
+    ? status
+    : "attempted";
+  const existing = await sql`
+    SELECT id, status FROM practice_progress
+    WHERE user_id = ${userId} AND problem_id = ${problemId}
+    LIMIT 1
+  `;
+  if (existing.length > 0) {
+    const wasSolved = existing[0].status === "solved";
+    await sql`
+      UPDATE practice_progress
+      SET status = ${safeStatus}, note = ${note}, updated_at = NOW()
+      WHERE id = ${existing[0].id}
+    `;
+    if (!wasSolved && safeStatus === "solved") {
+      await sql`UPDATE users SET xp = xp + 10 WHERE id = ${userId}`;
+    }
+    return { problem_id: problemId, status: safeStatus, note, newlySolved: !wasSolved && safeStatus === "solved" };
+  }
+  const id = generateId();
+  await sql`
+    INSERT INTO practice_progress (id, user_id, problem_id, status, note)
+    VALUES (${id}, ${userId}, ${problemId}, ${safeStatus}, ${note})
+  `;
+  if (safeStatus === "solved") {
+    await sql`UPDATE users SET xp = xp + 10 WHERE id = ${userId}`;
+  }
+  return { problem_id: problemId, status: safeStatus, note, newlySolved: safeStatus === "solved" };
+}
+
 module.exports = {
   getDatabaseUrl,
   ensureSchema,
@@ -2529,4 +2606,7 @@ module.exports = {
   createNotification,
   getCachedAiResponse,
   setCachedAiResponse,
+  updateUserFocusTrack,
+  getPracticeProgress,
+  upsertPracticeProgress,
 };

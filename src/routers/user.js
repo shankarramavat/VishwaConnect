@@ -7,12 +7,14 @@ const {
   QNA_CATEGORIES,
   LEARNING_DOMAINS,
   ABROAD_COUNTRIES,
+  FOCUS_TRACKS,
 } = require("../db/seedData");
 const {
   setAuthCookie,
   clearAuthCookie,
   signUserToken,
   requireAuth,
+  setFocusCookie,
 } = require("../middleware/auth");
 
 function isValidId(id) {
@@ -197,6 +199,169 @@ async function renderAnswersPage(req, res, { paramUserId = "" }) {
   });
 }
 
+const HOME_ECOSYSTEM_CARDS = [
+  {
+    id: "card_practice",
+    tracks: ["tech", "design", "finance", "law-civil", "medical-psych", "phd-abroad"],
+    pillClass: "pill-green",
+    badge: "Practice + Analyzer",
+    title: "Free Practice Arena & Plan Tracker",
+    description:
+      "Daily hands-on drills across Coding/GATE, UI/UX Case Prompts, CA/CFA Valuation, UPSC & Law Mains, Clinical OSCE & Research Critique — with self-tracking and plan analysis.",
+    url: "/practice",
+  },
+  {
+    id: "card_exams",
+    tracks: ["tech", "design", "finance", "law-civil", "medical-psych", "phd-abroad"],
+    pillClass: "pill-blue",
+    badge: "GMAT · GRE · GATE · UPSC · Med",
+    title: "Global & National Competitive Exams",
+    description:
+      "Structured syllabi, free official modules & paid coaching options for GMAT, GRE, CAT, GATE, CA, CS, CFA, Law, UPSC/State PSC, PhD, Psychology & Medical.",
+    url: "/exams",
+  },
+  {
+    id: "card_placement",
+    tracks: ["tech", "design", "finance"],
+    pillClass: "pill-green",
+    badge: "Placement Series",
+    title: "Zero-to-Hero Roadmaps & Interview Vault",
+    description:
+      "Interactive progress checklists for DSA, Full-Stack, AI/ML, Finance & Research + real peer interview experiences and resume checklist.",
+    url: "/placement",
+  },
+  {
+    id: "card_resources",
+    tracks: ["tech", "design", "finance", "law-civil", "medical-psych", "phd-abroad"],
+    pillClass: "pill-blue",
+    badge: "YouTube + Free + Paid",
+    title: "Domain Video & Course Library",
+    description:
+      "Embedded playable YouTube tutorials, complete free websites, and top paid courses across Tech, Design, Finance & Non-Tech.",
+    url: "/resources",
+  },
+  {
+    id: "card_notifications",
+    tracks: ["tech", "design", "finance", "law-civil", "medical-psych", "phd-abroad"],
+    pillClass: "pill-purple",
+    badge: "Gemini AI + Alerts",
+    title: "Live Notifications, Scholarships & Regional AI",
+    description:
+      "National/State scholarships (NSP, MahaDBT), SWAYAM/NDLI/e-PG Pathshala links, exam notifications & Gemini regional study concierge.",
+    url: "/notifications",
+  },
+  {
+    id: "card_mentors",
+    tracks: ["tech", "design", "finance", "law-civil", "medical-psych", "phd-abroad"],
+    pillClass: "pill-amber",
+    badge: "1st Session FREE",
+    title: "Mentors, Teachers & Research Guides",
+    description:
+      "Mentors & teachers self-register with free or paid services (1st session free for every student). Filter by State & District or connect Online.",
+    url: "/mentors",
+  },
+  {
+    id: "card_hackathons",
+    tracks: ["tech", "design"],
+    pillClass: "pill-blue",
+    badge: "Hackathons",
+    title: "Hackathon Radar & Partner Finder",
+    description:
+      "Track global and campus hackathons, discover prizes & deadlines, and match with frontend, backend, ML, and design teammates.",
+    url: "/hackathons",
+  },
+  {
+    id: "card_startups",
+    tracks: ["tech", "design", "finance"],
+    pillClass: "pill-purple",
+    badge: "Startups & Projects",
+    title: "Startup Openings & Co-Builder Showcase",
+    description:
+      "Early-stage startups post internships and campus roles while students showcase side projects and recruit co-builders.",
+    url: "/startups",
+  },
+  {
+    id: "card_blogs",
+    tracks: ["tech", "design", "finance", "law-civil", "medical-psych", "phd-abroad"],
+    pillClass: "pill-blue",
+    badge: "Knowledge Sharing",
+    title: "Student Learning & Campus Blogs",
+    description:
+      "Read and publish practical study playbooks, case breakdowns, research guides, and first-year campus survival tips.",
+    url: "/blogs",
+  },
+  {
+    id: "card_qna",
+    tracks: ["tech", "design", "finance", "law-civil", "medical-psych", "phd-abroad"],
+    pillClass: "pill-green",
+    badge: "Community Q&A",
+    title: "Campus Life, Hostel, Mess & Tech Q&A",
+    description:
+      "Ask and answer questions across departments, placements, exams, hostel, and campus life with live XP leaderboards.",
+    url: "/cards",
+  },
+  {
+    id: "card_abroad",
+    tracks: ["phd-abroad", "tech", "finance", "medical-psych", "law-civil"],
+    pillClass: "pill-purple",
+    badge: "Global Admissions & Visas",
+    title: "Study Abroad Global Hub",
+    description:
+      "Explore USA, UK, Germany, Canada & 7 countries, university tiers, scholarships, visa checklists, and peer/mentor Q&A (Public or Private).",
+    url: "/abroad",
+  },
+  {
+    id: "card_communities",
+    tracks: ["tech", "design", "finance", "law-civil", "medical-psych", "phd-abroad"],
+    pillClass: "pill-green",
+    badge: "Department Chapters",
+    title: "Department & Campus Communities",
+    description:
+      "Join CSE/IT, Design, Finance/CA, Law/Civil, Medical/Psychology & Study Abroad circles to collaborate with peers and mentors.",
+    url: "/communities",
+  },
+  {
+    id: "card_govjobs",
+    tracks: ["law-civil", "tech", "finance", "medical-psych"],
+    pillClass: "pill-amber",
+    badge: "Country-Wise Portals",
+    title: "Global Government & PSU Jobs",
+    description:
+      "Browse verified civil, engineering, research, finance, and public service openings across India, US, UK, Canada, Germany, Australia, Singapore & UN.",
+    url: "/gov-jobs",
+  },
+  {
+    id: "card_people",
+    tracks: ["tech", "design", "finance", "law-civil", "medical-psych", "phd-abroad"],
+    pillClass: "pill-purple",
+    badge: "District & Global Connect",
+    title: "State/District Peers, LinkedIn & Private Chat",
+    description:
+      "Select your State & District (e.g. Maharashtra → Pune) to connect locally, link via LinkedIn, and chat privately 1-on-1.",
+    url: "/people",
+  },
+  {
+    id: "card_events",
+    tracks: ["tech", "design", "finance", "law-civil", "medical-psych", "phd-abroad"],
+    pillClass: "pill-green",
+    badge: "Campus Life & Hosting",
+    title: "Student Events & Seminar Organizing",
+    description:
+      "Host college workshops, fests, moot courts, or study circles, track live capacity & RSVPs, and discover events in your district or online.",
+    url: "/events",
+  },
+  {
+    id: "card_wellness",
+    tracks: ["tech", "design", "finance", "law-civil", "medical-psych", "phd-abroad"],
+    pillClass: "pill-amber",
+    badge: "Confidential Care",
+    title: "Mental Wellbeing Support Companion",
+    description:
+      "Supportive exam-stress chatbot, guided 4-4-4-4 box breathing timer, private mood check-ins, and verified 24/7 India & global crisis helplines.",
+    url: "/wellness",
+  },
+];
+
 // Public Free Exploration Landing Page
 router.get(
   "/",
@@ -224,11 +389,21 @@ router.get(
       }
     }
 
+    const activeFocus = req.focusTrack || "all";
+    const homeCards =
+      activeFocus === "all"
+        ? HOME_ECOSYSTEM_CARDS
+        : HOME_ECOSYSTEM_CARDS.filter((card) =>
+            card.tracks.includes(activeFocus)
+          );
+
     res.render("intro", {
       pageTitle: "VishwaConnect — All-Domain Zero to Hero Student Ecosystem",
       activeNav: "home",
       stats,
       featuredHackathons,
+      homeCards,
+      hiddenCardsCount: HOME_ECOSYSTEM_CARDS.length - homeCards.length,
       contactSent: req.query.contact === "sent",
     });
   })
@@ -544,6 +719,18 @@ router.post(
       profileVisibility,
       studyAbroadCountry,
     });
+    if (req.body.focus_track) {
+      const requestedFocus = String(req.body.focus_track).trim();
+      const validFocus = FOCUS_TRACKS.some((f) => f.key === requestedFocus)
+        ? requestedFocus
+        : "all";
+      setFocusCookie(res, validFocus);
+      try {
+        await store.updateUserFocusTrack(req.user.id, validFocus);
+      } catch (err) {
+        // Ignore if store backend lacks optional focus persistence
+      }
+    }
     return res.redirect("/profile?saved=1");
   })
 );

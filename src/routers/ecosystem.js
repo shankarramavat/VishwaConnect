@@ -14,13 +14,17 @@ const {
   EVENT_CATEGORIES,
   WELLNESS_HELPLINES,
   NOTIFICATION_CATEGORIES,
+  FOCUS_TRACKS,
+  matchesFocus,
+  PRACTICE_PLATFORMS,
+  STARTER_PRACTICE_PROBLEMS,
 } = require("../db/seedData");
 const { buildStudentRecommendations } = require("../functions/recommendations");
 const {
   askRegionalStudyGuide,
   askWellbeingCompanion,
 } = require("../functions/geminiService");
-const { requireAuth } = require("../middleware/auth");
+const { requireAuth, setFocusCookie } = require("../middleware/auth");
 
 const AI_RATE_BUCKETS = new Map();
 function checkAiRateLimit(req) {
@@ -190,13 +194,20 @@ router.get(
     const pricing = req.query.pricing ? String(req.query.pricing).trim() : "";
     const search = req.query.q ? String(req.query.q).trim() : "";
 
-    const resources = await store.listDomainResources({
+    const rawResources = await store.listDomainResources({
       domainGroup,
       domain,
       resourceType,
       pricing,
       search,
     });
+    const activeFocus = req.focusTrack || "all";
+    const resources =
+      activeFocus !== "all" && !domainGroup && !domain && !search
+        ? rawResources.filter((r) =>
+            matchesFocus(activeFocus, r.domain, r.domain_group, r.title)
+          )
+        : rawResources;
 
     res.render("resources", {
       pageTitle: "All-Domain Learning Hub — YouTube, Free & Paid Resources",
@@ -782,13 +793,21 @@ router.get(
     ]);
 
     const bookedSet = new Set(bookedIds);
-    const mentors = rawMentors.map((m) => ({
+    const activeFocus = req.focusTrack || "all";
+    const applyMentorFocus =
+      activeFocus !== "all" && !domainGroup && !domain && !search;
+    const filteredRawMentors = applyMentorFocus
+      ? rawMentors.filter((m) =>
+          matchesFocus(activeFocus, m.domain, m.domain_group, m.headline, m.bio)
+        )
+      : rawMentors;
+    const mentors = filteredRawMentors.map((m) => ({
       ...m,
       firstSessionAvailable: !bookedSet.has(m.id),
     }));
 
     let onlineFallbackMentors = [];
-    if (mentors.length === 0 && (state || city || search)) {
+    if (mentors.length === 0 && (state || city || search || applyMentorFocus)) {
       const broadMentors = await store.listMentors({
         domainGroup,
         domain,
@@ -799,6 +818,11 @@ router.get(
           /(online|remote|pan-india|any region)/i.test(
             `${m.state || ""} ${m.city || ""} ${m.availability || ""}`
           )
+        )
+        .filter(
+          (m) =>
+            !applyMentorFocus ||
+            matchesFocus(activeFocus, m.domain, m.domain_group, m.headline, m.bio)
         )
         .slice(0, 4)
         .map((m) => ({
@@ -1224,9 +1248,14 @@ router.get(
     let communities = await store.listCommunitiesSummary(
       req.user ? req.user.id : ""
     );
+    const activeFocus = req.focusTrack || "all";
     if (group && group !== "All") {
       communities = communities.filter(
         (c) => c.domain_group.toLowerCase() === group.toLowerCase()
+      );
+    } else if (activeFocus !== "all") {
+      communities = communities.filter((c) =>
+        matchesFocus(activeFocus, c.name, c.domain_group, c.description)
       );
     }
 
@@ -1334,6 +1363,10 @@ router.get(
       tipsByExam[t.exam_id].push(t);
     }
 
+    const activeFocus = req.focusTrack || "all";
+    const applyExamFocus =
+      activeFocus !== "all" && (!category || category === "All") && !search;
+
     const tracks = EXAM_TRACKS.filter((ex) => {
       const matchCat =
         !category ||
@@ -1344,7 +1377,10 @@ router.get(
         `${ex.name} ${ex.short_name} ${ex.category} ${ex.audience} ${ex.syllabus_focus} ${ex.free_resources} ${ex.paid_options}`
           .toLowerCase()
           .includes(search.toLowerCase());
-      return matchCat && matchSearch;
+      const matchFocusTrack =
+        !applyExamFocus ||
+        matchesFocus(activeFocus, ex.name, ex.short_name, ex.category, ex.audience);
+      return matchCat && matchSearch && matchFocusTrack;
     }).map((ex) => ({
       ...ex,
       stepId: `prep_${ex.id}`,
@@ -1411,7 +1447,7 @@ router.get(
     const city = req.query.city ? String(req.query.city).trim() : "";
     const search = req.query.q ? String(req.query.q).trim() : "";
 
-    const events = await store.listEvents({
+    const rawEvents = await store.listEvents({
       category,
       mode,
       state,
@@ -1419,6 +1455,13 @@ router.get(
       search,
       userId: req.user ? req.user.id : "",
     });
+    const activeFocus = req.focusTrack || "all";
+    const events =
+      activeFocus !== "all" && !category && !search
+        ? rawEvents.filter((ev) =>
+            matchesFocus(activeFocus, ev.category, ev.title, ev.description)
+          )
+        : rawEvents;
 
     return res.render("events", {
       pageTitle: "Campus & Student Events — Organize, Join & RSVP",
@@ -1552,11 +1595,20 @@ router.get(
     const region = req.query.region ? String(req.query.region).trim() : "";
     const search = req.query.q ? String(req.query.q).trim() : "";
 
-    const notifications = await store.listNotifications({
+    const rawNotifications = await store.listNotifications({
       category,
       region,
       search,
     });
+    const activeFocus = req.focusTrack || "all";
+    const notifications =
+      activeFocus !== "all" && !category && !search
+        ? rawNotifications.filter(
+            (n) =>
+              /all streams/i.test(String(n.stream || "")) ||
+              matchesFocus(activeFocus, n.stream, n.title, n.summary, n.category)
+          )
+        : rawNotifications;
 
     return res.render("notifications", {
       pageTitle: "Notifications Hub — Exam, Scholarship & Regional Alerts",
@@ -1629,6 +1681,265 @@ router.post(
       store
     );
     return res.json(result);
+  })
+);
+
+function sanitizeFocusRedirect(rawNext) {
+  if (
+    typeof rawNext === "string" &&
+    rawNext.startsWith("/") &&
+    !rawNext.startsWith("//")
+  ) {
+    return rawNext;
+  }
+  return "/";
+}
+
+// 17. Anti-Distraction Focus Track Switcher
+router.get(
+  "/focus",
+  asyncHandler(async (req, res) => {
+    const requested = req.query.track ? String(req.query.track).trim() : "all";
+    const focusKey = FOCUS_TRACKS.some((f) => f.key === requested)
+      ? requested
+      : "all";
+    setFocusCookie(res, focusKey);
+    if (req.user) {
+      try {
+        await store.updateUserFocusTrack(req.user.id, focusKey);
+      } catch (err) {
+        // Ignore if test stub omits optional focus helper
+      }
+    }
+    return res.redirect(sanitizeFocusRedirect(req.query.next));
+  })
+);
+
+router.post(
+  "/focus",
+  asyncHandler(async (req, res) => {
+    const requested = req.body.focus_track
+      ? String(req.body.focus_track).trim()
+      : "all";
+    const focusKey = FOCUS_TRACKS.some((f) => f.key === requested)
+      ? requested
+      : "all";
+    setFocusCookie(res, focusKey);
+    if (req.user) {
+      try {
+        await store.updateUserFocusTrack(req.user.id, focusKey);
+      } catch (err) {
+        // Ignore if test stub omits optional focus helper
+      }
+    }
+    return res.redirect(sanitizeFocusRedirect(req.body.next));
+  })
+);
+
+// 18. All-Department Free Practice Arena & Plan Analyzer
+function buildPracticeAnalyzer(mergedProblems, trackFilter) {
+  const scopedProblems =
+    trackFilter && trackFilter !== "all"
+      ? mergedProblems.filter((p) => p.track === trackFilter)
+      : mergedProblems;
+
+  const solvedCount = scopedProblems.filter((p) => p.status === "solved").length;
+  const attemptedCount = scopedProblems.filter((p) => p.status === "attempted").length;
+  const pendingCount = scopedProblems.filter((p) => p.status === "pending").length;
+  const totalCount = scopedProblems.length;
+  const completionPct =
+    totalCount > 0 ? Math.round((solvedCount / totalCount) * 100) : 0;
+
+  const countDiff = (diff) => {
+    const subset = scopedProblems.filter((p) => p.difficulty === diff);
+    return {
+      total: subset.length,
+      solved: subset.filter((p) => p.status === "solved").length,
+    };
+  };
+  const foundation = countDiff("Foundation");
+  const medium = countDiff("Medium");
+  const challenge = countDiff("Challenge");
+
+  const focusLabelMap = new Map(FOCUS_TRACKS.map((f) => [f.key, f.shortLabel || f.label]));
+  const trackStats = FOCUS_TRACKS.filter((f) => f.key !== "all").map((f) => {
+    const rows = mergedProblems.filter((p) => p.track === f.key);
+    const sCount = rows.filter((p) => p.status === "solved").length;
+    const aCount = rows.filter((p) => p.status === "attempted").length;
+    return {
+      key: f.key,
+      label: f.shortLabel || f.label,
+      total: rows.length,
+      solved: sCount,
+      attempted: aCount,
+      pct: rows.length > 0 ? Math.round((sCount / rows.length) * 100) : 0,
+    };
+  });
+
+  const sortedByWeakest = [...scopedProblems]
+    .filter((p) => p.status !== "solved")
+    .sort((a, b) => {
+      const rank = { Foundation: 1, Medium: 2, Challenge: 3 };
+      return (rank[a.difficulty] || 9) - (rank[b.difficulty] || 9);
+    });
+  const recommendedNext = sortedByWeakest[0] || null;
+
+  const weakestTrack =
+    [...trackStats]
+      .filter((t) => !trackFilter || trackFilter === "all" || t.key === trackFilter)
+      .sort((a, b) => a.pct - b.pct || b.total - a.total)[0] || null;
+
+  let verdict = "Start your first drill to unlock personalized pace analysis.";
+  if (completionPct >= 80) {
+    verdict = "Strong momentum — tackle Challenge drills & timed mock exams next.";
+  } else if (solvedCount > 0 || attemptedCount > 0) {
+    verdict = `Good consistency! Complete ${pendingCount} remaining ${
+      trackFilter !== "all" ? focusLabelMap.get(trackFilter) || "" : ""
+    } drills starting from ${recommendedNext ? recommendedNext.title : "Foundation fundamentals"}.`;
+  }
+
+  return {
+    totalCount,
+    solvedCount,
+    attemptedCount,
+    pendingCount,
+    completionPct,
+    foundation,
+    medium,
+    challenge,
+    trackStats,
+    weakestTrack,
+    recommendedNext,
+    verdict,
+  };
+}
+
+router.get(
+  "/practice",
+  asyncHandler(async (req, res) => {
+    const activeFocus = req.focusTrack || "all";
+    const explicitTrack =
+      typeof req.query.track === "string" ? req.query.track.trim() : "";
+    const trackFilter =
+      explicitTrack || (activeFocus !== "all" ? activeFocus : "all");
+    const difficulty = req.query.difficulty
+      ? String(req.query.difficulty).trim()
+      : "";
+    const search = req.query.q ? String(req.query.q).trim() : "";
+
+    let progressRows = [];
+    if (req.user) {
+      try {
+        progressRows = (await store.getPracticeProgress(req.user.id)) || [];
+      } catch (err) {
+        progressRows = [];
+      }
+    }
+
+    const progressMap = {};
+    for (const row of progressRows) {
+      progressMap[row.problem_id] = {
+        status: row.status || "pending",
+        note: row.note || "",
+        updated_at: row.updated_at || null,
+      };
+    }
+
+    const focusLabelMap = new Map(FOCUS_TRACKS.map((f) => [f.key, f.shortLabel || f.label]));
+    const mergedProblems = STARTER_PRACTICE_PROBLEMS.map((p) => {
+      const saved = progressMap[p.id];
+      const status = saved ? saved.status : "pending";
+      return {
+        ...p,
+        focusLabel: focusLabelMap.get(p.track) || p.department,
+        status,
+        note: saved ? saved.note : "",
+        isSolved: status === "solved",
+        isAttempted: status === "attempted",
+        isPending: status === "pending",
+      };
+    });
+
+    const filteredProblems = mergedProblems.filter((p) => {
+      const matchTrack =
+        !trackFilter ||
+        trackFilter === "all" ||
+        p.track === trackFilter ||
+        matchesFocus(trackFilter, p.track, p.department, p.title);
+      const matchDiff =
+        !difficulty ||
+        difficulty === "All" ||
+        p.difficulty.toLowerCase() === difficulty.toLowerCase();
+      const matchSearch =
+        !search ||
+        `${p.title} ${p.department} ${p.topic} ${p.prompt} ${p.difficulty}`
+          .toLowerCase()
+          .includes(search.toLowerCase());
+      return matchTrack && matchDiff && matchSearch;
+    });
+
+    const filteredPlatforms = PRACTICE_PLATFORMS.filter((pl) => {
+      const matchTrack =
+        !trackFilter ||
+        trackFilter === "all" ||
+        pl.track === trackFilter ||
+        matchesFocus(trackFilter, pl.track, pl.department, pl.name, pl.focus);
+      const matchSearch =
+        !search ||
+        `${pl.name} ${pl.department} ${pl.summary} ${pl.focus}`
+          .toLowerCase()
+          .includes(search.toLowerCase());
+      return matchTrack && matchSearch;
+    });
+
+    const analyzer = buildPracticeAnalyzer(mergedProblems, trackFilter);
+
+    return res.render("practice", {
+      pageTitle: "All-Department Free Practice Arena & Plan Analyzer",
+      activeNav: "practice",
+      practiceTracks: FOCUS_TRACKS,
+      problems: filteredProblems,
+      platforms: filteredPlatforms,
+      trackFilter,
+      difficulty,
+      search,
+      analyzer,
+      progressMap,
+    });
+  })
+);
+
+router.post(
+  "/api/practice/track",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const problemId = req.body.problemId
+      ? String(req.body.problemId).trim()
+      : "";
+    const status = req.body.status ? String(req.body.status).trim() : "attempted";
+    const note = req.body.note ? String(req.body.note).trim() : "";
+
+    const validProblem = STARTER_PRACTICE_PROBLEMS.some((p) => p.id === problemId);
+    const validStatus = ["pending", "attempted", "solved"].includes(status);
+
+    if (!validProblem || !validStatus) {
+      return res.status(400).json({
+        ok: false,
+        error: "Valid problemId and status (pending/attempted/solved) are required.",
+      });
+    }
+
+    const result = await store.upsertPracticeProgress({
+      userId: req.user.id,
+      problemId,
+      status,
+      note,
+    });
+
+    return res.json({
+      ok: true,
+      ...result,
+    });
   })
 );
 

@@ -1,0 +1,197 @@
+{{>header}}
+
+<section class="page-hero">
+  <div class="container-vc">
+    <div class="hero-eyebrow">Practice Arena · All Departments · Self-Tracking &amp; Plan Analyzer</div>
+    <h1 class="hero-title">Free Practice Arena &amp; Plan Analyzer</h1>
+    <p class="hero-subtitle">
+      Practice hands-on problems like top coding arenas — tailored not just for Engineering &amp; GATE, but across UI/UX Design, CA/CS/CFA Finance, Law &amp; Civil Services, Medical &amp; Psychology, and PhD Research. Track every attempt, save notes, and inspect your preparation balance.
+    </p>
+  </div>
+</section>
+
+<section class="section-block" id="plan-analyzer">
+  <div class="container-vc">
+    <div class="card-vc" style="margin-bottom: 24px;" data-analyzer-card>
+      <div class="meta-row">
+        <div>
+          <span class="pill-vc pill-purple" style="margin-bottom: 6px;">Self-Tracking Practice Plan Analyzer</span>
+          <h2 style="margin: 0;">Your Preparation Balance &amp; Next Step</h2>
+        </div>
+        <div class="tags-row">
+          <a href="/notifications#ai-advisor" class="btn-vc btn-vc-secondary btn-vc-sm">Ask Gemini Study Advisor</a>
+          <a href="/dashboard" class="btn-vc btn-vc-primary btn-vc-sm">Full Analytics →</a>
+        </div>
+      </div>
+
+      <div class="stats-bar" style="margin-top: 8px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));">
+        <div class="stat-tile">
+          <div class="stat-num" id="pa-completion-pct">{{analyzer.completionPct}}%</div>
+          <div class="stat-label">Drills Solved</div>
+        </div>
+        <div class="stat-tile">
+          <div class="stat-num"><span id="pa-solved-count">{{analyzer.solvedCount}}</span>/<span id="pa-total-count">{{analyzer.totalCount}}</span></div>
+          <div class="stat-label">Completed (+10 XP each)</div>
+        </div>
+        <div class="stat-tile">
+          <div class="stat-num" id="pa-attempted-count">{{analyzer.attemptedCount}}</div>
+          <div class="stat-label">In Progress / Revisit</div>
+        </div>
+        <div class="stat-tile">
+          <div class="stat-num" id="pa-pending-count">{{analyzer.pendingCount}}</div>
+          <div class="stat-label">Remaining in Queue</div>
+        </div>
+      </div>
+
+      <div class="roadmap-progress-track" style="margin-top: 6px;">
+        <div class="roadmap-progress-fill" id="pa-progress-bar" style="width: {{analyzer.completionPct}}%;"></div>
+      </div>
+
+      <div class="split-layout" style="margin-top: 10px; gap: 16px;">
+        <div class="comment-box" style="margin: 0;">
+          <div class="meta-row" style="margin-bottom: 6px;">
+            <strong>Plan Verdict &amp; Focus Recommendation</strong>
+            <span class="pill-vc pill-green">Foundation {{analyzer.foundation.solved}}/{{analyzer.foundation.total}} · Medium {{analyzer.medium.solved}}/{{analyzer.medium.total}} · Challenge {{analyzer.challenge.solved}}/{{analyzer.challenge.total}}</span>
+          </div>
+          <p id="pa-verdict-text" style="margin: 0 0 8px; color: var(--muted); font-size: 0.9rem;">{{analyzer.verdict}}</p>
+          {{#if analyzer.recommendedNext}}
+            <div style="font-size: 0.86rem;">
+              Recommended Next Drill:
+              <a href="#{{analyzer.recommendedNext.id}}" style="color: var(--accent); font-weight: 600;">{{analyzer.recommendedNext.title}} ({{analyzer.recommendedNext.difficulty}}) ↓</a>
+            </div>
+          {{/if}}
+        </div>
+
+        <div class="comment-box" style="margin: 0;">
+          <strong style="display: block; margin-bottom: 8px;">Department Completion Snapshot</strong>
+          <div class="practice-track-bars">
+            {{#each analyzer.trackStats}}
+              <a href="/practice?track={{key}}" class="practice-track-row">
+                <span style="font-size: 0.8rem; font-weight: 600;">{{label}}</span>
+                <span style="font-size: 0.78rem; color: var(--muted);">{{solved}}/{{total}} ({{pct}}%)</span>
+              </a>
+            {{/each}}
+          </div>
+        </div>
+      </div>
+
+      {{#unless currentUser}}
+        <div class="alert-vc" style="margin-bottom: 0; border-color: rgba(56, 189, 248, 0.35); background: rgba(56, 189, 248, 0.08);">
+          Guest preview saves your progress locally in this browser. <a href="/login?next=/practice" style="color: var(--accent); font-weight: 700;">Sign in</a> to sync solved drills (+10 XP each) across devices &amp; your Analytics Dashboard.
+        </div>
+      {{/unless}}
+    </div>
+
+    <form class="filter-bar" action="/practice" method="GET">
+      <select class="select-vc" name="track">
+        {{#each practiceTracks}}
+          <option value="{{key}}" {{#if (eq ../trackFilter key)}}selected{{/if}}>{{label}}</option>
+        {{/each}}
+      </select>
+      <select class="select-vc" name="difficulty">
+        <option value="All">All Difficulties</option>
+        <option value="Foundation" {{#if (eq difficulty 'Foundation')}}selected{{/if}}>Foundation</option>
+        <option value="Medium" {{#if (eq difficulty 'Medium')}}selected{{/if}}>Medium</option>
+        <option value="Challenge" {{#if (eq difficulty 'Challenge')}}selected{{/if}}>Challenge</option>
+      </select>
+      <input class="input-vc" type="search" name="q" value="{{search}}" placeholder="Search DSA, valuation, SQL, UI/UX, UPSC, ECG, research..." />
+      <div class="filter-actions">
+        <button class="btn-vc btn-vc-primary" type="submit">Filter</button>
+        <a href="/practice?track=all" class="btn-vc btn-vc-secondary">Show All</a>
+      </div>
+    </form>
+
+    <div class="section-header">
+      <div>
+        <h2>Interactive Practice Drills ({{problems.length}})</h2>
+        <p>Solve using the built-in rubric &amp; hints, mark your status, and save a personal takeaway note.</p>
+      </div>
+    </div>
+
+    {{#if problems.length}}
+      <div class="grid-auto-2" style="margin-bottom: 36px;">
+        {{#each problems}}
+          <div class="card-vc" id="{{id}}" data-practice-card data-problem-id="{{id}}" data-difficulty="{{difficulty}}" data-status="{{status}}">
+            <div class="meta-row">
+              <div class="tags-row">
+                <span class="pill-vc pill-blue">{{focusLabel}}</span>
+                <span class="pill-vc {{#if (eq difficulty 'Challenge')}}pill-purple{{else if (eq difficulty 'Medium')}}pill-amber{{else}}pill-green{{/if}}">{{difficulty}}</span>
+              </div>
+              <span class="pill-vc {{#if isSolved}}pill-green{{else if isAttempted}}pill-amber{{else}}{{/if}}" data-status-badge>
+                {{#if isSolved}}✓ Solved{{else if isAttempted}}⏳ Attempted{{else}}○ Pending{{/if}}
+              </span>
+            </div>
+
+            <div>
+              <h3 style="margin-bottom: 4px;">{{title}}</h3>
+              <div style="font-size: 0.82rem; color: var(--muted);">
+                {{department}} · {{topic}}
+                {{#if external_url}}
+                  · <a href="{{external_url}}" target="_blank" rel="noopener" style="color: var(--accent); font-weight: 600;">{{platform}} ↗</a>
+                {{/if}}
+              </div>
+            </div>
+
+            <p style="margin: 0; font-size: 0.93rem;">{{prompt}}</p>
+
+            <details class="practice-details">
+              <summary>Show Hint</summary>
+              <p>{{hint}}</p>
+            </details>
+
+            <details class="practice-details">
+              <summary>View Model Approach &amp; Self-Check Rubric</summary>
+              <p>{{sample_approach}}</p>
+            </details>
+
+            <form class="practice-track-form" data-practice-form data-problem-id="{{id}}">
+              <div class="practice-status-group" role="group" aria-label="Track status for {{title}}">
+                <button type="button" class="btn-vc btn-vc-sm {{#if isPending}}btn-vc-primary{{else}}btn-vc-secondary{{/if}}" data-practice-status="pending">Pending</button>
+                <button type="button" class="btn-vc btn-vc-sm {{#if isAttempted}}btn-vc-primary{{else}}btn-vc-secondary{{/if}}" data-practice-status="attempted">Attempted</button>
+                <button type="button" class="btn-vc btn-vc-sm {{#if isSolved}}btn-vc-primary{{else}}btn-vc-secondary{{/if}}" data-practice-status="solved">✓ Solved</button>
+              </div>
+              <div class="inline-apply-form">
+                <input class="input-vc" type="text" data-practice-note value="{{note}}" placeholder="Save your key formula, complexity, or revision note..." />
+                <button type="submit" class="btn-vc btn-vc-secondary btn-vc-sm">Save Note</button>
+              </div>
+            </form>
+          </div>
+        {{/each}}
+      </div>
+    {{else}}
+      <div class="empty-state" style="margin-bottom: 32px;">
+        No drills match that filter right now. <a href="/practice?track=all" style="color: var(--accent);">Show all department drills →</a>
+      </div>
+    {{/if}}
+
+    <div class="section-header" id="platforms">
+      <div>
+        <h2>Verified Free Practice Platforms Across All Departments ({{platforms.length}})</h2>
+        <p>Official free arenas &amp; primary sources curated for Engineering, Design, Finance, Law, Medical &amp; Research.</p>
+      </div>
+    </div>
+
+    {{#if platforms.length}}
+      <div class="grid-auto-3">
+        {{#each platforms}}
+          <div class="card-vc">
+            <div class="meta-row">
+              <span class="pill-vc pill-green">{{cost}}</span>
+              <span class="pill-vc pill-blue">{{department}}</span>
+            </div>
+            <h3 style="margin-bottom: 2px;">{{name}}</h3>
+            <p style="margin: 0; font-size: 0.9rem; color: var(--muted);">{{summary}}</p>
+            <div style="font-size: 0.82rem; color: var(--text);"><strong>Focus:</strong> {{focus}}</div>
+            <div class="meta-row" style="margin-top: auto;">
+              <a href="{{url}}" target="_blank" rel="noopener" class="btn-vc btn-vc-primary btn-vc-sm" style="width: 100%; justify-content: center;">Open Free Arena ↗</a>
+            </div>
+          </div>
+        {{/each}}
+      </div>
+    {{/if}}
+  </div>
+</section>
+
+<script id="practice-initial-state" type="application/json">{{{json progressMap}}}</script>
+
+{{>footer}}

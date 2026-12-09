@@ -101,6 +101,14 @@
               </div>
             </div>
             <div class="field-vc">
+              <label>Anti-Distraction Focus Mode Track</label>
+              <select class="select-vc" name="focus_track">
+                {{#each focusTracks}}
+                  <option value="{{key}}" {{#if (eq ../profile.focus_track key)}}selected{{/if}}>{{label}} — {{summary}}</option>
+                {{/each}}
+              </select>
+            </div>
+            <div class="field-vc">
               <label>Profile Visibility</label>
               <select class="select-vc" name="profile_visibility">
                 <option value="public" {{#if (eq profile.profile_visibility 'public')}}selected{{/if}}>🌐 Public — Listed in Peer &amp; Study Abroad directories</option>

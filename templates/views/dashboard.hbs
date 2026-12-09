@@ -15,6 +15,10 @@
         <div class="stat-label">Roadmaps ({{completedTrackSteps}}/{{totalRoadmapSteps}})</div>
       </div>
       <div class="stat-tile">
+        <div class="stat-num">{{recommendations.stats.practiceSolvedCount}}</div>
+        <div class="stat-label">Practice Solved</div>
+      </div>
+      <div class="stat-tile">
         <div class="stat-num">{{bookmarks.length}}</div>
         <div class="stat-label">Saved Bookmarks</div>
       </div>
@@ -48,6 +52,7 @@
           </div>
         </div>
         <div class="tags-row">
+          <a href="/practice" class="btn-vc btn-vc-secondary btn-vc-sm">Practice Arena</a>
           <a href="/notifications#ai-advisor" class="btn-vc btn-vc-primary btn-vc-sm">Ask Gemini Study Advisor</a>
           <a href="/profile" class="btn-vc btn-vc-secondary btn-vc-sm">Update Preferences</a>
         </div>

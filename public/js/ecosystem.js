@@ -621,5 +621,147 @@
         }
       });
     }
+
+    // Practice Arena Self-Tracking & Live Plan Analyzer (/practice)
+    const LOCAL_PRACTICE_KEY = "vc-guest-practice";
+    const practiceCards = document.querySelectorAll("[data-practice-card]");
+    if (practiceCards.length) {
+      let initialMap = {};
+      const stateScript = document.getElementById("practice-initial-state");
+      if (stateScript) {
+        try {
+          initialMap = JSON.parse(stateScript.textContent || "{}");
+        } catch (err) {
+          initialMap = {};
+        }
+      }
+      let guestMap = {};
+      try {
+        guestMap = JSON.parse(localStorage.getItem(LOCAL_PRACTICE_KEY) || "{}");
+      } catch (err) {
+        guestMap = {};
+      }
+
+      const refreshPlanAnalyzer = () => {
+        const cards = Array.from(document.querySelectorAll("[data-practice-card]"));
+        const total = cards.length;
+        let solved = 0;
+        let attempted = 0;
+        cards.forEach((c) => {
+          const st = c.getAttribute("data-status") || "pending";
+          if (st === "solved") solved += 1;
+          else if (st === "attempted") attempted += 1;
+        });
+        const pending = Math.max(0, total - solved - attempted);
+        const pct = total > 0 ? Math.round((solved / total) * 100) : 0;
+
+        const pctEl = document.getElementById("pa-completion-pct");
+        const solvedEl = document.getElementById("pa-solved-count");
+        const attEl = document.getElementById("pa-attempted-count");
+        const pendEl = document.getElementById("pa-pending-count");
+        const barEl = document.getElementById("pa-progress-bar");
+        if (pctEl) pctEl.textContent = `${pct}%`;
+        if (solvedEl) solvedEl.textContent = String(solved);
+        if (attEl) attEl.textContent = String(attempted);
+        if (pendEl) pendEl.textContent = String(pending);
+        if (barEl) barEl.style.width = `${pct}%`;
+      };
+
+      const applyCardState = (card, status, noteText) => {
+        card.setAttribute("data-status", status);
+        const badge = card.querySelector("[data-status-badge]");
+        if (badge) {
+          badge.className = `pill-vc ${
+            status === "solved"
+              ? "pill-green"
+              : status === "attempted"
+              ? "pill-amber"
+              : ""
+          }`;
+          badge.textContent =
+            status === "solved"
+              ? "✓ Solved"
+              : status === "attempted"
+              ? "⏳ Attempted"
+              : "○ Pending";
+        }
+        card.querySelectorAll("[data-practice-status]").forEach((btn) => {
+          const btnStatus = btn.getAttribute("data-practice-status");
+          btn.classList.toggle("btn-vc-primary", btnStatus === status);
+          btn.classList.toggle("btn-vc-secondary", btnStatus !== status);
+        });
+        const noteInput = card.querySelector("[data-practice-note]");
+        if (noteInput && typeof noteText === "string" && !noteInput.value) {
+          noteInput.value = noteText;
+        }
+      };
+
+      // Hydrate guest progress from localStorage if server had no user progress
+      if (Object.keys(initialMap).length === 0) {
+        practiceCards.forEach((card) => {
+          const id = card.getAttribute("data-problem-id");
+          const saved = guestMap[id];
+          if (saved && saved.status) {
+            applyCardState(card, saved.status, saved.note || "");
+          }
+        });
+        refreshPlanAnalyzer();
+      }
+
+      const persistPracticeState = async (card, problemId, status, note) => {
+        applyCardState(card, status, note);
+        refreshPlanAnalyzer();
+
+        try {
+          const res = await fetch("/api/practice/track", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ problemId, status, note }),
+          });
+          if (res.status === 401) {
+            guestMap[problemId] = { status, note };
+            localStorage.setItem(LOCAL_PRACTICE_KEY, JSON.stringify(guestMap));
+            showToast("Saved locally (Sign in to sync +10 XP & Analytics)");
+            return;
+          }
+          const data = await res.json();
+          if (data.ok) {
+            showToast(
+              data.newlySolved
+                ? "Drill solved! +10 XP earned"
+                : `Marked as ${status}`
+            );
+          }
+        } catch (err) {
+          guestMap[problemId] = { status, note };
+          localStorage.setItem(LOCAL_PRACTICE_KEY, JSON.stringify(guestMap));
+          showToast("Saved in browser offline storage");
+        }
+      };
+
+      practiceCards.forEach((card) => {
+        const problemId = card.getAttribute("data-problem-id");
+        const noteInput = card.querySelector("[data-practice-note]");
+        const form = card.querySelector("[data-practice-form]");
+
+        card.querySelectorAll("[data-practice-status]").forEach((btn) => {
+          btn.addEventListener("click", function () {
+            const nextStatus = btn.getAttribute("data-practice-status") || "attempted";
+            const note = noteInput ? noteInput.value.trim() : "";
+            persistPracticeState(card, problemId, nextStatus, note);
+          });
+        });
+
+        if (form) {
+          form.addEventListener("submit", function (e) {
+            e.preventDefault();
+            const currentStatus = card.getAttribute("data-status") || "attempted";
+            const nextStatus = currentStatus === "pending" ? "attempted" : currentStatus;
+            const note = noteInput ? noteInput.value.trim() : "";
+            persistPracticeState(card, problemId, nextStatus, note);
+          });
+        }
+      });
+    }
   });
 })();

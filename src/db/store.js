@@ -449,4 +449,13 @@ module.exports = {
     getBackendType() === "postgres"
       ? postgres.setCachedAiResponse(...args)
       : false,
+  updateUserFocusTrack: (...args) =>
+    getBackendType() === "postgres"
+      ? postgres.updateUserFocusTrack(...args)
+      : null,
+  getPracticeProgress: (userId) =>
+    getBackendType() === "postgres" && userId
+      ? postgres.getPracticeProgress(userId)
+      : [],
+  upsertPracticeProgress: (...args) => postgres.upsertPracticeProgress(...args),
 };

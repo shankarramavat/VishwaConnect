@@ -26,11 +26,12 @@
 
       <ul class="vc-nav-links" id="vc-nav-links">
         <li class="vc-nav-item">
-          <button type="button" class="vc-nav-link {{#if (eq activeNav 'placement')}}active{{/if}}{{#if (eq activeNav 'exams')}}active{{/if}}{{#if (eq activeNav 'resources')}}active{{/if}}{{#if (eq activeNav 'blogs')}}active{{/if}}" data-dropdown-toggle>
+          <button type="button" class="vc-nav-link {{#if (eq activeNav 'placement')}}active{{/if}}{{#if (eq activeNav 'exams')}}active{{/if}}{{#if (eq activeNav 'practice')}}active{{/if}}{{#if (eq activeNav 'resources')}}active{{/if}}{{#if (eq activeNav 'blogs')}}active{{/if}}" data-dropdown-toggle>
             Learn ▾
           </button>
           <div class="vc-dropdown">
             <a href="/notifications" class="{{#if (eq activeNav 'notifications')}}active{{/if}}">🔔 Live Exam &amp; Scholarship Alerts</a>
+            <a href="/practice" class="{{#if (eq activeNav 'practice')}}active{{/if}}">Free Practice Arena &amp; Plan Analyzer</a>
             <a href="/exams" class="{{#if (eq activeNav 'exams')}}active{{/if}}">Competitive Exams (GMAT/GRE/CAT/GATE/CA/Law/Med)</a>
             <a href="/placement" class="{{#if (eq activeNav 'placement')}}active{{/if}}">Placement &amp; Career Roadmaps</a>
             <a href="/resources" class="{{#if (eq activeNav 'resources')}}active{{/if}}">YouTube, Free &amp; Paid Resources</a>
@@ -103,3 +104,4 @@
     </div>
   </header>
   <main>
+    {{>focus_bar}}

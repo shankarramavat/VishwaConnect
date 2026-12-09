@@ -1138,3 +1138,282 @@ main {
     justify-content: center;
   }
 }
+
+/* Anti-Distraction Focus Ribbon */
+.focus-ribbon-wrap {
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  padding: 10px 0;
+}
+
+.focus-ribbon {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.focus-ribbon-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.84rem;
+  color: var(--text);
+  flex-wrap: wrap;
+}
+
+.focus-hint-text {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+
+.focus-pills-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.focus-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--muted);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  text-decoration: none;
+  transition: all 0.16s ease;
+  white-space: nowrap;
+}
+
+.focus-pill:hover {
+  color: var(--text);
+  border-color: var(--accent);
+}
+
+.focus-pill.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.focus-pill-reset {
+  color: var(--amber);
+  border-color: rgba(245, 158, 11, 0.35);
+}
+
+/* Hero Split & Minimal Animated World Connect Illustration */
+.hero-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.28fr) minmax(290px, 0.92fr);
+  gap: 28px;
+  align-items: center;
+}
+
+.world-connect-card {
+  background: linear-gradient(155deg, rgba(56, 189, 248, 0.08), rgba(34, 197, 94, 0.06) 55%, rgba(167, 139, 250, 0.08));
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-shadow: var(--shadow);
+}
+
+.world-connect-header,
+.world-connect-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.world-connect-footer {
+  justify-content: center;
+  font-size: 0.78rem;
+  color: var(--muted);
+  text-align: center;
+}
+
+.world-connect-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.wc-chip-bg {
+  fill: var(--surface-2);
+  stroke: var(--border-strong);
+  stroke-width: 1;
+}
+
+.wc-chip-text {
+  fill: var(--text);
+  font-size: 10.5px;
+  font-weight: 600;
+  font-family: inherit;
+}
+
+.wc-center-pill {
+  fill: var(--surface);
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.wc-center-text {
+  fill: var(--accent);
+  font-size: 12px;
+  font-weight: 800;
+  font-family: inherit;
+}
+
+@keyframes wcDashFlow {
+  to {
+    stroke-dashoffset: -48;
+  }
+}
+
+@keyframes wcFloatSoft {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes wcPulseNode {
+  0%, 100% {
+    opacity: 0.72;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.wc-orbit-slow {
+  animation: wcDashFlow 22s linear infinite;
+}
+
+.wc-orbit-rev {
+  animation: wcDashFlow 28s linear reverse infinite;
+}
+
+.wc-bridge {
+  animation: wcDashFlow 6s linear infinite;
+}
+
+.wc-bridge-delay {
+  animation-delay: -3s;
+}
+
+.wc-float-badge {
+  animation: wcFloatSoft 5.5s ease-in-out infinite;
+}
+
+.wc-float-slow {
+  animation-duration: 7s;
+  animation-delay: -2s;
+}
+
+.wc-node-pulse {
+  animation: wcPulseNode 3.4s ease-in-out infinite;
+}
+
+.wc-delay-1 {
+  animation-delay: -1.1s;
+}
+
+.wc-delay-2 {
+  animation-delay: -2.2s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wc-orbit-slow,
+  .wc-orbit-rev,
+  .wc-bridge,
+  .wc-float-badge,
+  .wc-node-pulse {
+    animation: none;
+  }
+}
+
+/* Practice Arena & Self-Tracking Plan Analyzer */
+.practice-track-bars {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.practice-track-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  text-decoration: none;
+  color: var(--text);
+}
+
+.practice-track-row:hover {
+  border-color: var(--accent);
+}
+
+.practice-details {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-size: 0.86rem;
+}
+
+.practice-details summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.practice-details p {
+  margin: 8px 0 0;
+  color: var(--muted);
+}
+
+.practice-track-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 6px;
+}
+
+.practice-status-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+@media (max-width: 960px) {
+  .hero-split {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .practice-track-bars {
+    grid-template-columns: 1fr;
+  }
+
+  .focus-hint-text {
+    display: none;
+  }
+}

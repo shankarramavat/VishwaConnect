@@ -1,0 +1,27 @@
+<div class="focus-ribbon-wrap" role="region" aria-label="Anti-distraction focus stream filter">
+  <div class="container-vc focus-ribbon">
+    <div class="focus-ribbon-label">
+      <span>🎯</span>
+      <strong>{{#if isFocusModeActive}}Focused: {{activeFocusMeta.shortLabel}}{{else}}Focus Mode{{/if}}</strong>
+      {{#unless isFocusModeActive}}
+        <span class="focus-hint-text">Pick one stream to hide unrelated distractions</span>
+      {{/unless}}
+    </div>
+
+    <div class="focus-pills-row">
+      {{#each focusTracks}}
+        <a
+          href="/focus?track={{key}}&next={{encodeUri ../currentPath}}"
+          class="focus-pill {{#if (eq ../activeFocus key)}}active{{/if}}"
+          title="{{description}}"
+        >{{shortLabel}}</a>
+      {{/each}}
+      {{#if isFocusModeActive}}
+        <a
+          href="/focus?track=all&next={{encodeUri currentPath}}"
+          class="focus-pill focus-pill-reset"
+        >Show All ✕</a>
+      {{/if}}
+    </div>
+  </div>
+</div>

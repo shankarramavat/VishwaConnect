@@ -996,3 +996,137 @@ test("Notifications Hub, Online Cross-Region Mentors fallback, Hero CTA, and Gem
   assert.match(aiJson.reply, /GATE|SWAYAM|National Scholarship Portal/);
   assert.ok(Array.isArray(aiJson.citations) && aiJson.citations.length > 0);
 });
+
+test("Practice Arena, Self-Tracking Plan Analyzer, Focus Mode filtering, and World Connect SVG work", async (t) => {
+  const userId = "64b1f1f1f1f1f1f1f1f1f501";
+  let updatedFocus = null;
+  let trackedPayload = null;
+  const savedProgress = [
+    {
+      problem_id: "prac_dsa_twosum",
+      status: "solved",
+      note: "Used hash map O(n)",
+      updated_at: new Date().toISOString(),
+    },
+    {
+      problem_id: "prac_fin_dcf",
+      status: "attempted",
+      note: "Check terminal growth rate",
+      updated_at: new Date().toISOString(),
+    },
+  ];
+
+  stubStore(t, {
+    findUserById: async () => ({
+      id: userId,
+      username: "ananya_focus",
+      role: "student",
+      state: "Maharashtra",
+      city: "Pune",
+      country: "India",
+      xp: 70,
+      focus_track: updatedFocus || "all",
+    }),
+    getEcosystemStats: async () => ({
+      questions: 5,
+      hackathons: 3,
+      startups: 3,
+      mentors: 8,
+      blogs: 4,
+      members: 7,
+      communities: 9,
+    }),
+    listHackathons: async () => [],
+    listExamTips: async () => [],
+    listDomainResources: async () => [],
+    getRoadmapProgress: async () => [],
+    getPracticeProgress: async () => savedProgress,
+    updateUserFocusTrack: async (uid, focusTrack) => {
+      updatedFocus = { uid, focusTrack };
+      return focusTrack;
+    },
+    upsertPracticeProgress: async (payload) => {
+      trackedPayload = payload;
+      return {
+        problem_id: payload.problemId,
+        status: payload.status,
+        note: payload.note,
+        newlySolved: payload.status === "solved",
+      };
+    },
+  });
+
+  const server = await startTestServer(t);
+  const cookieHeader = `vc_token=${encodeURIComponent(signUserToken(userId))}`;
+
+  // 1. Home page includes World Connect animated SVG + Focus Bar + All modules by default
+  const homeRes = await request(server, "GET", "/");
+  assert.equal(homeRes.status, 200);
+  assert.match(homeRes.body, /World Connect — Global Students Exploring Together/);
+  assert.match(homeRes.body, /world-connect-svg/);
+  assert.match(homeRes.body, /Free Practice Arena/);
+  assert.match(homeRes.body, /Hackathon Radar &amp; Partner Finder/);
+
+  // 2. Switching Focus Mode via POST /focus sets vc_focus cookie & stores track for signed-in user
+  const focusPost = await request(server, "POST", "/focus", {
+    body: "focus_track=medical-psych&next=%2Fexams",
+    headers: { cookie: cookieHeader },
+  });
+  assert.equal(focusPost.status, 302);
+  assert.equal(focusPost.headers.location, "/exams");
+  assert.equal(updatedFocus.focusTrack, "medical-psych");
+  const setCookies = Array.isArray(focusPost.headers["set-cookie"])
+    ? focusPost.headers["set-cookie"].join("; ")
+    : String(focusPost.headers["set-cookie"] || "");
+  assert.match(setCookies, /vc_focus=medical-psych/);
+
+  // 3. Anti-distraction Focus cookie hides unrelated cards on / and unrelated exams on /exams
+  const focusedHome = await request(server, "GET", "/", {
+    headers: { cookie: "vc_focus=medical-psych" },
+  });
+  assert.equal(focusedHome.status, 200);
+  assert.match(focusedHome.body, /Focused Modules for Medical \(NEET\/USMLE\) &amp; Psychology/);
+  assert.doesNotMatch(focusedHome.body, /Hackathon Radar &amp; Partner Finder/);
+
+  const focusedExams = await request(server, "GET", "/exams", {
+    headers: { cookie: "vc_focus=medical-psych" },
+  });
+  assert.equal(focusedExams.status, 200);
+  assert.match(focusedExams.body, /USMLE \(Steps 1, 2 CK/);
+  assert.match(focusedExams.body, /Psychology/);
+  assert.doesNotMatch(focusedExams.body, /GATE \(Graduate Aptitude Test in Engineering\)/);
+
+  // 4. Practice Arena renders Plan Analyzer, solved/attempted progress, and verified free platforms
+  const practiceRes = await request(server, "GET", "/practice?track=all", {
+    headers: { cookie: cookieHeader },
+  });
+  assert.equal(practiceRes.status, 200);
+  assert.match(practiceRes.body, /Practice Plan Analyzer/);
+  assert.match(practiceRes.body, /CodeChef Practice/);
+  assert.match(practiceRes.body, /PubMed/);
+  assert.match(practiceRes.body, /Used hash map O\(n\)/);
+
+  // 5. Practice tracking API requires auth when signed out and saves progress when signed in
+  const unauthTrack = await request(server, "POST", "/api/practice/track", {
+    body: JSON.stringify({ problemId: "prac_dsa_twosum", status: "solved" }),
+    headers: { "content-type": "application/json" },
+  });
+  assert.equal(unauthTrack.status, 401);
+
+  const authTrack = await request(server, "POST", "/api/practice/track", {
+    body: JSON.stringify({
+      problemId: "prac_med_cardio",
+      status: "solved",
+      note: "Checked anterior wall STEMI criteria",
+    }),
+    headers: {
+      "content-type": "application/json",
+      cookie: cookieHeader,
+    },
+  });
+  assert.equal(authTrack.status, 200);
+  const trackJson = JSON.parse(authTrack.body);
+  assert.equal(trackJson.ok, true);
+  assert.equal(trackJson.newlySolved, true);
+  assert.equal(trackedPayload.problemId, "prac_med_cardio");
+});

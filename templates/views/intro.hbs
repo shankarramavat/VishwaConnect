@@ -2,25 +2,32 @@
 
 <section class="page-hero">
   <div class="container-vc">
-    <div class="hero-eyebrow">Global Student Ecosystem · Learn &amp; Connect</div>
-    <h1 class="hero-title">Where Ambition Meets Community &amp; Clarity.</h1>
-    <blockquote class="hero-quote-box">
-      <p class="hero-quote-text">“Education is the passport to the future, for tomorrow belongs to those who prepare for it today.”</p>
-      <footer class="hero-quote-author">— Malcolm X</footer>
-    </blockquote>
-    <p class="hero-subtitle">
-      <strong>About VishwaConnect:</strong> No student should have to navigate career prep alone across scattered chats. Built from campus roots into a global open network, VishwaConnect unites structured competitive exam &amp; career prep (GMAT, GRE, CAT, GATE, CA/CS/CFA, Law, Civil Services, PhD, Medical, Engineering &amp; Design), verified mentors in your district (first session always free), Study Abroad guidance, campus event organizing, personalized learning analytics, and confidential mental-wellbeing support in one welcoming home.
-    </p>
-    <div class="tags-row hero-actions-mobile" style="gap: 12px;">
-      <a href="/notifications" class="btn-vc btn-vc-primary">🔔 Alerts, Scholarships &amp; Gemini AI</a>
-      <a href="/exams" class="btn-vc btn-vc-secondary">All-Stream Exams</a>
-      <a href="/resources" class="btn-vc btn-vc-secondary">Free &amp; Paid Resources</a>
-      <a href="/mentors" class="btn-vc btn-vc-secondary">Mentors (1st Free)</a>
-      <a href="/events" class="btn-vc btn-vc-secondary">Organize &amp; Join Events</a>
-      <a href="/wellness" class="btn-vc btn-vc-secondary">Mental Wellbeing Chat</a>
-      {{#unless currentUser}}
-        <a href="/register" class="btn-vc btn-vc-secondary">Join Free</a>
-      {{/unless}}
+    <div class="hero-split">
+      <div>
+        <div class="hero-eyebrow">Global Student Ecosystem · Learn &amp; Connect</div>
+        <h1 class="hero-title">Where Ambition Meets Community &amp; Clarity.</h1>
+        <blockquote class="hero-quote-box">
+          <p class="hero-quote-text">“Education is the passport to the future, for tomorrow belongs to those who prepare for it today.”</p>
+          <footer class="hero-quote-author">— Malcolm X</footer>
+        </blockquote>
+        <p class="hero-subtitle">
+          <strong>About VishwaConnect:</strong> No student should have to navigate career prep alone across scattered chats. Built from campus roots into a global open network, VishwaConnect unites structured competitive exam &amp; career prep (GMAT, GRE, CAT, GATE, CA/CS/CFA, Law, Civil Services, PhD, Medical, Engineering &amp; Design), free cross-department practice arenas, verified mentors in your district (first session always free), Study Abroad guidance, campus event organizing, personalized learning analytics, and confidential mental-wellbeing support in one welcoming home.
+        </p>
+        <div class="tags-row hero-actions-mobile" style="gap: 12px;">
+          <a href="/practice" class="btn-vc btn-vc-primary">Free Practice Arena</a>
+          <a href="/notifications" class="btn-vc btn-vc-secondary">🔔 Alerts, Scholarships &amp; Gemini AI</a>
+          <a href="/exams" class="btn-vc btn-vc-secondary">All-Stream Exams</a>
+          <a href="/resources" class="btn-vc btn-vc-secondary">Free &amp; Paid Resources</a>
+          <a href="/mentors" class="btn-vc btn-vc-secondary">Mentors (1st Free)</a>
+          <a href="/events" class="btn-vc btn-vc-secondary">Organize &amp; Join Events</a>
+          <a href="/wellness" class="btn-vc btn-vc-secondary">Mental Wellbeing Chat</a>
+          {{#unless currentUser}}
+            <a href="/register" class="btn-vc btn-vc-secondary">Join Free</a>
+          {{/unless}}
+        </div>
+      </div>
+
+      {{>world_connect_svg}}
     </div>
 
     <div class="stats-bar">
@@ -51,102 +58,30 @@
 <section class="section-block">
   <div class="container-vc">
     <div class="section-head">
-      <div>
-        <h2>Everything One Student Needs from Day 1 to Placement</h2>
-        <p>Connect across campuses globally — from hostel/mess queries to shipping startups and publishing research.</p>
+      <div class="section-head-row">
+        <div>
+          {{#if isFocusModeActive}}
+            <h2>Focused Modules for {{activeFocusMeta.label}}</h2>
+            <p>Distraction-free view: showing {{homeCards.length}} relevant hubs ({{hiddenCardsCount}} unrelated hubs hidden).</p>
+          {{else}}
+            <h2>Everything One Student Needs from Day 1 to Placement</h2>
+            <p>Connect across campuses globally — from hostel/mess queries to shipping startups and publishing research.</p>
+          {{/if}}
+        </div>
+        {{#if isFocusModeActive}}
+          <a href="/focus?track=all&next=/" class="btn-vc btn-vc-secondary btn-vc-sm">Show All Modules ✕</a>
+        {{/if}}
       </div>
     </div>
 
     <div class="grid-auto-3">
-      <a href="/placement" class="card-vc card-vc-interactive">
-        <span class="pill-vc pill-green">Placement Series</span>
-        <h3>Zero-to-Hero Roadmaps &amp; Interview Vault</h3>
-        <p style="color: var(--muted); margin: 0;">Interactive progress checklists for DSA, Full-Stack, AI/ML, and Research + real peer interview experiences and resume checklist.</p>
-      </a>
-
-      <a href="/hackathons" class="card-vc card-vc-interactive">
-        <span class="pill-vc pill-blue">Hackathons</span>
-        <h3>Hackathon Radar &amp; Partner Finder</h3>
-        <p style="color: var(--muted); margin: 0;">Track global and campus hackathons, discover prizes &amp; deadlines, and match with frontend, backend, ML, and design teammates.</p>
-      </a>
-
-      <a href="/startups" class="card-vc card-vc-interactive">
-        <span class="pill-vc pill-purple">Startups &amp; Projects</span>
-        <h3>Startup Openings &amp; Co-Builder Showcase</h3>
-        <p style="color: var(--muted); margin: 0;">Early-stage startups post internships and campus roles while students showcase side projects and recruit co-builders.</p>
-      </a>
-
-      <a href="/mentors" class="card-vc card-vc-interactive">
-        <span class="pill-vc pill-amber">1st Session FREE</span>
-        <h3>Mentors, Teachers &amp; Research Guides</h3>
-        <p style="color: var(--muted); margin: 0;">Mentors &amp; teachers self-register with free or paid services (1st session free for every student). Filter by State &amp; District (e.g. Maharashtra → Pune).</p>
-      </a>
-
-      <a href="/blogs" class="card-vc card-vc-interactive">
-        <span class="pill-vc pill-blue">Knowledge Sharing</span>
-        <h3>Student Learning &amp; Campus Blogs</h3>
-        <p style="color: var(--muted); margin: 0;">Read and publish practical engineering playbooks, hackathon stories, research guides, and first-year campus survival tips.</p>
-      </a>
-
-      <a href="/cards" class="card-vc card-vc-interactive">
-        <span class="pill-vc pill-green">Community Q&amp;A</span>
-        <h3>Campus Life, Hostel, Mess &amp; Tech Q&amp;A</h3>
-        <p style="color: var(--muted); margin: 0;">Ask and answer questions across Web Dev, CP, AI/ML, Placements, Hostel, and Canteen/Mess with live XP leaderboards.</p>
-      </a>
-
-      <a href="/resources" class="card-vc card-vc-interactive">
-        <span class="pill-vc pill-blue">YouTube + Free + Paid</span>
-        <h3>Domain Video &amp; Course Library</h3>
-        <p style="color: var(--muted); margin: 0;">Embedded playable YouTube tutorials, complete free websites, and top paid courses across Tech, Design, Finance &amp; Non-Tech.</p>
-      </a>
-
-      <a href="/abroad" class="card-vc card-vc-interactive">
-        <span class="pill-vc pill-purple">Global Admissions &amp; Visas</span>
-        <h3>Study Abroad Global Hub</h3>
-        <p style="color: var(--muted); margin: 0;">Explore USA, UK, Germany, Canada &amp; 7 countries, university tiers, scholarships, visa checklists, and peer/mentor Q&amp;A (Public or Private).</p>
-      </a>
-
-      <a href="/communities" class="card-vc card-vc-interactive">
-        <span class="pill-vc pill-green">Department Chapters</span>
-        <h3>Department &amp; Campus Communities</h3>
-        <p style="color: var(--muted); margin: 0;">Join CSE/IT, AI &amp; DS, E&amp;TC, Mech/Civil, Design, Finance &amp; Study Abroad circles to collaborate with peers and mentors.</p>
-      </a>
-
-      <a href="/gov-jobs" class="card-vc card-vc-interactive">
-        <span class="pill-vc pill-amber">Country-Wise Portals</span>
-        <h3>Global Government &amp; PSU Jobs</h3>
-        <p style="color: var(--muted); margin: 0;">Browse verified engineering, research, and civil tech openings across India, US, UK, Canada, Germany, Australia, Singapore &amp; UN.</p>
-      </a>
-
-      <a href="/people" class="card-vc card-vc-interactive">
-        <span class="pill-vc pill-purple">District &amp; Global Connect</span>
-        <h3>State/District Peers, LinkedIn &amp; Private Chat</h3>
-        <p style="color: var(--muted); margin: 0;">Select your State &amp; District (e.g. Maharashtra → Pune) to connect locally, link via LinkedIn, and chat privately 1-on-1.</p>
-      </a>
-
-      <a href="/exams" class="card-vc card-vc-interactive">
-        <span class="pill-vc pill-blue">GMAT · GRE · GATE · UPSC · Med</span>
-        <h3>Global &amp; National Competitive Exams</h3>
-        <p style="color: var(--muted); margin: 0;">Structured syllabi, free official modules &amp; paid coaching options for GMAT, GRE, CAT, GATE, CA, CS, CFA, Law, UPSC/State PSC, PhD, Psychology &amp; Medical.</p>
-      </a>
-
-      <a href="/events" class="card-vc card-vc-interactive">
-        <span class="pill-vc pill-green">Campus Life &amp; Hosting</span>
-        <h3>Student Events &amp; Seminar Organizing</h3>
-        <p style="color: var(--muted); margin: 0;">Host college workshops, fests, moot courts, or study circles, track live capacity &amp; RSVPs, and discover events in your district or online.</p>
-      </a>
-
-      <a href="/wellness" class="card-vc card-vc-interactive">
-        <span class="pill-vc pill-amber">Confidential Care</span>
-        <h3>Mental Wellbeing Support Companion</h3>
-        <p style="color: var(--muted); margin: 0;">Supportive exam-stress chatbot, guided 4-4-4-4 box breathing timer, private mood check-ins, and verified 24/7 India &amp; global crisis helplines.</p>
-      </a>
-
-      <a href="/notifications" class="card-vc card-vc-interactive">
-        <span class="pill-vc pill-purple">Gemini AI + Alerts</span>
-        <h3>Live Notifications, Scholarships &amp; Regional AI</h3>
-        <p style="color: var(--muted); margin: 0;">National/State scholarships (NSP, MahaDBT), SWAYAM/NDLI/e-PG Pathshala links, exam notifications &amp; Gemini regional study concierge.</p>
-      </a>
+      {{#each homeCards}}
+        <a href="{{url}}" class="card-vc card-vc-interactive">
+          <span class="pill-vc {{pillClass}}">{{badge}}</span>
+          <h3>{{title}}</h3>
+          <p style="color: var(--muted); margin: 0;">{{description}}</p>
+        </a>
+      {{/each}}
     </div>
   </div>
 </section>

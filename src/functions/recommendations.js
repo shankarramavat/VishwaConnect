@@ -23,6 +23,9 @@ function buildStudentRecommendations({
   const mentorRequests = dashboardData?.mentorRequests || [];
   const rsvpedEvents = dashboardData?.rsvpedEvents || [];
   const joinedCommunities = dashboardData?.joinedCommunities || [];
+  const practiceProgress = dashboardData?.practiceProgress || [];
+  const practiceSolvedCount = practiceProgress.filter((p) => p.status === "solved").length;
+  const practiceAttemptedCount = practiceProgress.filter((p) => p.status === "attempted").length;
 
   const totalRoadmapSteps = PLACEMENT_TRACKS.reduce(
     (sum, t) => sum + t.steps.length,
@@ -50,6 +53,7 @@ function buildStudentRecommendations({
   const activityScore = Math.min(
     40,
     completedTrackSteps * 4 +
+      practiceSolvedCount * 5 +
       (user?.question_count || 0) * 5 +
       (user?.answer_count || 0) * 6 +
       mentorRequests.length * 10 +
@@ -190,6 +194,14 @@ function buildStudentRecommendations({
       url: "/communities",
     });
   }
+  if (practiceSolvedCount < 3) {
+    nextSteps.push({
+      badge: "Practice & Analysis",
+      title: `Solve at least 3 free practice sets in your stream (${practiceSolvedCount} solved so far)`,
+      actionText: "Open Practice Arena",
+      url: "/practice",
+    });
+  }
   if (user?.study_abroad_country) {
     nextSteps.push({
       badge: `Study Abroad · ${user.study_abroad_country}`,
@@ -211,6 +223,8 @@ function buildStudentRecommendations({
       mentorSessionsCount: mentorRequests.length,
       eventsJoinedCount: rsvpedEvents.length,
       communitiesCount: joinedCommunities.length,
+      practiceSolvedCount,
+      practiceAttemptedCount,
     },
     recommendedResources: scoredResources,
     recommendedMentors: scoredMentors,

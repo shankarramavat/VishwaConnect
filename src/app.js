@@ -57,6 +57,9 @@ hbs.registerHelper("formatDate", (dt) => {
 hbs.registerHelper("json", (obj) =>
   JSON.stringify(obj || {}).replace(/</g, "\\u003c")
 );
+hbs.registerHelper("encodeUri", (val) =>
+  encodeURIComponent(String(val || "/"))
+);
 
 app.get("/health", async (req, res, next) => {
   try {
@@ -71,6 +74,7 @@ app.get("/health", async (req, res, next) => {
 });
 
 app.use((req, res, next) => {
+  res.locals.currentPath = req.originalUrl || req.url || "/";
   res.locals.statesList = STATES_LIST;
   res.locals.locationTree = LOCATION_TREE;
   res.locals.notificationsCount = STARTER_NOTIFICATIONS.length;
