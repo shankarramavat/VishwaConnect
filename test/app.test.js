@@ -1258,11 +1258,12 @@ test("BM25 AI/ML RAG Tutor, Multi-Turn Chat API, Focus Hub Jumps & Resource Doma
   assert.match(designResources.body, /Matched Structured Study Notebooks/);
   assert.match(designResources.body, /Laws of UX/);
 
-  // 4. Dedicated /ai-tutor page, floating AI widget, and POST /api/ai/chat multi-turn endpoint
+  // 4. Dedicated /ai-tutor page, floating AI widget on site pages, and POST /api/ai/chat multi-turn endpoint
   const tutorPage = await request(server, "GET", "/ai-tutor");
   assert.equal(tutorPage.status, 200);
   assert.match(tutorPage.body, /Interactive AI Study Tutor/);
-  assert.match(tutorPage.body, /vc-ai-widget/);
+  assert.doesNotMatch(tutorPage.body, /id="vc-ai-widget"/);
+  assert.match(designResources.body, /id="vc-ai-widget"/);
 
   const badChat = await request(server, "POST", "/api/ai/chat", {
     body: JSON.stringify({ query: "   " }),

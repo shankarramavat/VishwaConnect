@@ -40,7 +40,7 @@
         </div>
 
         <form id="ai-tutor-form" class="inline-reply-form">
-          <select class="select-vc" id="ai-tutor-stream" style="flex: 0 0 185px;">
+          <select class="select-vc" id="ai-tutor-stream" style="flex: 0 1 225px; min-width: 170px;">
             <option value="All Streams">Auto-Detect Stream</option>
             {{#each domains}}
               <option value="{{this}}" {{#if (eq ../currentUser.target_domain this)}}selected{{/if}}>{{this}}</option>

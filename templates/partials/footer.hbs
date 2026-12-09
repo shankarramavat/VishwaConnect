@@ -37,32 +37,38 @@
       <div id="vc-cmd-results" class="vc-cmd-results"></div>
     </div>
   </div>
-  <div id="vc-ai-widget" class="vc-ai-widget">
-    <div id="vc-ai-drawer" class="vc-ai-drawer" hidden role="region" aria-label="VishwaAI Floating Study Copilot">
-      <div class="vc-ai-drawer-head">
-        <div>
-          <strong style="font-size: 0.92rem;">VishwaAI Study Copilot</strong>
-          <div class="vc-mono-meta">RAG + GEMINI STUDY ASSISTANT</div>
+  {{#unless (eq activeNav 'aitutor')}}
+    {{#unless (eq activeNav 'chat')}}
+      {{#unless (eq activeNav 'wellness')}}
+        <div id="vc-ai-widget" class="vc-ai-widget">
+          <div id="vc-ai-drawer" class="vc-ai-drawer" hidden role="region" aria-label="VishwaAI Floating Study Copilot">
+            <div class="vc-ai-drawer-head">
+              <div>
+                <strong style="font-size: 0.92rem;">VishwaAI Study Copilot</strong>
+                <div class="vc-mono-meta">RAG + GEMINI STUDY ASSISTANT</div>
+              </div>
+              <div class="tags-row">
+                <a href="/ai-tutor" class="btn-vc btn-vc-secondary btn-vc-sm" title="Expand full screen">Full View ↗</a>
+                <button type="button" id="vc-ai-close" class="btn-vc btn-vc-secondary btn-vc-sm" aria-label="Close AI assistant">✕</button>
+              </div>
+            </div>
+            <div id="vc-ai-thread" class="vc-ai-thread">
+              <div class="chat-bubble chat-bubble-bot">
+                Hi! Ask me for study materials, concept explanations (DSA, Finance, Law, Medical, GATE), scholarships, or mentors!
+              </div>
+            </div>
+            <form id="vc-ai-widget-form" class="vc-ai-drawer-form">
+              <input type="text" id="vc-ai-widget-input" class="input-vc" placeholder="Ask any study or career doubt..." autocomplete="off" required />
+              <button type="submit" id="vc-ai-widget-send" class="btn-vc btn-vc-primary btn-vc-sm">Ask</button>
+            </form>
+          </div>
+          <button type="button" id="vc-ai-fab" class="btn-vc btn-vc-primary vc-ai-fab" aria-expanded="false">
+            💬 Ask AI Tutor
+          </button>
         </div>
-        <div class="tags-row">
-          <a href="/ai-tutor" class="btn-vc btn-vc-secondary btn-vc-sm" title="Expand full screen">Full View ↗</a>
-          <button type="button" id="vc-ai-close" class="btn-vc btn-vc-secondary btn-vc-sm" aria-label="Close AI assistant">✕</button>
-        </div>
-      </div>
-      <div id="vc-ai-thread" class="vc-ai-thread">
-        <div class="chat-bubble chat-bubble-bot">
-          Hi! Ask me for study materials, concept explanations (DSA, Finance, Law, Medical, GATE), scholarships, or mentors!
-        </div>
-      </div>
-      <form id="vc-ai-widget-form" class="vc-ai-drawer-form">
-        <input type="text" id="vc-ai-widget-input" class="input-vc" placeholder="Ask any study or career doubt..." autocomplete="off" required />
-        <button type="submit" id="vc-ai-widget-send" class="btn-vc btn-vc-primary btn-vc-sm">Ask</button>
-      </form>
-    </div>
-    <button type="button" id="vc-ai-fab" class="btn-vc btn-vc-primary vc-ai-fab" aria-expanded="false">
-      💬 Ask AI Tutor
-    </button>
-  </div>
+      {{/unless}}
+    {{/unless}}
+  {{/unless}}
   <script src="/js/ecosystem.js"></script>
 </body>
 </html>

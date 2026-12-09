@@ -94,14 +94,14 @@
 
       <div class="vc-nav-actions">
         <button type="button" id="vc-search-open" class="vc-search-pill desktop-only" title="Quick Search (Ctrl+K)" aria-label="Quick Search Ctrl+K">
-          <span>Search</span>
+          <span>🔍</span>
           <kbd>Ctrl K</kbd>
         </button>
         <a href="/notifications" class="vc-theme-btn" title="Live Exam &amp; Scholarship Alerts" aria-label="Live Exam and Scholarship Alerts">🔔</a>
         <button type="button" id="theme-toggle" class="vc-theme-btn" aria-label="Toggle theme">☀️</button>
         {{#if currentUser}}
           <a class="btn-vc btn-vc-secondary btn-vc-sm desktop-only" href="/dashboard">Dashboard</a>
-          <a class="btn-vc btn-vc-primary btn-vc-sm desktop-only" href="/profile">{{currentUser.username}} · {{currentUser.xp}} XP</a>
+          <a class="btn-vc btn-vc-primary btn-vc-sm desktop-only vc-user-pill" href="/profile" title="{{currentUser.username}} · {{currentUser.xp}} XP">{{currentUser.username}} · {{currentUser.xp}} XP</a>
           <a class="btn-vc btn-vc-secondary btn-vc-sm desktop-only" href="/logout">Logout</a>
         {{else}}
           <a class="btn-vc btn-vc-secondary btn-vc-sm mobile-xs-hide" href="/login">Login</a>

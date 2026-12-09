@@ -320,10 +320,10 @@ main {
 .vc-nav-link {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 8px 11px;
+  gap: 4px;
+  padding: 7px 9px;
   border-radius: 10px;
-  font-size: 0.88rem;
+  font-size: 0.85rem;
   font-weight: 500;
   color: var(--muted);
   background: transparent;
@@ -332,6 +332,15 @@ main {
   font-family: inherit;
   white-space: nowrap;
   transition: all 0.16s ease;
+}
+
+.vc-user-pill {
+  max-width: 145px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: inline-block;
+  line-height: 1.4;
 }
 
 .vc-nav-link:hover,
@@ -1257,7 +1266,7 @@ main {
 }
 
 /* Mobile & Tablet Navbar Drawer */
-@media (max-width: 1080px) {
+@media (max-width: 1150px) {
   .vc-nav-links {
     display: none;
     position: absolute;
