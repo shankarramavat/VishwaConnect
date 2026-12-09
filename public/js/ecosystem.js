@@ -559,5 +559,67 @@
         });
       });
     }
+
+    // Gemini Regional Study & Notification Advisor (/notifications)
+    const aiForm = document.getElementById("ai-guide-form");
+    const aiBox = document.getElementById("ai-response-box");
+    const aiText = document.getElementById("ai-response-text");
+    const aiModePill = document.getElementById("ai-mode-pill");
+    const aiCitations = document.getElementById("ai-citations");
+    const aiSubmitBtn = document.getElementById("ai-submit-btn");
+
+    if (aiForm && aiBox && aiText) {
+      aiForm.addEventListener("submit", async function (e) {
+        e.preventDefault();
+        const region = document.getElementById("ai-region")?.value || "All India";
+        const stream = document.getElementById("ai-stream")?.value || "All Streams";
+        const language = document.getElementById("ai-language")?.value || "English";
+        const query = document.getElementById("ai-query")?.value?.trim() || "";
+        if (!query) return;
+
+        if (aiSubmitBtn) {
+          aiSubmitBtn.disabled = true;
+          aiSubmitBtn.textContent = "Thinking...";
+        }
+        try {
+          const res = await fetch("/api/ai/study-guide", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ region, stream, language, query }),
+          });
+          const data = await res.json();
+          aiBox.style.display = "block";
+          aiText.textContent = data.reply || data.error || "Unable to fetch study advice.";
+          if (aiModePill) {
+            aiModePill.textContent =
+              data.mode === "gemini-live"
+                ? "Gemini Live Grounded"
+                : data.mode === "gemini-cached"
+                ? "Gemini Cached"
+                : "Official Catalog Guide";
+          }
+          if (aiCitations) {
+            aiCitations.innerHTML = "";
+            (data.citations || []).forEach((c) => {
+              if (!c.url) return;
+              const a = document.createElement("a");
+              a.className = "pill-vc pill-blue";
+              a.href = c.url;
+              a.target = "_blank";
+              a.rel = "noopener";
+              a.textContent = `${c.title || "Source"} ↗`;
+              aiCitations.appendChild(a);
+            });
+          }
+        } catch (err) {
+          showToast("Failed to contact AI advisor right now.");
+        } finally {
+          if (aiSubmitBtn) {
+            aiSubmitBtn.disabled = false;
+            aiSubmitBtn.textContent = "Ask Advisor";
+          }
+        }
+      });
+    }
   });
 })();

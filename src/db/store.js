@@ -436,4 +436,17 @@ module.exports = {
       ? postgres.listWellnessCheckins(userId)
       : [],
   createWellnessCheckin: (...args) => postgres.createWellnessCheckin(...args),
+  listNotifications: (...args) =>
+    getBackendType() === "postgres"
+      ? postgres.listNotifications(...args)
+      : seedData.STARTER_NOTIFICATIONS,
+  createNotification: (...args) => postgres.createNotification(...args),
+  getCachedAiResponse: (...args) =>
+    getBackendType() === "postgres"
+      ? postgres.getCachedAiResponse(...args)
+      : null,
+  setCachedAiResponse: (...args) =>
+    getBackendType() === "postgres"
+      ? postgres.setCachedAiResponse(...args)
+      : false,
 };

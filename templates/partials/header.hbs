@@ -30,6 +30,7 @@
             Learn ▾
           </button>
           <div class="vc-dropdown">
+            <a href="/notifications" class="{{#if (eq activeNav 'notifications')}}active{{/if}}">🔔 Live Exam &amp; Scholarship Alerts</a>
             <a href="/exams" class="{{#if (eq activeNav 'exams')}}active{{/if}}">Competitive Exams (GMAT/GRE/CAT/GATE/CA/Law/Med)</a>
             <a href="/placement" class="{{#if (eq activeNav 'placement')}}active{{/if}}">Placement &amp; Career Roadmaps</a>
             <a href="/resources" class="{{#if (eq activeNav 'resources')}}active{{/if}}">YouTube, Free &amp; Paid Resources</a>
@@ -42,6 +43,7 @@
             Opportunities ▾
           </button>
           <div class="vc-dropdown">
+            <a href="/notifications" class="{{#if (eq activeNav 'notifications')}}active{{/if}}">🔔 Exam &amp; Scholarship Alerts ({{notificationsCount}})</a>
             <a href="/events" class="{{#if (eq activeNav 'events')}}active{{/if}}">Organize &amp; Join Campus Events</a>
             <a href="/hackathons" class="{{#if (eq activeNav 'hackathons')}}active{{/if}}">Hackathons &amp; Partner Finder</a>
             <a href="/startups" class="{{#if (eq activeNav 'startups')}}active{{/if}}">Startup Openings &amp; Projects</a>
@@ -86,6 +88,7 @@
       </ul>
 
       <div class="vc-nav-actions">
+        <a href="/notifications" class="vc-theme-btn" title="Live Exam &amp; Scholarship Alerts" aria-label="Live Exam and Scholarship Alerts">🔔</a>
         <button type="button" id="theme-toggle" class="vc-theme-btn" aria-label="Toggle theme">☀️</button>
         {{#if currentUser}}
           <a class="btn-vc btn-vc-secondary btn-vc-sm desktop-only" href="/dashboard">Dashboard</a>

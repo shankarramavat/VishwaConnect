@@ -13,10 +13,29 @@ const {
   EXAM_TRACKS,
   EVENT_CATEGORIES,
   WELLNESS_HELPLINES,
+  NOTIFICATION_CATEGORIES,
 } = require("../db/seedData");
 const { buildStudentRecommendations } = require("../functions/recommendations");
-const { generateSupportiveReply } = require("../functions/wellnessBot");
+const {
+  askRegionalStudyGuide,
+  askWellbeingCompanion,
+} = require("../functions/geminiService");
 const { requireAuth } = require("../middleware/auth");
+
+const AI_RATE_BUCKETS = new Map();
+function checkAiRateLimit(req) {
+  const key = req.user?.id || req.ip || "anon";
+  const now = Date.now();
+  const windowMs = 5 * 60 * 1000;
+  const entry = AI_RATE_BUCKETS.get(key);
+  if (!entry || now - entry.start > windowMs) {
+    AI_RATE_BUCKETS.set(key, { start: now, count: 1 });
+    return true;
+  }
+  if (entry.count >= 25) return false;
+  entry.count += 1;
+  return true;
+}
 
 function extractYouTubeId(rawUrl) {
   const s = String(rawUrl || "").trim();
@@ -768,12 +787,33 @@ router.get(
       firstSessionAvailable: !bookedSet.has(m.id),
     }));
 
+    let onlineFallbackMentors = [];
+    if (mentors.length === 0 && (state || city || search)) {
+      const broadMentors = await store.listMentors({
+        domainGroup,
+        domain,
+        serviceType,
+      });
+      onlineFallbackMentors = broadMentors
+        .filter((m) =>
+          /(online|remote|pan-india|any region)/i.test(
+            `${m.state || ""} ${m.city || ""} ${m.availability || ""}`
+          )
+        )
+        .slice(0, 4)
+        .map((m) => ({
+          ...m,
+          firstSessionAvailable: !bookedSet.has(m.id),
+        }));
+    }
+
     res.render("mentors", {
       pageTitle: "Mentors, Teachers & Research Guides (1st Session Free)",
       activeNav: "mentors",
       domainGroups: DOMAIN_GROUPS,
       domains: LEARNING_DOMAINS,
       mentors,
+      onlineFallbackMentors,
       domainGroup,
       domain,
       state,
@@ -1469,11 +1509,20 @@ router.get(
   })
 );
 
-router.post("/api/wellness/chat", (req, res) => {
-  const message = req.body && req.body.message ? String(req.body.message) : "";
-  const response = generateSupportiveReply(message);
-  return res.json({ ok: true, ...response });
-});
+router.post(
+  "/api/wellness/chat",
+  asyncHandler(async (req, res) => {
+    if (!checkAiRateLimit(req)) {
+      return res.status(429).json({
+        ok: false,
+        reply: "Please pause a few minutes before sending more chat messages.",
+      });
+    }
+    const message = req.body && req.body.message ? String(req.body.message) : "";
+    const response = await askWellbeingCompanion(message);
+    return res.json({ ok: true, ...response });
+  })
+);
 
 router.post(
   "/wellness/checkin",
@@ -1492,6 +1541,94 @@ router.post(
       note,
     });
     return res.redirect("/wellness?saved=1");
+  })
+);
+
+// 16. Regional & National Notifications Hub + Gemini Grounded Study Advisor
+router.get(
+  "/notifications",
+  asyncHandler(async (req, res) => {
+    const category = req.query.category ? String(req.query.category).trim() : "";
+    const region = req.query.region ? String(req.query.region).trim() : "";
+    const search = req.query.q ? String(req.query.q).trim() : "";
+
+    const notifications = await store.listNotifications({
+      category,
+      region,
+      search,
+    });
+
+    return res.render("notifications", {
+      pageTitle: "Notifications Hub — Exam, Scholarship & Regional Alerts",
+      activeNav: "notifications",
+      notificationCategories: NOTIFICATION_CATEGORIES,
+      domains: LEARNING_DOMAINS,
+      notifications,
+      category,
+      region,
+      search,
+      posted: req.query.posted === "1",
+    });
+  })
+);
+
+router.post(
+  "/notifications",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const category = req.body.category
+      ? String(req.body.category).trim()
+      : "Exam Alert";
+    const region = req.body.region ? String(req.body.region).trim() : "All India";
+    const stream = req.body.stream ? String(req.body.stream).trim() : "All Streams";
+    const title = req.body.title ? String(req.body.title).trim() : "";
+    const deadline = req.body.deadline ? String(req.body.deadline).trim() : "";
+    const summary = req.body.summary ? String(req.body.summary).trim() : "";
+    const officialUrl = req.body.official_url
+      ? String(req.body.official_url).trim()
+      : "";
+
+    if (!title) {
+      return res.redirect("/notifications");
+    }
+
+    await store.createNotification({
+      category,
+      region,
+      stream,
+      title,
+      deadline,
+      summary,
+      officialUrl,
+      sourceType: "Community Alert",
+      authorId: req.user.id,
+      authorName: req.user.username,
+    });
+    return res.redirect("/notifications?posted=1");
+  })
+);
+
+router.post(
+  "/api/ai/study-guide",
+  asyncHandler(async (req, res) => {
+    if (!checkAiRateLimit(req)) {
+      return res.status(429).json({
+        ok: false,
+        error: "Too many AI requests right now. Please wait a minute and retry.",
+      });
+    }
+    const region = req.body?.region ? String(req.body.region).trim() : "All India";
+    const stream = req.body?.stream ? String(req.body.stream).trim() : "All Streams";
+    const language = req.body?.language
+      ? String(req.body.language).trim()
+      : "English";
+    const query = req.body?.query ? String(req.body.query).trim() : "";
+
+    const result = await askRegionalStudyGuide(
+      { region, stream, language, query },
+      store
+    );
+    return res.json(result);
   })
 );
 

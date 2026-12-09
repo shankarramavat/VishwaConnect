@@ -6,6 +6,7 @@ const dotenv = require("dotenv");
 const store = require("./db/store");
 const { attachUser } = require("./middleware/auth");
 const { LOCATION_TREE, STATES_LIST } = require("./db/locations");
+const { STARTER_NOTIFICATIONS } = require("./db/seedData");
 
 dotenv.config({ path: path.join(__dirname, "../.env.local") });
 dotenv.config();
@@ -72,6 +73,10 @@ app.get("/health", async (req, res, next) => {
 app.use((req, res, next) => {
   res.locals.statesList = STATES_LIST;
   res.locals.locationTree = LOCATION_TREE;
+  res.locals.notificationsCount = STARTER_NOTIFICATIONS.length;
+  res.locals.geminiEnabled = Boolean(
+    process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY
+  );
   attachUser(req, res, next).catch(next);
 });
 

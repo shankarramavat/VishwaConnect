@@ -863,3 +863,136 @@ test("Landing quote, Exams Hub, Event Organizing, Wellness Chatbot & Student Ana
   assert.ok(recJson.stats.readinessScore > 0);
   assert.equal(recJson.recommendedMentors[0].name, "CA Aditya Kulkarni");
 });
+
+test("Notifications Hub, Online Cross-Region Mentors fallback, Hero CTA, and Gemini Service work", async (t) => {
+  const { extractCitations } = require("../src/functions/geminiService");
+  const citations = extractCitations({
+    steps: [
+      {
+        type: "model_output",
+        content: [
+          {
+            type: "text",
+            text: "Apply on NSP.",
+            annotations: [
+              { type: "url_citation", title: "National Scholarship Portal", url: "https://scholarships.gov.in/" },
+            ],
+          },
+        ],
+      },
+    ],
+  });
+  assert.equal(citations.length, 1);
+  assert.equal(citations[0].url, "https://scholarships.gov.in/");
+
+  const userId = "64b1f1f1f1f1f1f1f1f1f401";
+  let postedNotif = null;
+  let cachedWritten = null;
+
+  stubStore(t, {
+    findUserById: async () => ({
+      id: userId,
+      username: "priya_patna",
+      role: "student",
+      state: "Bihar",
+      city: "Patna",
+      country: "India",
+      xp: 40,
+    }),
+    getEcosystemStats: async () => ({
+      questions: 5,
+      hackathons: 3,
+      startups: 3,
+      mentors: 8,
+      blogs: 3,
+      members: 6,
+      communities: 9,
+    }),
+    listHackathons: async () => [],
+    listNotifications: async () => [
+      {
+        id: "notif_nsp_all",
+        category: "Scholarship",
+        region: "All India (All States & UTs)",
+        stream: "All Streams",
+        title: "National Scholarship Portal (NSP)",
+        deadline: "Annual Cycle",
+        summary: "Central & State schemes across all states.",
+        official_url: "https://scholarships.gov.in/",
+        source_type: "Official Portal",
+      },
+    ],
+    createNotification: async (payload) => {
+      postedNotif = payload;
+      return { id: "notif_new", ...payload };
+    },
+    listMentors: async ({ state }) => {
+      if (state === "Bihar") return [];
+      return [
+        {
+          id: "mentor_08",
+          name: "Prof. Meenakshi Sundaram",
+          mentor_role: "PhD & Scholarship Mentor",
+          headline: "Online Pan-India Research Mentor",
+          domain_group: "Technical",
+          domain: "Research & PhD Scholars",
+          state: "Online / Any Region",
+          city: "Remote / Pan-India",
+          availability: "Tue & Sat Online",
+          bio: "Mentors across all Indian states.",
+        },
+      ];
+    },
+    getStudentBookedMentorIds: async () => [],
+    getCachedAiResponse: async () => null,
+    setCachedAiResponse: async (payload) => {
+      cachedWritten = payload;
+      return true;
+    },
+  });
+
+  const server = await startTestServer(t);
+  const cookieHeader = `vc_token=${encodeURIComponent(signUserToken(userId))}`;
+
+  // 1. Hero CTA should say "Mentors (1st Free)" not "District Mentors (1st Free)", plus Alerts link
+  const homeRes = await request(server, "GET", "/");
+  assert.equal(homeRes.status, 200);
+  assert.match(homeRes.body, /Mentors \(1st Free\)/);
+  assert.doesNotMatch(homeRes.body, /District Mentors \(1st Free\)/);
+  assert.match(homeRes.body, /Alerts, Scholarships &amp; Gemini AI/);
+
+  // 2. Filtering an underrepresented state falls back cleanly to Online & Cross-Region Mentors
+  const biharMentors = await request(server, "GET", "/mentors?state=Bihar&city=Patna");
+  assert.equal(biharMentors.status, 200);
+  assert.match(biharMentors.body, /Online &amp; Cross-Region Mentors Available Everywhere/);
+  assert.match(biharMentors.body, /Prof\. Meenakshi Sundaram/);
+
+  // 3. Notifications page & posting
+  const notifPage = await request(server, "GET", "/notifications");
+  assert.equal(notifPage.status, 200);
+  assert.match(notifPage.body, /National Scholarship Portal/);
+  assert.match(notifPage.body, /Gemini All-Region Study &amp; Resource Concierge/);
+
+  const postNotif = await request(server, "POST", "/notifications", {
+    body: "category=Scholarship&region=Bihar&stream=All&title=Bihar+Post+Matric+Scholarship&deadline=Dec+2026&official_url=https%3A%2F%2Fscholarships.gov.in%2F&summary=State+grant",
+    headers: { cookie: cookieHeader },
+  });
+  assert.equal(postNotif.status, 302);
+  assert.equal(postedNotif.region, "Bihar");
+
+  // 4. Gemini regional advisor endpoint (returns curated fallback cleanly when GEMINI_API_KEY unset)
+  const aiRes = await request(server, "POST", "/api/ai/study-guide", {
+    body: JSON.stringify({
+      region: "Bihar",
+      stream: "Engineering & GATE Prep",
+      language: "Hindi",
+      query: "Best free GATE courses and scholarships?",
+    }),
+    headers: { "content-type": "application/json" },
+  });
+  assert.equal(aiRes.status, 200);
+  const aiJson = JSON.parse(aiRes.body);
+  assert.equal(aiJson.ok, true);
+  assert.match(aiJson.reply, /GATE|SWAYAM|National Scholarship Portal/);
+  assert.ok(Array.isArray(aiJson.citations) && aiJson.citations.length > 0);
+});

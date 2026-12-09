@@ -115,8 +115,44 @@
           {{/each}}
         {{else}}
           <div class="card-vc">
-            <p style="color: var(--muted); margin: 0;">No mentors or teachers found for that State/City or domain filter. Try clearing filters or register yourself on the right!</p>
+            <p style="color: var(--muted); margin: 0;">No exact mentor match in {{#if city}}{{city}}, {{/if}}{{state}} yet. Browse Pan-India / Online mentors below or register as a mentor on the right!</p>
           </div>
+          {{#if onlineFallbackMentors.length}}
+            <div class="section-head" style="margin: 6px 0 0;">
+              <div>
+                <h3 style="margin: 0;">Online &amp; Cross-Region Mentors Available Everywhere</h3>
+                <p>Book your 1st free online session regardless of your district.</p>
+              </div>
+            </div>
+            {{#each onlineFallbackMentors}}
+            <div class="card-vc">
+              <div class="meta-row">
+                <div style="display: flex; align-items: center; gap: 12px;">
+                  <div class="avatar-circle">{{initials name}}</div>
+                  <div>
+                    <h3 style="margin: 0;">{{name}}</h3>
+                    <div style="font-size: 0.86rem; color: var(--muted);">{{mentor_role}} · {{headline}}</div>
+                  </div>
+                </div>
+                <span class="pill-vc pill-green">Online · 1st Free</span>
+              </div>
+              <div class="meta-row">
+                <span><strong>Region:</strong> {{state}} ({{city}})</span>
+                <span><strong>Hours:</strong> {{availability}}</span>
+              </div>
+              <p style="color: var(--muted); font-size: 0.9rem; margin: 0;">{{bio}}</p>
+              {{#if ../currentUser}}
+                <form action="/mentors/{{id}}/request" method="POST" class="inline-apply-form">
+                  <input class="input-vc" type="text" name="topic" placeholder="Topic (e.g. Exam / Career)" required />
+                  <input class="input-vc" style="flex: 2 1 200px;" type="text" name="message" placeholder="Brief goal..." />
+                  <button class="btn-vc btn-vc-primary btn-vc-sm" type="submit">Book 1st Session FREE</button>
+                </form>
+              {{else}}
+                <a href="/login?next=/mentors" class="btn-vc btn-vc-primary btn-vc-sm" style="align-self: flex-start;">Sign in to Book Free 1st Session</a>
+              {{/if}}
+            </div>
+            {{/each}}
+          {{/if}}
         {{/if}}
       </div>
 

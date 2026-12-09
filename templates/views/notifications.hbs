@@ -1,0 +1,199 @@
+{{>header}}
+
+<section class="page-hero">
+  <div class="container-vc">
+    <div class="hero-eyebrow">Live Alerts · Scholarships · Regional Gemini AI</div>
+    <h1 class="hero-title">Exam Notifications, Scholarships &amp; Regional AI Advisor</h1>
+    <p class="hero-subtitle">Central and state exam deadlines, free scholarship windows (NSP, MahaDBT, DAAD, CSIR/UGC), national learning portals, and an interactive Gemini-powered regional advisor for students in every state and city.</p>
+  </div>
+</section>
+
+<section class="section-block" id="ai-advisor">
+  <div class="container-vc">
+    <div class="card-vc" style="margin-bottom: 28px;">
+      <div class="meta-row">
+        <div>
+          <h2 style="margin: 0;">Gemini All-Region Study &amp; Resource Concierge</h2>
+          <p style="color: var(--muted); font-size: 0.9rem; margin: 4px 0 0;">
+            Ask for state scholarships, official exam calendars, free SWAYAM/NDLI courses, or a custom study plan in your preferred language.
+          </p>
+        </div>
+        {{#if geminiEnabled}}
+          <span class="pill-vc pill-green">Gemini Live + Search Grounding Ready</span>
+        {{else}}
+          <span class="pill-vc pill-blue">Curated Official Catalog Mode</span>
+        {{/if}}
+      </div>
+
+      <form id="ai-guide-form" style="display: flex; flex-direction: column; gap: 12px;">
+        <div class="form-grid">
+          <div class="field-vc">
+            <label>Your State / Country</label>
+            <select class="select-vc" name="region" id="ai-region">
+              <option value="All India">All India (Central + State)</option>
+              {{#each statesList}}
+                <option value="{{this}}" {{#if (eq ../currentUser.state this)}}selected{{/if}}>{{this}}</option>
+              {{/each}}
+            </select>
+          </div>
+          <div class="field-vc">
+            <label>Domain / Exam Stream</label>
+            <select class="select-vc" name="stream" id="ai-stream">
+              <option value="All Streams">All Streams</option>
+              {{#each domains}}
+                <option value="{{this}}" {{#if (eq ../currentUser.target_domain this)}}selected{{/if}}>{{this}}</option>
+              {{/each}}
+            </select>
+          </div>
+          <div class="field-vc">
+            <label>Preferred Language</label>
+            <select class="select-vc" name="language" id="ai-language">
+              <option>English</option>
+              <option>Hindi</option>
+              <option>Marathi</option>
+              <option>Tamil</option>
+              <option>Telugu</option>
+              <option>Bengali</option>
+              <option>Gujarati</option>
+              <option>Kannada</option>
+            </select>
+          </div>
+        </div>
+        <div class="inline-reply-form">
+          <input
+            class="input-vc"
+            type="text"
+            id="ai-query"
+            name="query"
+            placeholder="e.g. Best free resources & state scholarships for BTech / MBBS / UPSC / CA in my state..."
+            required />
+          <button class="btn-vc btn-vc-primary" type="submit" id="ai-submit-btn">Ask Advisor</button>
+        </div>
+      </form>
+
+      <div id="ai-response-box" class="comment-box" style="display: none; white-space: pre-line;">
+        <div class="meta-row" style="margin-bottom: 6px;">
+          <strong style="color: var(--accent);">VishwaConnect Advisor Answer</strong>
+          <span class="pill-vc pill-blue" id="ai-mode-pill"></span>
+        </div>
+        <div id="ai-response-text"></div>
+        <div id="ai-citations" class="tags-row" style="margin-top: 10px;"></div>
+      </div>
+    </div>
+
+    <div class="section-head" style="margin-bottom: 12px;">
+      <div>
+        <h2>Verified Notifications, Deadlines &amp; Scholarship Portals</h2>
+        <p>Filter by category, state/region, or exam keyword. Signed-in peers and mentors can post regional alerts.</p>
+      </div>
+    </div>
+    <form action="/notifications" method="GET" class="filter-bar">
+      <select class="select-vc" name="category">
+        <option value="">All Alert Categories</option>
+        {{#each notificationCategories}}
+          <option value="{{this}}" {{#if (eq ../category this)}}selected{{/if}}>{{this}}</option>
+        {{/each}}
+      </select>
+      <select class="select-vc" name="region">
+        <option value="">All Regions &amp; National</option>
+        {{#each statesList}}
+          <option value="{{this}}" {{#if (eq ../region this)}}selected{{/if}}>{{this}}</option>
+        {{/each}}
+      </select>
+      <input class="input-vc" type="text" name="q" value="{{search}}" placeholder="Search GATE, NSP, MahaDBT, NEET, PhD..." />
+      <button class="btn-vc btn-vc-primary btn-vc-sm" type="submit">Filter Alerts</button>
+    </form>
+
+    {{#if posted}}
+      <div class="alert-vc alert-success">Regional notification published for students! (+15 XP)</div>
+    {{/if}}
+
+    <div class="split-layout">
+      <div class="grid-auto-2">
+        {{#if notifications.length}}
+          {{#each notifications}}
+          <div class="card-vc">
+            <div class="meta-row">
+              <div class="tags-row">
+                <span class="pill-vc pill-blue">{{category}}</span>
+                <span class="pill-vc pill-purple">{{region}}</span>
+              </div>
+              <span class="pill-vc pill-amber">{{deadline}}</span>
+            </div>
+            <h3 style="margin: 2px 0;">{{title}}</h3>
+            <div style="font-size: 0.84rem; color: var(--muted);">
+              <strong>Stream:</strong> {{stream}} · <strong>Source:</strong> {{source_type}}
+            </div>
+            <p style="color: var(--muted); font-size: 0.9rem; margin: 0;">{{summary}}</p>
+            <div class="meta-row" style="margin-top: auto;">
+              <button type="button" class="btn-vc btn-vc-secondary btn-vc-sm" data-bookmark-btn data-item-type="notification" data-item-id="{{id}}" data-title="{{title}}" data-url="/notifications">☆ Save</button>
+              {{#if official_url}}
+                <a href="{{official_url}}" target="_blank" rel="noopener" class="btn-vc btn-vc-primary btn-vc-sm">Official Portal ↗</a>
+              {{/if}}
+            </div>
+          </div>
+          {{/each}}
+        {{else}}
+          <div class="card-vc">
+            <p style="color: var(--muted); margin: 0;">No alerts matched that filter. Clear filters or publish a verified regional notice on the right.</p>
+          </div>
+        {{/if}}
+      </div>
+
+      <div class="card-vc">
+        <h3>Post Verified Exam / Scholarship Alert</h3>
+        {{#if currentUser}}
+          <form action="/notifications" method="POST" style="display: flex; flex-direction: column; gap: 10px;">
+            <div class="form-grid">
+              <div class="field-vc">
+                <label>Category</label>
+                <select class="select-vc" name="category">
+                  {{#each notificationCategories}}
+                    <option value="{{this}}">{{this}}</option>
+                  {{/each}}
+                </select>
+              </div>
+              <div class="field-vc">
+                <label>State / Region</label>
+                <select class="select-vc" name="region">
+                  <option value="All India">All India</option>
+                  {{#each statesList}}
+                    <option value="{{this}}">{{this}}</option>
+                  {{/each}}
+                </select>
+              </div>
+            </div>
+            <div class="field-vc">
+              <label>Alert Title</label>
+              <input class="input-vc" type="text" name="title" placeholder="e.g. MPSC / Kerala PSC Engineering Form Open" required />
+            </div>
+            <div class="form-grid">
+              <div class="field-vc">
+                <label>Target Stream</label>
+                <input class="input-vc" type="text" name="stream" placeholder="Engineering / Medical / All" />
+              </div>
+              <div class="field-vc">
+                <label>Deadline / Cycle</label>
+                <input class="input-vc" type="text" name="deadline" placeholder="e.g. 30 Jan 2027" />
+              </div>
+            </div>
+            <div class="field-vc">
+              <label>Official Link</label>
+              <input class="input-vc" type="url" name="official_url" placeholder="https://..." />
+            </div>
+            <div class="field-vc">
+              <label>Details &amp; Eligibility</label>
+              <textarea class="textarea-vc" name="summary" placeholder="Eligibility, fee waiver or key instructions..."></textarea>
+            </div>
+            <button class="btn-vc btn-vc-primary" type="submit">Publish Notification (+15 XP)</button>
+          </form>
+        {{else}}
+          <p style="color: var(--muted); margin: 0;">Sign in to publish verified state scholarships, exam deadlines, or regional circulars (+15 XP).</p>
+          <a href="/login?next=/notifications" class="btn-vc btn-vc-primary">Sign In to Publish</a>
+        {{/if}}
+      </div>
+    </div>
+  </div>
+</section>
+
+{{>footer}}

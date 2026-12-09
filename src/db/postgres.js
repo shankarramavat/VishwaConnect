@@ -16,6 +16,7 @@ const {
   STARTER_COMMUNITY_POSTS,
   STARTER_COMMUNITY_USERS,
   STARTER_EVENTS,
+  STARTER_NOTIFICATIONS,
 } = require("./seedData");
 
 function isMentorOrGuideRole(role) {
@@ -566,6 +567,11 @@ async function ensureSchema() {
 
     for (const m of STARTER_MENTORS) {
       await sql`
+        INSERT INTO mentors (id, name, mentor_role, headline, domain_group, domain, state, city, country, affiliation, service_type, price_label, first_session_free, availability, topics, linkedin_url, bio)
+        VALUES (${m.id}, ${m.name}, ${m.mentor_role}, ${m.headline}, ${m.domain_group || "Technical"}, ${m.domain}, ${m.state || ""}, ${m.city || ""}, ${m.country || "India"}, ${m.affiliation}, ${m.service_type || "Free"}, ${m.price_label || "Free · 1st Session Free"}, ${m.first_session_free !== false}, ${m.availability}, ${m.topics}, ${m.linkedin_url || ""}, ${m.bio})
+        ON CONFLICT (id) DO NOTHING
+      `;
+      await sql`
         UPDATE mentors SET linkedin_url = ${m.linkedin_url}
         WHERE id = ${m.id} AND linkedin_url = 'https://www.linkedin.com/'
       `;
@@ -782,6 +788,48 @@ async function ensureSchema() {
       )
     `;
     await sql`CREATE INDEX IF NOT EXISTS idx_wellness_user ON wellness_checkins(user_id, created_at DESC)`;
+
+    // Notifications & Regional Alerts Hub
+    await sql`
+      CREATE TABLE IF NOT EXISTS notifications (
+        id TEXT PRIMARY KEY,
+        category TEXT NOT NULL DEFAULT 'Exam Alert',
+        region TEXT NOT NULL DEFAULT 'All India',
+        stream TEXT NOT NULL DEFAULT 'All Streams',
+        title TEXT NOT NULL,
+        deadline TEXT NOT NULL DEFAULT '',
+        summary TEXT NOT NULL DEFAULT '',
+        official_url TEXT NOT NULL DEFAULT '',
+        source_type TEXT NOT NULL DEFAULT 'Official Portal',
+        author_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+        author_name TEXT NOT NULL DEFAULT 'VishwaConnect Desk',
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `;
+    await sql`CREATE INDEX IF NOT EXISTS idx_notifications_cat ON notifications(category, region)`;
+
+    for (const n of STARTER_NOTIFICATIONS) {
+      await sql`
+        INSERT INTO notifications (id, category, region, stream, title, deadline, summary, official_url, source_type, author_name)
+        VALUES (${n.id}, ${n.category}, ${n.region}, ${n.stream}, ${n.title}, ${n.deadline}, ${n.summary}, ${n.official_url}, ${n.source_type || "Official Portal"}, ${n.author_name || "VishwaConnect Desk"})
+        ON CONFLICT (id) DO UPDATE
+        SET official_url = EXCLUDED.official_url,
+            region = EXCLUDED.region,
+            summary = EXCLUDED.summary
+      `;
+    }
+
+    // Gemini AI Response Cache
+    await sql`
+      CREATE TABLE IF NOT EXISTS ai_cache (
+        cache_key TEXT PRIMARY KEY,
+        topic TEXT NOT NULL DEFAULT 'study-guide',
+        reply TEXT NOT NULL,
+        citations_json TEXT NOT NULL DEFAULT '[]',
+        model_used TEXT NOT NULL DEFAULT 'gemini-4-hydrogen',
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `;
   })().catch((err) => {
     schemaReadyPromise = null;
     schemaReadyForUrl = null;
@@ -2306,6 +2354,107 @@ async function createWellnessCheckin({
   return rows[0];
 }
 
+// Regional Notifications & Live Alerts Hub
+async function listNotifications({
+  category = "",
+  region = "",
+  search = "",
+} = {}) {
+  await ensureSchema();
+  const sql = getSql();
+  const rows = await sql`
+    SELECT * FROM notifications ORDER BY created_at DESC
+  `;
+  return rows.filter((n) => {
+    const matchCat =
+      !category ||
+      category === "All" ||
+      n.category.toLowerCase() === category.toLowerCase();
+    const matchReg =
+      !region ||
+      region === "All" ||
+      n.region.toLowerCase().includes(region.toLowerCase()) ||
+      n.region.toLowerCase().includes("all india") ||
+      n.region.toLowerCase().includes("global");
+    const matchSearch =
+      !search ||
+      `${n.title} ${n.category} ${n.region} ${n.stream} ${n.summary} ${n.deadline}`
+        .toLowerCase()
+        .includes(search.toLowerCase());
+    return matchCat && matchReg && matchSearch;
+  });
+}
+
+async function createNotification({
+  category = "Exam Alert",
+  region = "All India",
+  stream = "All Streams",
+  title,
+  deadline = "",
+  summary = "",
+  officialUrl = "",
+  sourceType = "Community Alert",
+  authorId,
+  authorName,
+}) {
+  await ensureSchema();
+  const sql = getSql();
+  const id = generateId();
+  const rows = await sql`
+    INSERT INTO notifications (id, category, region, stream, title, deadline, summary, official_url, source_type, author_id, author_name)
+    VALUES (${id}, ${category}, ${region}, ${stream}, ${title}, ${deadline}, ${summary}, ${officialUrl}, ${sourceType}, ${authorId}, ${authorName})
+    RETURNING *
+  `;
+  if (authorId) {
+    await sql`UPDATE users SET xp = xp + 15 WHERE id = ${authorId}`;
+  }
+  return rows[0];
+}
+
+// Gemini Response Cache
+async function getCachedAiResponse(cacheKey, maxAgeHours = 6) {
+  await ensureSchema();
+  const sql = getSql();
+  const rows = await sql`
+    SELECT cache_key, topic, reply, citations_json, model_used, created_at
+    FROM ai_cache
+    WHERE cache_key = ${cacheKey}
+      AND created_at >= NOW() - (${maxAgeHours} * INTERVAL '1 hour')
+    LIMIT 1
+  `;
+  if (!rows[0]) return null;
+  let citations = [];
+  try {
+    citations = JSON.parse(rows[0].citations_json || "[]");
+  } catch {}
+  return {
+    ...rows[0],
+    citations,
+  };
+}
+
+async function setCachedAiResponse({
+  cacheKey,
+  topic = "study-guide",
+  reply,
+  citations = [],
+  modelUsed = "gemini-4-hydrogen",
+}) {
+  await ensureSchema();
+  const sql = getSql();
+  const citationsJson = JSON.stringify(citations || []);
+  await sql`
+    INSERT INTO ai_cache (cache_key, topic, reply, citations_json, model_used, created_at)
+    VALUES (${cacheKey}, ${topic}, ${reply}, ${citationsJson}, ${modelUsed}, NOW())
+    ON CONFLICT (cache_key) DO UPDATE
+      SET reply = EXCLUDED.reply,
+          citations_json = EXCLUDED.citations_json,
+          model_used = EXCLUDED.model_used,
+          created_at = NOW()
+  `;
+  return true;
+}
+
 module.exports = {
   getDatabaseUrl,
   ensureSchema,
@@ -2376,4 +2525,8 @@ module.exports = {
   createExamTip,
   listWellnessCheckins,
   createWellnessCheckin,
+  listNotifications,
+  createNotification,
+  getCachedAiResponse,
+  setCachedAiResponse,
 };
