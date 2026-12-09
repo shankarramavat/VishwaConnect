@@ -335,12 +335,18 @@ main {
 }
 
 .vc-user-pill {
-  max-width: 145px;
+  max-width: 135px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  display: inline-block;
-  line-height: 1.4;
+  display: inline-flex;
+  align-items: center;
+}
+
+.vc-dropdown-right {
+  left: auto;
+  right: 0;
+  min-width: 185px;
 }
 
 .vc-nav-link:hover,

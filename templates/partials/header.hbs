@@ -100,9 +100,16 @@
         <a href="/notifications" class="vc-theme-btn" title="Live Exam &amp; Scholarship Alerts" aria-label="Live Exam and Scholarship Alerts">🔔</a>
         <button type="button" id="theme-toggle" class="vc-theme-btn" aria-label="Toggle theme">☀️</button>
         {{#if currentUser}}
-          <a class="btn-vc btn-vc-secondary btn-vc-sm desktop-only" href="/dashboard">Dashboard</a>
-          <a class="btn-vc btn-vc-primary btn-vc-sm desktop-only vc-user-pill" href="/profile" title="{{currentUser.username}} · {{currentUser.xp}} XP">{{currentUser.username}} · {{currentUser.xp}} XP</a>
-          <a class="btn-vc btn-vc-secondary btn-vc-sm desktop-only" href="/logout">Logout</a>
+          <div class="vc-nav-item desktop-only">
+            <button type="button" class="btn-vc btn-vc-primary btn-vc-sm vc-user-pill" data-dropdown-toggle title="{{currentUser.username}} · {{currentUser.xp}} XP">
+              {{currentUser.username}} ▾
+            </button>
+            <div class="vc-dropdown vc-dropdown-right">
+              <a href="/dashboard" class="{{#if (eq activeNav 'dashboard')}}active{{/if}}">My Dashboard</a>
+              <a href="/profile" class="{{#if (eq activeNav 'profile')}}active{{/if}}">Profile · {{currentUser.xp}} XP</a>
+              <a href="/logout">Logout</a>
+            </div>
+          </div>
         {{else}}
           <a class="btn-vc btn-vc-secondary btn-vc-sm mobile-xs-hide" href="/login">Login</a>
           <a class="btn-vc btn-vc-primary btn-vc-sm desktop-only" href="/register">Join Free</a>
