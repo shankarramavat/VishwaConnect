@@ -1,11 +1,7 @@
 const crypto = require("crypto");
 const { GoogleGenAI } = require("@google/genai");
-const {
-  EXAM_TRACKS,
-  STARTER_DOMAIN_RESOURCES,
-  STARTER_NOTIFICATIONS,
-} = require("../db/seedData");
 const { generateSupportiveReply } = require("./wellnessBot");
+const { answerStudentQuery, retrieveRelevantDocs } = require("./aiEngine");
 
 const DEFAULT_MODEL = "gemini-4-hydrogen";
 
@@ -44,93 +40,59 @@ function extractCitations(interaction) {
   return out.slice(0, 6);
 }
 
-function buildCuratedStudyGuide({ region, stream, language, query }) {
-  const hay = `${region || ""} ${stream || ""} ${query || ""}`.toLowerCase();
-  const tokens = hay.split(/[^a-z0-9+]+/).filter((w) => w.length >= 2);
-
-  const matchedResources = STARTER_DOMAIN_RESOURCES.map((r) => {
-    const text = `${r.domain} ${r.domain_group} ${r.title} ${r.description}`.toLowerCase();
-    let score = 0;
-    for (const t of tokens) {
-      if (text.includes(t)) score += 3;
+function extractInteractionText(interaction) {
+  if (!interaction) return "";
+  if (typeof interaction.output_text === "string" && interaction.output_text.trim()) {
+    return interaction.output_text.trim();
+  }
+  if (Array.isArray(interaction.outputs)) {
+    const parts = [];
+    for (const out of interaction.outputs) {
+      if (typeof out?.text === "string") parts.push(out.text);
+      else if (Array.isArray(out?.content)) {
+        for (const p of out.content) {
+          if (typeof p?.text === "string") parts.push(p.text);
+        }
+      }
     }
-    if (!r.is_paid) score += 1;
-    return { r, score };
-  })
-    .sort((a, b) => b.score - a.score)
-    .slice(0, 3)
-    .map((x) => x.r);
-
-  const matchedNotifs = STARTER_NOTIFICATIONS.filter((n) => {
-    const t = `${n.region} ${n.stream} ${n.title}`.toLowerCase();
-    return tokens.some((w) => t.includes(w));
-  }).slice(0, 2);
-
-  const matchedExam = EXAM_TRACKS.find((e) => {
-    const t = `${e.short_name} ${e.name} ${e.category} ${e.audience}`.toLowerCase();
-    return tokens.some((w) => t.includes(w));
-  });
-
-  const lines = [];
-  lines.push(
-    `Here is a curated study & resource plan${region ? ` for ${region}` : ""}${stream ? ` (${stream})` : ""}${language && language !== "English" ? ` · Requested Language: ${language}` : ""}:`
-  );
-
-  if (matchedExam) {
-    lines.push(
-      `\n• Key Exam Track (${matchedExam.name}): Focus on ${matchedExam.syllabus_focus}. Free prep: ${matchedExam.free_resources}.`
-    );
+    if (parts.join("").trim()) return parts.join("\n").trim();
   }
-  if (matchedResources.length) {
-    lines.push("\n• Recommended Resources (Free & Verified):");
-    for (const r of matchedResources) {
-      lines.push(`  - ${r.title} [${r.price_label}] — ${r.description}`);
+  if (Array.isArray(interaction.steps)) {
+    const parts = [];
+    for (const step of interaction.steps) {
+      for (const p of step?.content || []) {
+        if (typeof p?.text === "string") parts.push(p.text);
+      }
     }
+    if (parts.join("").trim()) return parts.join("\n").trim();
   }
-  if (matchedNotifs.length) {
-    lines.push("\n• Relevant Regional / National Alerts:");
-    for (const n of matchedNotifs) {
-      lines.push(`  - ${n.title} (${n.deadline})`);
-    }
-  }
-  lines.push(
-    "\n• National Open Access Portals: Use SWAYAM (swayam.gov.in) for multilingual IIT/UGC courses, National Scholarship Portal (scholarships.gov.in) for central/state grants, and e-PG Pathshala for postgraduate modules."
-  );
+  return "";
+}
 
-  const citations = [
-    ...matchedResources.map((r) => ({ title: r.title, url: r.url })),
-    ...matchedNotifs.map((n) => ({ title: n.title, url: n.official_url })),
-  ];
-  if (matchedExam) {
-    citations.push({
-      title: `${matchedExam.short_name} Official Portal`,
-      url: matchedExam.official_url,
-    });
-  }
-
+function buildCuratedStudyGuide({ region, stream, language, query, history }) {
+  const rag = answerStudentQuery({ query, stream, region, language, history });
   return {
-    ok: true,
-    mode: "curated-fallback",
-    model: "built-in-catalog",
-    reply: lines.join("\n"),
-    citations: citations.slice(0, 6),
+    ...rag,
     geminiConfigured: Boolean(getGeminiApiKey()),
   };
 }
 
 /**
- * Queries Gemini Interactions API (with Google Search grounding & Neon cache)
- * for regional exam notifications, scholarships, multilingual guidance, and resources.
+ * Hybrid AI Study Advisor:
+ * 1) Retrieves relevant domain resources, notebooks, quick notes, exams & practice drills via BM25 RAG.
+ * 2) When GEMINI_API_KEY / GOOGLE_API_KEY is present, calls @google/genai grounded with retrieved context & Google Search.
+ * 3) Otherwise delivers accurate zero-hallucination BM25 RAG guidance with verified links & citations.
  */
 async function askRegionalStudyGuide(
-  { region = "All India", stream = "All Streams", language = "English", query = "" },
+  { region = "All India", stream = "All Streams", language = "English", query = "", history = [] },
   store
 ) {
   const cleanQuery = String(query || "").trim().slice(0, 500);
   if (!cleanQuery) {
-    return buildCuratedStudyGuide({ region, stream, language, query: stream });
+    return buildCuratedStudyGuide({ region, stream, language, query: stream, history });
   }
 
+  const hasHistory = Array.isArray(history) && history.length > 0;
   const cacheKey = makeCacheKey("study-guide", {
     region,
     stream,
@@ -138,7 +100,7 @@ async function askRegionalStudyGuide(
     query: cleanQuery.toLowerCase(),
   });
 
-  if (store && typeof store.getCachedAiResponse === "function") {
+  if (!hasHistory && store && typeof store.getCachedAiResponse === "function") {
     try {
       const cached = await store.getCachedAiResponse(cacheKey, 6);
       if (cached) {
@@ -156,40 +118,57 @@ async function askRegionalStudyGuide(
 
   const apiKey = getGeminiApiKey();
   if (!apiKey) {
-    return buildCuratedStudyGuide({ region, stream, language, query: cleanQuery });
+    return buildCuratedStudyGuide({ region, stream, language, query: cleanQuery, history });
   }
 
   try {
     const ai = new GoogleGenAI({ apiKey });
+    const { hits } = retrieveRelevantDocs({ query: cleanQuery, stream, region, history });
+    const ragContext = hits
+      .slice(0, 5)
+      .map((h) => `- [${h.badge}] ${h.title}: ${h.snippet} (${h.url})`)
+      .join("\n");
+
+    const convHistory = (Array.isArray(history) ? history : [])
+      .slice(-4)
+      .map((m) => `${m.role === "assistant" ? "Tutor" : "Student"}: ${String(m.content || "").slice(0, 260)}`)
+      .join("\n");
+
     const prompt = [
       `Student Region / State / Country: ${region}`,
       `Domain / Exam Stream: ${stream}`,
       `Preferred Language: ${language}`,
-      `Question: ${cleanQuery}`,
-    ].join("\n");
+      convHistory ? `Recent Conversation:\n${convHistory}` : "",
+      ragContext ? `Verified VishwaConnect Knowledge Context:\n${ragContext}` : "",
+      `Current Question: ${cleanQuery}`,
+    ]
+      .filter(Boolean)
+      .join("\n\n");
 
     const interaction = await ai.interactions.create({
       model: DEFAULT_MODEL,
       input: prompt,
       system_instruction:
-        "You are VishwaConnect's student education & regional opportunity advisor. Provide concise, accurate, structured guidance covering: (1) verified free official portals (SWAYAM, NPTEL, ICAI BOS, NSP, e-PG Pathshala, official exam portals) and paid options if relevant, (2) regional/central scholarships or official exam notifications verified via Google Search, and (3) practical next steps. Reply cleanly in the student's preferred language when requested. Never fabricate deadlines.",
+        "You are VishwaConnect's expert AI Study Mentor & Career Advisor across Engineering, Design, Finance/CA/CFA/MBA, Law/UPSC, Medical/Psychology, and PhD/Study Abroad. Give accurate, structured answers grounded in the provided knowledge context and Google Search. Reply cleanly in the student's requested language and avoid citing unrelated domains.",
       tools: [{ type: "google_search" }],
       store: false,
     });
 
-    const reply = String(interaction?.output_text || "").trim();
+    const reply = extractInteractionText(interaction);
     if (!reply) {
-      return buildCuratedStudyGuide({ region, stream, language, query: cleanQuery });
+      return buildCuratedStudyGuide({ region, stream, language, query: cleanQuery, history });
     }
-    const citations = extractCitations(interaction);
+    const webCitations = extractCitations(interaction);
+    const ragFallback = buildCuratedStudyGuide({ region, stream, language, query: cleanQuery, history });
+    const combinedCitations = [...webCitations, ...(ragFallback.citations || [])].slice(0, 6);
 
-    if (store && typeof store.setCachedAiResponse === "function") {
+    if (!hasHistory && store && typeof store.setCachedAiResponse === "function") {
       try {
         await store.setCachedAiResponse({
           cacheKey,
           topic: "study-guide",
           reply,
-          citations,
+          citations: combinedCitations,
           modelUsed: DEFAULT_MODEL,
         });
       } catch {}
@@ -200,22 +179,23 @@ async function askRegionalStudyGuide(
       mode: "gemini-live",
       model: DEFAULT_MODEL,
       reply,
-      citations,
+      citations: combinedCitations,
+      followUps: ragFallback.followUps,
       geminiConfigured: true,
     };
   } catch (err) {
     return {
-      ...buildCuratedStudyGuide({ region, stream, language, query: cleanQuery }),
+      ...buildCuratedStudyGuide({ region, stream, language, query: cleanQuery, history }),
       fallbackReason: err?.message || "gemini_unavailable",
     };
   }
 }
 
 /**
- * Upgrades Mental Wellbeing chat with Gemini API when configured, while ALWAYS
- * running deterministic crisis detection (Tele-MANAS 14416 / KIRAN / 988) first.
+ * Mental Wellbeing chat: ALWAYS runs deterministic Tele-MANAS (14416) / 988 crisis
+ * guardrail first, supports multi-turn context, and uses Gemini when configured.
  */
-async function askWellbeingCompanion(rawMessage) {
+async function askWellbeingCompanion(rawMessage, history = []) {
   const deterministic = generateSupportiveReply(rawMessage);
   if (deterministic.isCrisis) {
     return {
@@ -227,8 +207,14 @@ async function askWellbeingCompanion(rawMessage) {
   const apiKey = getGeminiApiKey();
   const cleanMsg = String(rawMessage || "").trim().slice(0, 600);
   if (!apiKey || !cleanMsg) {
+    const prevTurns = Array.isArray(history) ? history.length : 0;
+    const reply =
+      prevTurns >= 2 && !deterministic.triggerBreathing
+        ? `${deterministic.reply}\n\nSince we've been chatting for a few turns, would setting a tiny 10-minute focus block or saving a private check-in below help lighten the load right now?`
+        : deterministic.reply;
     return {
       ...deterministic,
+      reply,
       mode: "built-in-support",
     };
   }
@@ -239,10 +225,10 @@ async function askWellbeingCompanion(rawMessage) {
       model: DEFAULT_MODEL,
       input: cleanMsg,
       system_instruction:
-        "You are Campus Mind on VishwaConnect, a warm, empathetic, non-clinical student wellbeing supporter. Help college students and competitive exam aspirants (GATE, UPSC, GRE, GMAT, CA, Medical, PhD, Study Abroad) with stress pacing, burnout recovery, loneliness, and overwhelm using calm, practical micro-steps. Never claim to diagnose or replace therapy. Keep answers concise (4-7 sentences) and encouraging.",
+        "You are Campus Mind on VishwaConnect, a warm, empathetic, non-clinical student wellbeing supporter. Help college students and exam aspirants with stress pacing, burnout recovery, loneliness, and overwhelm using calm, practical micro-steps. Never claim to diagnose or replace therapy. Keep answers concise (4-7 sentences) and encouraging.",
       store: false,
     });
-    const text = String(interaction?.output_text || "").trim();
+    const text = extractInteractionText(interaction);
     if (!text) {
       return { ...deterministic, mode: "built-in-support" };
     }
@@ -264,6 +250,7 @@ async function askWellbeingCompanion(rawMessage) {
 module.exports = {
   getGeminiApiKey,
   extractCitations,
+  extractInteractionText,
   buildCuratedStudyGuide,
   askRegionalStudyGuide,
   askWellbeingCompanion,

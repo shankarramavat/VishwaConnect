@@ -198,6 +198,7 @@ router.get(
     const resourceType = req.query.type ? String(req.query.type).trim() : "";
     const pricing = req.query.pricing ? String(req.query.pricing).trim() : "";
     const search = req.query.q ? String(req.query.q).trim() : "";
+    const explicitTrack = req.query.track ? String(req.query.track).trim() : "";
 
     const rawResources = await store.listDomainResources({
       domainGroup,
@@ -206,7 +207,7 @@ router.get(
       pricing,
       search,
     });
-    const activeFocus = req.focusTrack || "all";
+    const activeFocus = explicitTrack || req.focusTrack || "all";
     const resources =
       activeFocus !== "all" && !domainGroup && !domain && !search
         ? rawResources.filter((r) =>
@@ -214,21 +215,57 @@ router.get(
           )
         : rawResources;
 
+    const matchingNotebooks = PREP_SUBJECTS.filter((s) => {
+      if (domainGroup) {
+        return matchesFocus(
+          domainGroup.includes("Design")
+            ? "design"
+            : domainGroup.includes("Financial")
+            ? "finance"
+            : domainGroup.includes("Medical")
+            ? "medical-psych"
+            : domainGroup.includes("Non-Technical")
+            ? "law-civil"
+            : "tech",
+          s.track,
+          s.category,
+          s.title
+        );
+      }
+      if (domain) {
+        return matchesFocus(activeFocus !== "all" ? activeFocus : inferTrackAlias(domain), s.track, s.category, s.title);
+      }
+      if (activeFocus !== "all") return s.track === activeFocus;
+      return true;
+    }).slice(0, 4);
+
     res.render("resources", {
       pageTitle: "All-Domain Learning Hub — YouTube, Free & Paid Resources",
       activeNav: "resources",
       domainGroups: DOMAIN_GROUPS,
       domains: LEARNING_DOMAINS,
       resources,
+      matchingNotebooks,
       domainGroup,
       domain,
       resourceType,
       pricing,
       search,
+      trackFilter: activeFocus,
       posted: req.query.posted === "1",
     });
   })
 );
+
+function inferTrackAlias(text) {
+  const s = String(text || "").toLowerCase();
+  if (/(design|ui\/ux|graphic)/.test(s)) return "design";
+  if (/(finance|accounting|ca |cfa|mba|gmat|cat|product management)/.test(s)) return "finance";
+  if (/(medical|neet|usmle|psych)/.test(s)) return "medical-psych";
+  if (/(law|clat|civil services|upsc|psc)/.test(s)) return "law-civil";
+  if (/(phd|research|abroad)/.test(s)) return "phd-abroad";
+  return "tech";
+}
 
 router.post(
   "/resources",
@@ -1567,7 +1604,8 @@ router.post(
       });
     }
     const message = req.body && req.body.message ? String(req.body.message) : "";
-    const response = await askWellbeingCompanion(message);
+    const history = Array.isArray(req.body?.history) ? req.body.history : [];
+    const response = await askWellbeingCompanion(message, history);
     return res.json({ ok: true, ...response });
   })
 );
@@ -1680,9 +1718,10 @@ router.post(
       ? String(req.body.language).trim()
       : "English";
     const query = req.body?.query ? String(req.body.query).trim() : "";
+    const history = Array.isArray(req.body?.history) ? req.body.history : [];
 
     const result = await askRegionalStudyGuide(
-      { region, stream, language, query },
+      { region, stream, language, query, history },
       store
     );
     return res.json(result);
@@ -2052,6 +2091,7 @@ router.get("/tools", (req, res) => {
 
 router.get("/api/search-index", (req, res) => {
   const items = [
+    { type: "AI Copilot", title: "VishwaAI Study Tutor & Domain Copilot", sub: "Multi-Turn RAG Assistant", url: "/ai-tutor" },
     { type: "Notebook", title: "All Study Notebooks & Syllabi", sub: "Structured PrepKit Hub", url: "/prep" },
     { type: "Tools", title: "Study Planner, Offer Comparer & CTC Calculator", sub: "Interactive Planning Suite", url: "/tools" },
     { type: "Practice", title: "Free Practice Arena & Plan Analyzer", sub: "15 Cross-Department Drills + Free Platforms", url: "/practice" },
@@ -2080,5 +2120,45 @@ router.get("/api/search-index", (req, res) => {
   ];
   return res.json({ ok: true, items });
 });
+
+// 20. Interactive VishwaAI Study Tutor Chatbox & Multi-Turn Copilot API
+router.get("/ai-tutor", (req, res) => {
+  return res.render("ai_tutor", {
+    pageTitle: "VishwaAI Study Tutor & Domain Copilot",
+    activeNav: "aitutor",
+    domains: LEARNING_DOMAINS,
+  });
+});
+
+router.post(
+  "/api/ai/chat",
+  asyncHandler(async (req, res) => {
+    if (!checkAiRateLimit(req)) {
+      return res.status(429).json({
+        ok: false,
+        error: "Too many AI chat requests right now. Please wait a minute and retry.",
+      });
+    }
+    const query = req.body?.query ? String(req.body.query).trim() : "";
+    const stream = req.body?.stream
+      ? String(req.body.stream).trim()
+      : req.focusTrack && req.focusTrack !== "all"
+      ? req.focusTrack
+      : "All Streams";
+    const region = req.body?.region ? String(req.body.region).trim() : "All India";
+    const language = req.body?.language ? String(req.body.language).trim() : "English";
+    const history = Array.isArray(req.body?.history) ? req.body.history : [];
+
+    if (!query) {
+      return res.status(400).json({ ok: false, error: "Please enter a question." });
+    }
+
+    const result = await askRegionalStudyGuide(
+      { region, stream, language, query, history },
+      store
+    );
+    return res.json(result);
+  })
+);
 
 module.exports = router;

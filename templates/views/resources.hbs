@@ -16,6 +16,14 @@
         <p>Watch embedded YouTube courses directly or open free websites &amp; paid certifications. Sign in to upvote, save, or recommend.</p>
       </div>
     </div>
+
+    <div class="tags-row" style="margin-bottom: 14px;">
+      <a href="/resources" class="focus-pill {{#unless domainGroup}}active{{/unless}}">All Categories</a>
+      {{#each domainGroups}}
+        <a href="/resources?group={{encodeUri this}}" class="focus-pill {{#if (eq ../domainGroup this)}}active{{/if}}">{{this}}</a>
+      {{/each}}
+    </div>
+
     <form action="/resources" method="GET" class="filter-bar">
       <select class="select-vc" name="group">
         <option value="">All Categories</option>
@@ -41,8 +49,25 @@
         <option value="paid" {{#if (eq pricing 'paid')}}selected{{/if}}>Paid Only</option>
       </select>
       <input class="input-vc" type="text" name="q" value="{{search}}" placeholder="Search resource..." />
-      <button class="btn-vc btn-vc-primary btn-vc-sm" type="submit">Filter</button>
+      <div class="filter-actions">
+        <button class="btn-vc btn-vc-primary" type="submit">Filter</button>
+        <a href="/resources" class="btn-vc btn-vc-secondary">Reset</a>
+      </div>
     </form>
+
+    {{#if matchingNotebooks.length}}
+      <div class="card-vc" style="margin-bottom: 22px;">
+        <div class="meta-row" style="margin-bottom: 4px;">
+          <strong>Matched Structured Study Notebooks &amp; Quick Notes</strong>
+          <a href="/prep" class="btn-vc btn-vc-secondary btn-vc-sm">All Notebooks →</a>
+        </div>
+        <div class="tags-row">
+          {{#each matchingNotebooks}}
+            <a href="/prep/{{slug}}" class="focus-pill">📖 {{title}} ({{quickNotes.length}} Notes)</a>
+          {{/each}}
+        </div>
+      </div>
+    {{/if}}
 
     {{#if posted}}
       <div class="alert-vc alert-success">Resource added to the Domain Hub! (+15 XP)</div>

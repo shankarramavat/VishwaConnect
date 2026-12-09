@@ -68,12 +68,13 @@
         </li>
 
         <li class="vc-nav-item">
-          <button type="button" class="vc-nav-link {{#if (eq activeNav 'people')}}active{{/if}}{{#if (eq activeNav 'chat')}}active{{/if}}{{#if (eq activeNav 'qna')}}active{{/if}}{{#if (eq activeNav 'wellness')}}active{{/if}}" data-dropdown-toggle>
+          <button type="button" class="vc-nav-link {{#if (eq activeNav 'people')}}active{{/if}}{{#if (eq activeNav 'chat')}}active{{/if}}{{#if (eq activeNav 'qna')}}active{{/if}}{{#if (eq activeNav 'wellness')}}active{{/if}}{{#if (eq activeNav 'aitutor')}}active{{/if}}" data-dropdown-toggle>
             Connect ▾
           </button>
           <div class="vc-dropdown">
-            <a href="/people" class="{{#if (eq activeNav 'people')}}active{{/if}}">Peers &amp; LinkedIn Connect</a>
+            <a href="/ai-tutor" class="{{#if (eq activeNav 'aitutor')}}active{{/if}}">🤖 VishwaAI Study Tutor</a>
             <a href="/chat" class="{{#if (eq activeNav 'chat')}}active{{/if}}">Private 1-on-1 Chat</a>
+            <a href="/people" class="{{#if (eq activeNav 'people')}}active{{/if}}">Peers &amp; LinkedIn Connect</a>
             <a href="/cards" class="{{#if (eq activeNav 'qna')}}active{{/if}}">Campus &amp; Domain Q&amp;A</a>
             <a href="/wellness" class="{{#if (eq activeNav 'wellness')}}active{{/if}}">Mental Wellbeing Support</a>
           </div>

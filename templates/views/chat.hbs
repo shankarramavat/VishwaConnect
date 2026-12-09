@@ -16,11 +16,12 @@
           <h3 style="margin: 0;">Conversations</h3>
           <a href="/people" class="btn-vc btn-vc-secondary btn-vc-sm">Find Peers</a>
         </div>
+        <input class="input-vc" type="search" id="chat-peer-search" placeholder="Search peer or domain..." autocomplete="off" />
 
         {{#if conversations.length}}
           <div style="display: flex; flex-direction: column; gap: 8px;">
             {{#each conversations}}
-              <a href="/chat/{{peer_id}}" class="comment-box" style="display: flex; justify-content: space-between; align-items: center; {{#if (eq ../activePeer.id peer_id)}}border-color: var(--accent);{{/if}}">
+              <a href="/chat/{{peer_id}}" data-chat-peer data-peer-label="{{peer_name}} {{last_body}}" class="comment-box" style="display: flex; justify-content: space-between; align-items: center; {{#if (eq ../activePeer.id peer_id)}}border-color: var(--accent);{{/if}}">
                 <div>
                   <strong>{{peer_name}}</strong>
                   <div style="font-size: 0.78rem; color: var(--muted);">{{last_body}}</div>
@@ -38,7 +39,7 @@
           {{#if peers.length}}
             <div style="display: flex; flex-direction: column; gap: 6px; max-height: 260px; overflow-y: auto;">
               {{#each peers}}
-                <a href="/chat/{{id}}" class="comment-box" style="display: flex; justify-content: space-between; align-items: center;">
+                <a href="/chat/{{id}}" data-chat-peer data-peer-label="{{username}} {{target_domain}} {{role}} {{city}}" class="comment-box" style="display: flex; justify-content: space-between; align-items: center;">
                   <span>{{username}}</span>
                   <span style="font-size: 0.75rem; color: var(--muted);">{{#if target_domain}}{{target_domain}}{{else}}{{role}}{{/if}}</span>
                 </a>
@@ -48,6 +49,7 @@
             <p style="color: var(--muted); font-size: 0.85rem; margin: 0;">No other members registered yet. Invite teammates to join!</p>
           {{/if}}
         </div>
+        <a href="/ai-tutor" class="btn-vc btn-vc-secondary btn-vc-sm" style="margin-top: auto; width: 100%; justify-content: center;">Ask AI Study Tutor Instead →</a>
       </aside>
 
       <div class="card-vc" style="min-height: 460px;">
@@ -89,6 +91,7 @@
             {{/if}}
           </div>
 
+          <div id="chat-error-banner" class="alert-vc alert-error" style="display: none; margin-bottom: 6px;"></div>
           <form id="chat-form" action="/chat/{{activePeer.id}}" method="POST" style="display: flex; gap: 10px; border-top: 1px solid var(--border); padding-top: 12px;">
             <input class="input-vc" id="chat-input" type="text" name="message" placeholder="Write a private message to {{activePeer.username}}..." autocomplete="off" required />
             <button class="btn-vc btn-vc-primary" type="submit">Send</button>

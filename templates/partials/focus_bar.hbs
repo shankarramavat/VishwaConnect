@@ -4,7 +4,7 @@
       <span>🎯</span>
       <strong>{{#if isFocusModeActive}}Focused: {{activeFocusMeta.shortLabel}}{{else}}Focus Mode{{/if}}</strong>
       {{#unless isFocusModeActive}}
-        <span class="focus-hint-text">Pick one stream to hide unrelated distractions</span>
+        <span class="focus-hint-text">Pick one stream to filter &amp; jump directly to its study materials</span>
       {{/unless}}
     </div>
 
@@ -23,5 +23,19 @@
         >Show All ✕</a>
       {{/if}}
     </div>
+
+    {{#if isFocusModeActive}}
+      <div class="focus-jump-row">
+        <span class="vc-mono-meta">OPEN {{activeFocusMeta.shortLabel}} HUBS:</span>
+        {{#if activeFocusMeta.prepSlug}}
+          <a href="/prep/{{activeFocusMeta.prepSlug}}" class="focus-pill">📖 Study Notebook</a>
+        {{/if}}
+        <a href="/resources?track={{activeFocus}}" class="focus-pill">🎥 Study Material</a>
+        <a href="/practice?track={{activeFocus}}" class="focus-pill">⚡ Practice Drills</a>
+        <a href="/exams" class="focus-pill">📝 Exams</a>
+        <a href="/mentors" class="focus-pill">👨‍🏫 Mentors</a>
+        <a href="/ai-tutor" class="focus-pill">🤖 Ask AI Tutor</a>
+      </div>
+    {{/if}}
   </div>
 </div>

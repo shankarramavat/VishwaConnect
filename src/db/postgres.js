@@ -528,12 +528,25 @@ async function ensureSchema() {
         VALUES (${r.id}, ${r.domain_group || "Technical"}, ${r.domain}, ${r.resource_type}, ${r.is_paid}, ${r.price_label}, ${r.title}, ${r.provider}, ${r.level}, ${r.url}, ${r.video_id || ""}, ${r.description}, ${r.upvotes})
         ON CONFLICT (id) DO UPDATE
         SET domain_group = EXCLUDED.domain_group,
+            domain = EXCLUDED.domain,
+            resource_type = EXCLUDED.resource_type,
+            is_paid = EXCLUDED.is_paid,
+            price_label = EXCLUDED.price_label,
+            level = EXCLUDED.level,
+            description = EXCLUDED.description,
             url = EXCLUDED.url,
             video_id = EXCLUDED.video_id,
             title = EXCLUDED.title,
             provider = EXCLUDED.provider
       `;
     }
+
+    // Normalize legacy domain labels so every LEARNING_DOMAINS dropdown option returns complete study material
+    await sql`UPDATE domain_resources SET domain = 'UI/UX & Product Design' WHERE domain = 'UI/UX & Product'`;
+    await sql`UPDATE domain_resources SET domain = 'Accounting, CA / CS / CFA & Banking' WHERE domain = 'Accounting, CA / CFA & Banking'`;
+    await sql`UPDATE domain_resources SET domain = 'Civil Services (UPSC & State PSC)' WHERE domain = 'Civil Services & Gov Exams'`;
+    await sql`UPDATE domain_resources SET domain = 'Research & PhD Scholars' WHERE domain = 'Research & Higher Studies'`;
+    await sql`UPDATE domain_resources SET domain_group = 'Financial & Business' WHERE domain_group = 'Financial'`;
 
     const LEGACY_YOUTUBE_BACKFILL = [
       ["res_dsa_yt2", "J19Ye-l1oJ8"],

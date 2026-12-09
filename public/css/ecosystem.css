@@ -349,7 +349,7 @@ main {
 .vc-dropdown {
   display: none;
   position: absolute;
-  top: calc(100% + 8px);
+  top: 100%;
   left: 0;
   min-width: 245px;
   background: var(--glass-bg);
@@ -360,6 +360,15 @@ main {
   padding: 8px;
   box-shadow: var(--glass-highlight), 0 18px 40px rgba(3, 6, 20, 0.52);
   z-index: 80;
+}
+
+.vc-dropdown::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -10px;
+  height: 12px;
 }
 
 .vc-dropdown::before {
@@ -1836,5 +1845,108 @@ main {
 
   .focus-hint-text {
     display: none;
+  }
+}
+
+.focus-jump-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  border-top: 1px solid var(--glass-border);
+  padding-top: 8px;
+  margin-top: 2px;
+}
+
+/* Global Floating Liquid Glass AI Study Copilot */
+.vc-ai-widget {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 95;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.vc-ai-fab {
+  border-radius: 999px;
+  padding: 11px 18px;
+  box-shadow: var(--glass-highlight), 0 12px 32px rgba(4, 7, 22, 0.55);
+}
+
+.vc-ai-drawer[hidden] {
+  display: none !important;
+}
+
+.vc-ai-drawer {
+  position: relative;
+  width: 370px;
+  max-width: calc(100vw - 24px);
+  border-radius: 18px;
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-highlight), 0 24px 56px rgba(3, 6, 20, 0.58);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.vc-ai-drawer::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: rgba(10, 14, 32, 0.78);
+  z-index: -1;
+}
+
+[data-theme="light"] .vc-ai-drawer::before {
+  background: rgba(238, 242, 255, 0.92);
+}
+
+.vc-ai-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-bottom: 1px solid var(--glass-border);
+  padding-bottom: 8px;
+}
+
+.vc-ai-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-height: 220px;
+  max-height: 310px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.vc-ai-drawer-form {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.vc-ai-drawer-form > .input-vc {
+  flex: 1 1 auto;
+  height: 40px;
+}
+
+@media (max-width: 640px) {
+  .vc-ai-widget {
+    right: 12px;
+    bottom: 14px;
+  }
+
+  .vc-ai-drawer {
+    width: calc(100vw - 24px);
   }
 }

@@ -1,0 +1,85 @@
+{{>header}}
+
+<section class="page-hero">
+  <div class="container-vc">
+    <div class="hero-eyebrow">VishwaAI Study Copilot · Multi-Turn RAG + Gemini Architecture</div>
+    <h1 class="hero-title">Ask Any Concept, Study Plan, Exam or Scholarship Question.</h1>
+    <p class="hero-subtitle">
+      Powered by VishwaConnect's semantic retrieval engine across all 8 Study Notebooks, 40+ curated YouTube &amp; official courses, 14 competitive exam tracks, interactive drills, and regional mentors — with instant clickable citations.
+    </p>
+  </div>
+</section>
+
+<section class="section-block">
+  <div class="container-vc">
+    <div class="split-layout">
+      <div class="card-vc">
+        <div class="meta-row">
+          <div>
+            <h2 style="margin: 0;">Interactive AI Study Tutor</h2>
+            <span class="vc-mono-meta">MULTI-TURN CONTEXT · CITATIONS · DOMAIN ROUTING</span>
+          </div>
+          <div class="tags-row">
+            <span class="pill-vc pill-blue" id="ai-tutor-mode-pill">{{#if geminiEnabled}}Gemini + RAG Live{{else}}BM25 RAG Copilot{{/if}}</span>
+            <button type="button" class="btn-vc btn-vc-secondary btn-vc-sm" id="ai-tutor-clear">Reset Chat</button>
+          </div>
+        </div>
+
+        <div class="tags-row">
+          <button type="button" class="focus-pill" data-ai-prompt="Explain Dijkstra vs Bellman-Ford vs Floyd-Warshall and give me DSA study materials">DSA &amp; Algorithms</button>
+          <button type="button" class="focus-pill" data-ai-prompt="Walk through $100 depreciation across 3 statements for CA/CFA &amp; Finance interviews">Finance DCF &amp; CA/CFA</button>
+          <button type="button" class="focus-pill" data-ai-prompt="Explain Acute Pericarditis vs STEMI ECG &amp; Winter's acid-base formula for NEET PG / USMLE">Medical &amp; USMLE</button>
+          <button type="button" class="focus-pill" data-ai-prompt="How to structure a high-scoring UPSC Mains answer &amp; find CLAT / Polity resources?">UPSC &amp; Law Mains</button>
+          <button type="button" class="focus-pill" data-ai-prompt="Build me a 4-week study plan with free courses and mentors">4-Week Study Plan</button>
+        </div>
+
+        <div class="wellness-messages" id="ai-tutor-messages" style="min-height: 360px; max-height: 480px;">
+          <div class="chat-bubble chat-bubble-bot">
+            Hi{{#if currentUser}} {{currentUser.username}}{{/if}}! Ask me to explain technical, financial, medical, law, or design concepts, generate a 4-week exam plan, find free YouTube playlists &amp; PDFs, or locate regional scholarships and mentors. Pick a quick starter above or type your question below!
+          </div>
+        </div>
+
+        <form id="ai-tutor-form" class="inline-reply-form">
+          <select class="select-vc" id="ai-tutor-stream" style="flex: 0 0 185px;">
+            <option value="All Streams">Auto-Detect Stream</option>
+            {{#each domains}}
+              <option value="{{this}}" {{#if (eq ../currentUser.target_domain this)}}selected{{/if}}>{{this}}</option>
+            {{/each}}
+          </select>
+          <input
+            class="input-vc"
+            type="text"
+            id="ai-tutor-input"
+            placeholder="Ask anything (e.g. 'Explain B+ Trees', 'Free GATE CS lectures', 'MahaDBT scholarships')..."
+            required
+          />
+          <button class="btn-vc btn-vc-primary" type="submit" id="ai-tutor-send">Ask Tutor</button>
+        </form>
+      </div>
+
+      <aside style="display: flex; flex-direction: column; gap: 18px;">
+        <div class="card-vc">
+          <h3 style="margin: 0;">What VishwaAI Connects To</h3>
+          <a href="/prep" class="comment-box">
+            <strong>8 Structured Study Notebooks</strong>
+            <div style="font-size: 0.82rem; color: var(--muted);">DSA, Core CS, System Design, UX, CA/CFA, Law/UPSC, Med/Psych, PhD</div>
+          </a>
+          <a href="/resources" class="comment-box">
+            <strong>All-Domain Video &amp; Course Hub</strong>
+            <div style="font-size: 0.82rem; color: var(--muted);">Playable YouTube courses &amp; free official docs across all streams</div>
+          </a>
+          <a href="/practice" class="comment-box">
+            <strong>Practice Arena &amp; Plan Analyzer</strong>
+            <div style="font-size: 0.82rem; color: var(--muted);">Track solved drills, notes &amp; verified external arenas</div>
+          </a>
+          <a href="/chat" class="comment-box">
+            <strong>Human Peer &amp; Mentor Chat</strong>
+            <div style="font-size: 0.82rem; color: var(--muted);">Prefer talking 1-on-1 with real students or mentors? Open Private Chat →</div>
+          </a>
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+{{>footer}}

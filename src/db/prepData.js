@@ -392,7 +392,7 @@ const PREP_SUBJECTS = [
     ],
     resources: [
       { title: "PubMed Peer-Reviewed Clinical Literature", type: "Research", pricing: "Free", url: "https://pubmed.ncbi.nlm.nih.gov/" },
-      { title: "NIMHANS / Tele-MANAS Evidence & Resources", type: "Official", pricing: "Free", url: "https://telemanas.mohfw.gov.in/" },
+      { title: "NIMHANS Clinical Resources (24/7 Tele-MANAS: 14416)", type: "Official", pricing: "Free", url: "https://www.nimhans.ac.in/" },
     ],
   },
   {

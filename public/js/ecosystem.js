@@ -256,25 +256,57 @@
         chatBox.scrollTop = chatBox.scrollHeight;
       }
 
+      const chatErr = document.getElementById("chat-error-banner");
+      const peerSearch = document.getElementById("chat-peer-search");
+      if (peerSearch) {
+        peerSearch.addEventListener("input", function () {
+          const q = peerSearch.value.trim().toLowerCase();
+          document.querySelectorAll("[data-chat-peer]").forEach((row) => {
+            const hay = (row.getAttribute("data-peer-label") || row.textContent || "").toLowerCase();
+            row.style.display = !q || hay.includes(q) ? "flex" : "none";
+          });
+        });
+      }
+
       if (chatForm && chatInput && peerId) {
         chatForm.addEventListener("submit", async function (e) {
           e.preventDefault();
           const text = chatInput.value.trim();
           if (!text) return;
-          chatInput.value = "";
+          if (chatErr) chatErr.style.display = "none";
+          const sendBtn = chatForm.querySelector("button[type='submit']");
+          if (sendBtn) sendBtn.disabled = true;
+
           try {
             const res = await fetch(`/api/chat/${encodeURIComponent(peerId)}/messages`, {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({ message: text }),
             });
-            if (res.ok) {
+            const data = await res.json().catch(() => ({}));
+            if (res.ok && data.ok) {
+              chatInput.value = "";
               const refresh = await fetch(`/api/chat/${encodeURIComponent(peerId)}/messages`);
-              const data = await refresh.json();
-              if (data.ok) renderMessages(data.messages);
+              const refData = await refresh.json().catch(() => ({}));
+              if (refData.ok && Array.isArray(refData.messages)) {
+                renderMessages(refData.messages);
+              }
+            } else {
+              const errMsg = data.error || "Please sign in or select a valid peer to send messages.";
+              if (chatErr) {
+                chatErr.textContent = errMsg;
+                chatErr.style.display = "block";
+              }
+              showToast(errMsg);
             }
           } catch (err) {
+            if (chatErr) {
+              chatErr.textContent = "Network error sending message. Please retry.";
+              chatErr.style.display = "block";
+            }
             showToast("Message could not be sent");
+          } finally {
+            if (sendBtn) sendBtn.disabled = false;
           }
         });
 
@@ -290,6 +322,15 @@
         }, 4000);
       }
     }
+
+    // Auto-submit directory filter selects (skipping state dropdowns so City cascades cleanly first)
+    document.querySelectorAll(".filter-bar > select.select-vc").forEach((sel) => {
+      if (sel.hasAttribute("data-state-select")) return;
+      sel.addEventListener("change", function () {
+        const form = sel.closest("form");
+        if (form) form.submit();
+      });
+    });
 
     // Cascading State -> City/District selector
     const locations = window.VC_LOCATIONS || {};
@@ -508,25 +549,35 @@
       breathingBtn.addEventListener("click", startBoxBreathing);
     }
 
+    const wellnessHistory = [];
     async function sendWellnessMessage(text) {
       if (!wellnessMessages || !text.trim()) return;
       const userBubble = document.createElement("div");
       userBubble.className = "chat-bubble chat-bubble-user";
       userBubble.textContent = text;
       wellnessMessages.appendChild(userBubble);
+      wellnessHistory.push({ role: "user", content: text });
+
+      const typingBubble = document.createElement("div");
+      typingBubble.className = "chat-bubble chat-bubble-bot";
+      typingBubble.textContent = "Campus Mind is reflecting with you...";
+      wellnessMessages.appendChild(typingBubble);
       wellnessMessages.scrollTop = wellnessMessages.scrollHeight;
 
       try {
         const res = await fetch("/api/wellness/chat", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ message: text }),
+          body: JSON.stringify({ message: text, history: wellnessHistory.slice(-6) }),
         });
-        const data = await res.json();
+        const data = await res.json().catch(() => ({}));
+        typingBubble.remove();
         const botBubble = document.createElement("div");
         botBubble.className = `chat-bubble chat-bubble-bot${data.isCrisis ? " chat-bubble-crisis" : ""}`;
-        botBubble.textContent = data.reply || "Take one slow breath — I am here to support you.";
+        const replyText = data.reply || "Take one slow breath — I am here to support you.";
+        botBubble.textContent = replyText;
         wellnessMessages.appendChild(botBubble);
+        wellnessHistory.push({ role: "assistant", content: replyText });
 
         if (Array.isArray(data.suggestedActions) && data.suggestedActions.length) {
           const actionsWrap = document.createElement("div");
@@ -553,6 +604,7 @@
         }
         wellnessMessages.scrollTop = wellnessMessages.scrollHeight;
       } catch (err) {
+        typingBubble.remove();
         showToast("Could not connect to support assistant right now.");
       }
     }
@@ -607,10 +659,10 @@
           if (aiModePill) {
             aiModePill.textContent =
               data.mode === "gemini-live"
-                ? "Gemini Live Grounded"
+                ? "Gemini Live + RAG"
                 : data.mode === "gemini-cached"
-                ? "Gemini Cached"
-                : "Official Catalog Guide";
+                ? "Gemini Cached + RAG"
+                : "BM25 RAG Official Guide";
           }
           if (aiCitations) {
             aiCitations.innerHTML = "";
@@ -619,8 +671,10 @@
               const a = document.createElement("a");
               a.className = "pill-vc pill-blue";
               a.href = c.url;
-              a.target = "_blank";
-              a.rel = "noopener";
+              if (/^https?:\/\//i.test(c.url)) {
+                a.target = "_blank";
+                a.rel = "noopener";
+              }
               a.textContent = `${c.title || "Source"} ↗`;
               aiCitations.appendChild(a);
             });
@@ -1218,5 +1272,181 @@
         closeCmdPalette();
       }
     });
+
+    // Multi-Turn VishwaAI Study Copilot (/ai-tutor + Sitewide Floating Chat Widget)
+    const SESSION_AI_KEY = "vc-ai-tutor-history";
+    let aiCopilotHistory = [];
+    try {
+      aiCopilotHistory = JSON.parse(sessionStorage.getItem(SESSION_AI_KEY) || "[]");
+    } catch (err) {
+      aiCopilotHistory = [];
+    }
+
+    function appendAiTurnUI(container, turn) {
+      if (!container) return;
+      const bubble = document.createElement("div");
+      bubble.className = `chat-bubble ${turn.role === "user" ? "chat-bubble-user" : "chat-bubble-bot"}`;
+      bubble.textContent = turn.content || "";
+      container.appendChild(bubble);
+
+      if (turn.role === "assistant" && Array.isArray(turn.citations) && turn.citations.length) {
+        const citeRow = document.createElement("div");
+        citeRow.className = "tags-row";
+        turn.citations.slice(0, 4).forEach((c) => {
+          if (!c.url) return;
+          const a = document.createElement("a");
+          a.className = "pill-vc pill-blue";
+          a.href = c.url;
+          if (/^https?:\/\//i.test(c.url)) {
+            a.target = "_blank";
+            a.rel = "noopener";
+          }
+          a.textContent = `${c.badge ? `[${c.badge}] ` : ""}${c.title || "Resource"} →`;
+          citeRow.appendChild(a);
+        });
+        container.appendChild(citeRow);
+      }
+      container.scrollTop = container.scrollHeight;
+    }
+
+    async function sendAiCopilotTurn({ query, stream, container, submitBtn }) {
+      const clean = String(query || "").trim();
+      if (!clean || !container) return;
+
+      const userTurn = { role: "user", content: clean };
+      aiCopilotHistory.push(userTurn);
+      appendAiTurnUI(container, userTurn);
+
+      const typingEl = document.createElement("div");
+      typingEl.className = "chat-bubble chat-bubble-bot";
+      typingEl.textContent = "Searching notebooks, courses & practice drills...";
+      container.appendChild(typingEl);
+      container.scrollTop = container.scrollHeight;
+
+      if (submitBtn) submitBtn.disabled = true;
+
+      try {
+        const res = await fetch("/api/ai/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            query: clean,
+            stream: stream || "All Streams",
+            history: aiCopilotHistory.slice(-6),
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        typingEl.remove();
+
+        const botTurn = {
+          role: "assistant",
+          content: data.reply || data.error || "Please try phrasing your study question cleanly.",
+          citations: data.citations || [],
+        };
+        aiCopilotHistory.push(botTurn);
+        sessionStorage.setItem(SESSION_AI_KEY, JSON.stringify(aiCopilotHistory.slice(-16)));
+        appendAiTurnUI(container, botTurn);
+      } catch (err) {
+        typingEl.remove();
+        appendAiTurnUI(container, {
+          role: "assistant",
+          content: "Could not reach VishwaAI Copilot right now. Try refreshing or opening /prep.",
+          citations: [{ title: "Study Notebooks", url: "/prep", badge: "PrepKit" }],
+        });
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
+      }
+    }
+
+    // Full-page /ai-tutor bindings
+    const tutorForm = document.getElementById("ai-tutor-form");
+    const tutorMessages = document.getElementById("ai-tutor-messages");
+    const tutorInput = document.getElementById("ai-tutor-input");
+    const tutorStream = document.getElementById("ai-tutor-stream");
+    const tutorSend = document.getElementById("ai-tutor-send");
+    const tutorClear = document.getElementById("ai-tutor-clear");
+
+    if (tutorMessages && aiCopilotHistory.length) {
+      aiCopilotHistory.forEach((turn) => appendAiTurnUI(tutorMessages, turn));
+    }
+
+    if (tutorForm && tutorInput && tutorMessages) {
+      tutorForm.addEventListener("submit", async function (e) {
+        e.preventDefault();
+        const q = tutorInput.value.trim();
+        if (!q) return;
+        tutorInput.value = "";
+        await sendAiCopilotTurn({
+          query: q,
+          stream: tutorStream ? tutorStream.value : "All Streams",
+          container: tutorMessages,
+          submitBtn: tutorSend,
+        });
+      });
+
+      document.querySelectorAll("[data-ai-prompt]").forEach((btn) => {
+        btn.addEventListener("click", async function () {
+          const q = btn.getAttribute("data-ai-prompt") || "";
+          await sendAiCopilotTurn({
+            query: q,
+            stream: tutorStream ? tutorStream.value : "All Streams",
+            container: tutorMessages,
+            submitBtn: tutorSend,
+          });
+        });
+      });
+    }
+
+    if (tutorClear && tutorMessages) {
+      tutorClear.addEventListener("click", function () {
+        aiCopilotHistory = [];
+        sessionStorage.removeItem(SESSION_AI_KEY);
+        tutorMessages.innerHTML =
+          '<div class="chat-bubble chat-bubble-bot">Conversation reset! Ask me any study, exam, scholarship, or mentor question.</div>';
+      });
+    }
+
+    // Floating Liquid Glass Copilot Drawer (#vc-ai-widget)
+    const aiFab = document.getElementById("vc-ai-fab");
+    const aiDrawer = document.getElementById("vc-ai-drawer");
+    const aiDrawerClose = document.getElementById("vc-ai-close");
+    const aiDrawerForm = document.getElementById("vc-ai-widget-form");
+    const aiDrawerInput = document.getElementById("vc-ai-widget-input");
+    const aiDrawerThread = document.getElementById("vc-ai-thread");
+    const aiDrawerSend = document.getElementById("vc-ai-widget-send");
+
+    if (aiDrawerThread && aiCopilotHistory.length) {
+      aiCopilotHistory.forEach((turn) => appendAiTurnUI(aiDrawerThread, turn));
+    }
+
+    if (aiFab && aiDrawer) {
+      const toggleDrawer = (open) => {
+        aiDrawer.hidden = !open;
+        aiFab.setAttribute("aria-expanded", String(open));
+        if (open && aiDrawerInput) aiDrawerInput.focus();
+      };
+      aiFab.addEventListener("click", function () {
+        toggleDrawer(aiDrawer.hidden);
+      });
+      if (aiDrawerClose) {
+        aiDrawerClose.addEventListener("click", function () {
+          toggleDrawer(false);
+        });
+      }
+      if (aiDrawerForm && aiDrawerInput && aiDrawerThread) {
+        aiDrawerForm.addEventListener("submit", async function (e) {
+          e.preventDefault();
+          const q = aiDrawerInput.value.trim();
+          if (!q) return;
+          aiDrawerInput.value = "";
+          await sendAiCopilotTurn({
+            query: q,
+            stream: "All Streams",
+            container: aiDrawerThread,
+            submitBtn: aiDrawerSend,
+          });
+        });
+      }
+    }
   });
 })();

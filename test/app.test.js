@@ -1218,3 +1218,69 @@ test("Liquid Glass theme, Ambient World + Academic Icon backdrop, PrepKit Notebo
   assert.equal(searchJson.ok, true);
   assert.ok(searchJson.items.length >= 25);
 });
+
+test("BM25 AI/ML RAG Tutor, Multi-Turn Chat API, Focus Hub Jumps & Resource Domain Matching work cleanly", async (t) => {
+  const { answerStudentQuery } = require("../src/functions/aiEngine");
+
+  // 1. Verify zero cross-domain pollution in BM25 RAG (DSA stays in Tech, Medical stays in Medical)
+  const dsaAns = answerStudentQuery({ query: "Best free DSA study material and Dijkstra algorithms" });
+  assert.equal(dsaAns.detectedTrack, "tech");
+  assert.match(dsaAns.reply, /Dijkstra|DSA|Algorithms|CodeChef|CSES/i);
+  assert.doesNotMatch(dsaAns.reply, /ICAI BOS Knowledge Portal/);
+
+  const medAns = answerStudentQuery({ query: "Explain acute pericarditis ECG vs STEMI for USMLE" });
+  assert.equal(medAns.detectedTrack, "medical-psych");
+  assert.match(medAns.reply, /pericarditis|Winter|ECG|Clinical/i);
+
+  stubStore(t, {
+    listDomainResources: async ({ domainGroup }) => {
+      const { STARTER_DOMAIN_RESOURCES } = require("../src/db/seedData");
+      if (!domainGroup) return STARTER_DOMAIN_RESOURCES;
+      return STARTER_DOMAIN_RESOURCES.filter((r) => r.domain_group === domainGroup);
+    },
+    getCachedAiResponse: async () => null,
+    setCachedAiResponse: async () => true,
+  });
+
+  const server = await startTestServer(t);
+
+  // 2. Focus bar renders Direct Domain Jump Links when Focus Mode is active
+  const focusedRes = await request(server, "GET", "/?contact=0", {
+    headers: { cookie: "vc_focus=medical-psych" },
+  });
+  assert.equal(focusedRes.status, 200);
+  assert.match(focusedRes.body, /href="\/prep\/medical-psych"/);
+  assert.match(focusedRes.body, /href="\/resources\?track=medical-psych"/);
+
+  // 3. Resources Hub exposes category pills, matching Study Notebooks, and UI/UX Design items
+  const designResources = await request(server, "GET", "/resources?group=Design+%26+Creative");
+  assert.equal(designResources.status, 200);
+  assert.match(designResources.body, /Matched Structured Study Notebooks/);
+  assert.match(designResources.body, /Laws of UX/);
+
+  // 4. Dedicated /ai-tutor page, floating AI widget, and POST /api/ai/chat multi-turn endpoint
+  const tutorPage = await request(server, "GET", "/ai-tutor");
+  assert.equal(tutorPage.status, 200);
+  assert.match(tutorPage.body, /Interactive AI Study Tutor/);
+  assert.match(tutorPage.body, /vc-ai-widget/);
+
+  const badChat = await request(server, "POST", "/api/ai/chat", {
+    body: JSON.stringify({ query: "   " }),
+    headers: { "content-type": "application/json" },
+  });
+  assert.equal(badChat.status, 400);
+
+  const chatRes = await request(server, "POST", "/api/ai/chat", {
+    body: JSON.stringify({
+      query: "Walk through $100 depreciation across 3 statements for CA/CFA",
+      history: [{ role: "user", content: "I am preparing for Finance interviews" }],
+    }),
+    headers: { "content-type": "application/json" },
+  });
+  assert.equal(chatRes.status, 200);
+  const chatJson = JSON.parse(chatRes.body);
+  assert.equal(chatJson.ok, true);
+  assert.equal(chatJson.detectedTrack, "finance");
+  assert.match(chatJson.reply, /Depreciation|Net Income|Cash/i);
+  assert.ok(Array.isArray(chatJson.citations) && chatJson.citations.length > 0);
+});
