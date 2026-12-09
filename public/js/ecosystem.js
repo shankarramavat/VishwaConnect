@@ -647,10 +647,29 @@
         const total = cards.length;
         let solved = 0;
         let attempted = 0;
+        const diffStats = {
+          Foundation: { total: 0, solved: 0 },
+          Medium: { total: 0, solved: 0 },
+          Challenge: { total: 0, solved: 0 },
+        };
+        const trackMap = {};
+
         cards.forEach((c) => {
           const st = c.getAttribute("data-status") || "pending";
+          const diff = c.getAttribute("data-difficulty") || "Medium";
+          const tr = c.getAttribute("data-track") || "";
           if (st === "solved") solved += 1;
           else if (st === "attempted") attempted += 1;
+
+          if (!diffStats[diff]) diffStats[diff] = { total: 0, solved: 0 };
+          diffStats[diff].total += 1;
+          if (st === "solved") diffStats[diff].solved += 1;
+
+          if (tr) {
+            if (!trackMap[tr]) trackMap[tr] = { total: 0, solved: 0 };
+            trackMap[tr].total += 1;
+            if (st === "solved") trackMap[tr].solved += 1;
+          }
         });
         const pending = Math.max(0, total - solved - attempted);
         const pct = total > 0 ? Math.round((solved / total) * 100) : 0;
@@ -660,11 +679,24 @@
         const attEl = document.getElementById("pa-attempted-count");
         const pendEl = document.getElementById("pa-pending-count");
         const barEl = document.getElementById("pa-progress-bar");
+        const diffEl = document.getElementById("pa-diff-breakdown");
         if (pctEl) pctEl.textContent = `${pct}%`;
         if (solvedEl) solvedEl.textContent = String(solved);
         if (attEl) attEl.textContent = String(attempted);
         if (pendEl) pendEl.textContent = String(pending);
         if (barEl) barEl.style.width = `${pct}%`;
+        if (diffEl) {
+          diffEl.textContent = `Foundation ${diffStats.Foundation.solved}/${diffStats.Foundation.total} · Medium ${diffStats.Medium.solved}/${diffStats.Medium.total} · Challenge ${diffStats.Challenge.solved}/${diffStats.Challenge.total}`;
+        }
+        document.querySelectorAll("[data-track-stat]").forEach((row) => {
+          const key = row.getAttribute("data-track-stat");
+          const stat = trackMap[key];
+          const countEl = row.querySelector("[data-track-count]");
+          if (stat && countEl) {
+            const trPct = stat.total > 0 ? Math.round((stat.solved / stat.total) * 100) : 0;
+            countEl.textContent = `${stat.solved}/${stat.total} (${trPct}%)`;
+          }
+        });
       };
 
       const applyCardState = (card, status, noteText) => {
@@ -711,6 +743,14 @@
       const persistPracticeState = async (card, problemId, status, note) => {
         applyCardState(card, status, note);
         refreshPlanAnalyzer();
+
+        const isAuthed = document.body.getAttribute("data-authed") === "true";
+        if (!isAuthed) {
+          guestMap[problemId] = { status, note };
+          localStorage.setItem(LOCAL_PRACTICE_KEY, JSON.stringify(guestMap));
+          showToast("Saved locally (Sign in to sync +10 XP & Analytics)");
+          return;
+        }
 
         try {
           const res = await fetch("/api/practice/track", {

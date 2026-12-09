@@ -51,7 +51,7 @@
         <div class="comment-box" style="margin: 0;">
           <div class="meta-row" style="margin-bottom: 6px;">
             <strong>Plan Verdict &amp; Focus Recommendation</strong>
-            <span class="pill-vc pill-green">Foundation {{analyzer.foundation.solved}}/{{analyzer.foundation.total}} · Medium {{analyzer.medium.solved}}/{{analyzer.medium.total}} · Challenge {{analyzer.challenge.solved}}/{{analyzer.challenge.total}}</span>
+            <span class="pill-vc pill-green" id="pa-diff-breakdown">Foundation {{analyzer.foundation.solved}}/{{analyzer.foundation.total}} · Medium {{analyzer.medium.solved}}/{{analyzer.medium.total}} · Challenge {{analyzer.challenge.solved}}/{{analyzer.challenge.total}}</span>
           </div>
           <p id="pa-verdict-text" style="margin: 0 0 8px; color: var(--muted); font-size: 0.9rem;">{{analyzer.verdict}}</p>
           {{#if analyzer.recommendedNext}}
@@ -66,9 +66,9 @@
           <strong style="display: block; margin-bottom: 8px;">Department Completion Snapshot</strong>
           <div class="practice-track-bars">
             {{#each analyzer.trackStats}}
-              <a href="/practice?track={{key}}" class="practice-track-row">
+              <a href="/practice?track={{key}}" class="practice-track-row" data-track-stat="{{key}}">
                 <span style="font-size: 0.8rem; font-weight: 600;">{{label}}</span>
-                <span style="font-size: 0.78rem; color: var(--muted);">{{solved}}/{{total}} ({{pct}}%)</span>
+                <span style="font-size: 0.78rem; color: var(--muted);" data-track-count>{{solved}}/{{total}} ({{pct}}%)</span>
               </a>
             {{/each}}
           </div>
@@ -108,10 +108,10 @@
       </div>
     </div>
 
-    {{#if problems.length}}
+      {{#if problems.length}}
       <div class="grid-auto-2" style="margin-bottom: 36px;">
         {{#each problems}}
-          <div class="card-vc" id="{{id}}" data-practice-card data-problem-id="{{id}}" data-difficulty="{{difficulty}}" data-status="{{status}}">
+          <div class="card-vc" id="{{id}}" data-practice-card data-problem-id="{{id}}" data-track="{{track}}" data-difficulty="{{difficulty}}" data-status="{{status}}">
             <div class="meta-row">
               <div class="tags-row">
                 <span class="pill-vc pill-blue">{{focusLabel}}</span>
