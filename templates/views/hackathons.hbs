@@ -14,22 +14,22 @@
 
 <section class="section-block" id="radar">
   <div class="container-vc">
-    <div class="section-head">
+    <div class="section-head" style="margin-bottom: 12px;">
       <div>
         <h2>Upcoming Hackathons &amp; Alerts</h2>
         <p>Filter global/campus hackathons or post a new hackathon announcement.</p>
       </div>
-      <form action="/hackathons" method="GET" class="filter-bar" style="margin: 0;">
-        <input class="input-vc" type="text" name="q" value="{{search}}" placeholder="Search hackathons..." />
-        <select class="select-vc" name="domain">
-          <option value="">All Domains</option>
-          <option value="AI" {{#if (eq domain 'AI')}}selected{{/if}}>AI / ML</option>
-          <option value="Full-Stack" {{#if (eq domain 'Full-Stack')}}selected{{/if}}>Full-Stack / FinTech</option>
-          <option value="Open" {{#if (eq domain 'Open')}}selected{{/if}}>Open Innovation</option>
-        </select>
-        <button class="btn-vc btn-vc-secondary btn-vc-sm" type="submit">Apply</button>
-      </form>
     </div>
+    <form action="/hackathons" method="GET" class="filter-bar">
+      <input class="input-vc" type="text" name="q" value="{{search}}" placeholder="Search hackathons..." />
+      <select class="select-vc" name="domain">
+        <option value="">All Domains</option>
+        <option value="AI" {{#if (eq domain 'AI')}}selected{{/if}}>AI / ML</option>
+        <option value="Full-Stack" {{#if (eq domain 'Full-Stack')}}selected{{/if}}>Full-Stack / FinTech</option>
+        <option value="Open" {{#if (eq domain 'Open')}}selected{{/if}}>Open Innovation</option>
+      </select>
+      <button class="btn-vc btn-vc-primary btn-vc-sm" type="submit">Apply</button>
+    </form>
 
     {{#if (eq posted 'hackathon')}}
       <div class="alert-vc alert-success">Hackathon notification posted! (+10 XP)</div>
@@ -120,16 +120,16 @@
 
 <section class="section-block" id="partner-finder">
   <div class="container-vc">
-    <div class="section-head">
+    <div class="section-head" style="margin-bottom: 12px;">
       <div>
         <h2>Hackathon Partner Finder</h2>
         <p>Match with global student builders by role needed, tech stack, and timezone.</p>
       </div>
-      <form action="/hackathons#partner-finder" method="GET" class="filter-bar" style="margin: 0;">
-        <input class="input-vc" type="text" name="skill" value="{{skill}}" placeholder="Filter by role or skill (React, ML)..." />
-        <button class="btn-vc btn-vc-secondary btn-vc-sm" type="submit">Find Match</button>
-      </form>
     </div>
+    <form action="/hackathons#partner-finder" method="GET" class="filter-bar">
+      <input class="input-vc" type="text" name="skill" value="{{skill}}" placeholder="Filter by role or skill (React, ML)..." />
+      <button class="btn-vc btn-vc-primary btn-vc-sm" type="submit">Find Match</button>
+    </form>
 
     {{#if (eq posted 'team')}}
       <div class="alert-vc alert-success">Teammate listing posted! (+10 XP)</div>
@@ -155,9 +155,9 @@
           </div>
           <p style="color: var(--muted); font-size: 0.9rem; margin: 0;">{{notes}}</p>
           {{#if ../currentUser}}
-            <form action="/hackathons/teams/{{id}}/join" method="POST" style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px;">
-              <input class="input-vc" style="flex: 1; min-width: 160px;" type="text" name="skills" placeholder="Your skills (e.g. React, UI)" value="{{../currentUser.skills}}" />
-              <input class="input-vc" style="flex: 2; min-width: 200px;" type="text" name="message" placeholder="Pitch why you'd be a great teammate..." />
+            <form action="/hackathons/teams/{{id}}/join" method="POST" class="inline-apply-form">
+              <input class="input-vc" type="text" name="skills" placeholder="Your skills (e.g. React, UI)" value="{{../currentUser.skills}}" />
+              <input class="input-vc" style="flex: 2 1 200px;" type="text" name="message" placeholder="Pitch why you'd be a great teammate..." />
               <button class="btn-vc btn-vc-primary btn-vc-sm" type="submit">Request to Join</button>
             </form>
           {{else}}

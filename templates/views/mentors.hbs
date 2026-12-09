@@ -18,7 +18,7 @@
     </div>
     <form action="/mentors" method="GET" class="filter-bar">
       <select class="select-vc" name="group">
-        <option value="">All Domain Categories</option>
+        <option value="">All Categories</option>
         {{#each domainGroups}}
           <option value="{{this}}" {{#if (eq ../domainGroup this)}}selected{{/if}}>{{this}}</option>
         {{/each}}
@@ -37,7 +37,7 @@
         <option value="Free" {{#if (eq serviceType 'Free')}}selected{{/if}}>Free Only</option>
         <option value="Paid" {{#if (eq serviceType 'Paid')}}selected{{/if}}>Paid (1st Session Free)</option>
       </select>
-      <input class="input-vc" type="text" name="q" value="{{search}}" placeholder="Search DSA, Figma, Finance, SOP..." />
+      <input class="input-vc" type="text" name="q" value="{{search}}" placeholder="Search DSA, Figma, SOP..." />
       <button class="btn-vc btn-vc-primary btn-vc-sm" type="submit">Find Mentors</button>
     </form>
 
@@ -99,9 +99,9 @@
             </div>
 
             {{#if ../currentUser}}
-              <form action="/mentors/{{id}}/request" method="POST" style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px;">
-                <input class="input-vc" style="flex: 1; min-width: 170px;" type="text" name="topic" placeholder="Topic (e.g. Research / Finance / UI)" required />
-                <input class="input-vc" style="flex: 2; min-width: 200px;" type="text" name="message" placeholder="Brief background & goal..." />
+              <form action="/mentors/{{id}}/request" method="POST" class="inline-apply-form">
+                <input class="input-vc" type="text" name="topic" placeholder="Topic (e.g. Research / Finance / UI)" required />
+                <input class="input-vc" style="flex: 2 1 200px;" type="text" name="message" placeholder="Brief background & goal..." />
                 <button class="btn-vc btn-vc-primary btn-vc-sm" type="submit">
                   {{#if firstSessionAvailable}}Book 1st Session FREE{{else}}Request Session{{/if}}
                 </button>

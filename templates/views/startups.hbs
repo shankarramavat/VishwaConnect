@@ -14,23 +14,23 @@
 
 <section class="section-block" id="openings">
   <div class="container-vc">
-    <div class="section-head">
+    <div class="section-head" style="margin-bottom: 12px;">
       <div>
         <h2>Live Startup Openings</h2>
         <p>Direct applications to student-friendly and early-stage startups worldwide.</p>
       </div>
-      <form action="/startups" method="GET" class="filter-bar" style="margin: 0;">
-        <input class="input-vc" type="text" name="q" value="{{search}}" placeholder="Search skills, startup, role..." />
-        <select class="select-vc" name="type">
-          <option value="">All Role Types</option>
-          <option value="Internship" {{#if (eq roleType 'Internship')}}selected{{/if}}>Internship</option>
-          <option value="Part-Time" {{#if (eq roleType 'Part-Time')}}selected{{/if}}>Part-Time</option>
-          <option value="Campus" {{#if (eq roleType 'Campus')}}selected{{/if}}>Campus Role</option>
-          <option value="Full-Time" {{#if (eq roleType 'Full-Time')}}selected{{/if}}>Full-Time / Founding</option>
-        </select>
-        <button class="btn-vc btn-vc-secondary btn-vc-sm" type="submit">Filter</button>
-      </form>
     </div>
+    <form action="/startups" method="GET" class="filter-bar">
+      <input class="input-vc" type="text" name="q" value="{{search}}" placeholder="Search skills, startup, role..." />
+      <select class="select-vc" name="type">
+        <option value="">All Role Types</option>
+        <option value="Internship" {{#if (eq roleType 'Internship')}}selected{{/if}}>Internship</option>
+        <option value="Part-Time" {{#if (eq roleType 'Part-Time')}}selected{{/if}}>Part-Time</option>
+        <option value="Campus" {{#if (eq roleType 'Campus')}}selected{{/if}}>Campus Role</option>
+        <option value="Full-Time" {{#if (eq roleType 'Full-Time')}}selected{{/if}}>Full-Time / Founding</option>
+      </select>
+      <button class="btn-vc btn-vc-primary btn-vc-sm" type="submit">Filter</button>
+    </form>
 
     {{#if (eq posted 'opening')}}
       <div class="alert-vc alert-success">Startup opening published! (+15 XP)</div>
@@ -62,9 +62,9 @@
             {{/each}}
           </div>
           {{#if ../currentUser}}
-            <form action="/startups/{{id}}/apply" method="POST" style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px;">
-              <input class="input-vc" style="flex: 1; min-width: 170px;" type="url" name="portfolio_url" value="{{../currentUser.github_url}}" placeholder="GitHub / Portfolio URL" />
-              <input class="input-vc" style="flex: 2; min-width: 200px;" type="text" name="note" placeholder="Short note on why you fit..." />
+            <form action="/startups/{{id}}/apply" method="POST" class="inline-apply-form">
+              <input class="input-vc" type="url" name="portfolio_url" value="{{../currentUser.github_url}}" placeholder="GitHub / Portfolio URL" />
+              <input class="input-vc" style="flex: 2 1 200px;" type="text" name="note" placeholder="Short note on why you fit..." />
               <button class="btn-vc btn-vc-primary btn-vc-sm" type="submit">Quick Apply</button>
               <button type="button" class="btn-vc btn-vc-secondary btn-vc-sm" data-bookmark-btn data-item-type="startup" data-item-id="{{id}}" data-title="{{role_title}} at {{company}}" data-url="/startups">☆ Save</button>
             </form>

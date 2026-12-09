@@ -152,7 +152,7 @@
             {{/if}}
 
             {{#if ../currentUser}}
-              <form action="/abroad/queries/{{id}}/answer" method="POST" style="display: flex; gap: 8px; margin-top: 6px;">
+              <form action="/abroad/queries/{{id}}/answer" method="POST" class="inline-reply-form" style="margin-top: 6px;">
                 <input class="input-vc" type="text" name="body" placeholder="Share helpful advice or answer (+15 XP)..." required />
                 <button class="btn-vc btn-vc-secondary btn-vc-sm" type="submit">Answer</button>
               </form>

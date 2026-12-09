@@ -1101,7 +1101,7 @@ const ABROAD_COUNTRIES = [
     code: "DE",
     country: "Germany",
     tagline: "Zero / Low Tuition Public Universities · Engineering & Auto",
-    avg_tuition: "€0 – €1,500 / yr (Public Universities)",
+    avg_tuition: "€0 – €1,500 / yr",
     avg_living: "€992 / mo (Blocked Account)",
     work_visa: "18-Month Job Seeker Residence Permit + EU Blue Card",
     popular_exams: "IELTS 6.5+ + APS Certificate + Goethe A2/B1 recommended",
@@ -1240,7 +1240,7 @@ const DEPARTMENTS_LIST = [
     name: "CSE & Information Technology",
     short_name: "CSE / IT",
     domain_group: "Technical",
-    badge: "Software, Systems & Placements",
+    badge: "Software & Placements",
     tagline: "DSA study groups, full-stack hackathons, open-source reviews & mock interviews.",
   },
   {

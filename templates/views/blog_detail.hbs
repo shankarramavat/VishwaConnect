@@ -49,7 +49,7 @@
       {{/if}}
 
       {{#if currentUser}}
-        <form action="/blogs/{{blog.id}}/comments" method="POST" style="display: flex; gap: 10px; margin-top: 8px;">
+        <form action="/blogs/{{blog.id}}/comments" method="POST" class="inline-reply-form" style="margin-top: 8px;">
           <input class="input-vc" type="text" name="comment" placeholder="Share a takeaway or ask the author..." required />
           <button class="btn-vc btn-vc-primary btn-vc-sm" type="submit">Post (+5 XP)</button>
         </form>

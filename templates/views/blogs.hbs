@@ -10,26 +10,26 @@
 
 <section class="section-block">
   <div class="container-vc">
-    <div class="section-head">
+    <div class="section-head" style="margin-bottom: 12px;">
       <div>
         <h2>Latest Community Articles</h2>
         <p>Filter by category or publish your own learning story.</p>
       </div>
-      <form action="/blogs" method="GET" class="filter-bar" style="margin: 0;">
-        <input class="input-vc" type="text" name="q" value="{{search}}" placeholder="Search articles or tags..." />
-        <select class="select-vc" name="cat">
-          <option value="">All Categories</option>
-          <option value="Placement Prep" {{#if (eq category 'Placement Prep')}}selected{{/if}}>Placement Prep</option>
-          <option value="Design & Creative" {{#if (eq category 'Design & Creative')}}selected{{/if}}>Design &amp; Creative</option>
-          <option value="Finance & Business" {{#if (eq category 'Finance & Business')}}selected{{/if}}>Finance &amp; Business</option>
-          <option value="Research & Papers" {{#if (eq category 'Research & Papers')}}selected{{/if}}>Research &amp; Papers</option>
-          <option value="Hackathon Stories" {{#if (eq category 'Hackathon Stories')}}selected{{/if}}>Hackathon Stories</option>
-          <option value="Hostel & Campus Life" {{#if (eq category 'Hostel & Campus Life')}}selected{{/if}}>Hostel &amp; Campus Life</option>
-          <option value="Tech Deep Dive" {{#if (eq category 'Tech Deep Dive')}}selected{{/if}}>Tech Deep Dive</option>
-        </select>
-        <button class="btn-vc btn-vc-secondary btn-vc-sm" type="submit">Filter</button>
-      </form>
     </div>
+    <form action="/blogs" method="GET" class="filter-bar">
+      <input class="input-vc" type="text" name="q" value="{{search}}" placeholder="Search articles or tags..." />
+      <select class="select-vc" name="cat">
+        <option value="">All Categories</option>
+        <option value="Placement Prep" {{#if (eq category 'Placement Prep')}}selected{{/if}}>Placement Prep</option>
+        <option value="Design & Creative" {{#if (eq category 'Design & Creative')}}selected{{/if}}>Design &amp; Creative</option>
+        <option value="Finance & Business" {{#if (eq category 'Finance & Business')}}selected{{/if}}>Finance &amp; Business</option>
+        <option value="Research & Papers" {{#if (eq category 'Research & Papers')}}selected{{/if}}>Research &amp; Papers</option>
+        <option value="Hackathon Stories" {{#if (eq category 'Hackathon Stories')}}selected{{/if}}>Hackathon Stories</option>
+        <option value="Hostel & Campus Life" {{#if (eq category 'Hostel & Campus Life')}}selected{{/if}}>Hostel &amp; Campus Life</option>
+        <option value="Tech Deep Dive" {{#if (eq category 'Tech Deep Dive')}}selected{{/if}}>Tech Deep Dive</option>
+      </select>
+      <button class="btn-vc btn-vc-primary btn-vc-sm" type="submit">Filter</button>
+    </form>
 
     <div class="split-layout">
       <div style="display: flex; flex-direction: column; gap: 16px;">

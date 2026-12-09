@@ -23,7 +23,7 @@
           <option value="{{this}}" {{#if (eq ../category this)}}selected{{/if}}>{{this}}</option>
         {{/each}}
       </select>
-      <input class="input-vc" type="text" name="q" value="{{search}}" placeholder="Search GMAT, GRE, GATE, CA, Law, UPSC, NEET, USMLE, PhD..." />
+      <input class="input-vc" type="text" name="q" value="{{search}}" placeholder="Search GMAT, GRE, GATE, UPSC..." />
       <button class="btn-vc btn-vc-primary btn-vc-sm" type="submit">Filter Exams</button>
       {{#if category}}<a href="/exams" class="btn-vc btn-vc-secondary btn-vc-sm">Reset</a>{{/if}}
     </form>

@@ -76,7 +76,7 @@
             </div>
           {{/each}}
           {{#if ../currentUser}}
-            <form action="/answers/{{id}}/comments" method="POST" style="display: flex; gap: 8px;">
+            <form action="/answers/{{id}}/comments" method="POST" class="inline-reply-form">
               <input type="hidden" name="q_id" value="{{../q_id}}" />
               <input type="hidden" name="category" value="{{../category}}" />
               <input class="input-vc" type="text" name="comment" placeholder="Add a comment..." required />

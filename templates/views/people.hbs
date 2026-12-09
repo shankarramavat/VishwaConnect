@@ -33,13 +33,13 @@
         {{/each}}
       </select>
       <select class="select-vc" name="abroad">
-        <option value="">All Study Abroad Targets</option>
+        <option value="">All Abroad Targets</option>
         {{#each abroadCountries}}
-          <option value="{{country}}" {{#if (eq ../abroad country)}}selected{{/if}}>Studying / Targeting {{country}}</option>
+          <option value="{{country}}" {{#if (eq ../abroad country)}}selected{{/if}}>Target: {{country}}</option>
         {{/each}}
       </select>
-      <input class="input-vc" type="text" name="q" value="{{search}}" placeholder="Search name, skills, college..." />
-      <div class="tags-row" style="flex-wrap: nowrap;">
+      <input class="input-vc" type="text" name="q" value="{{search}}" placeholder="Search name, skills..." />
+      <div class="filter-actions">
         <button class="btn-vc btn-vc-primary btn-vc-sm" type="submit">Apply Filter</button>
         {{#if districtLockActive}}
           <a href="/people" class="btn-vc btn-vc-secondary btn-vc-sm">Reset</a>
@@ -69,15 +69,15 @@
       <div class="grid-auto-3">
         {{#each peers}}
         <div class="card-vc">
-          <div class="meta-row">
-            <div style="display: flex; align-items: center; gap: 10px;">
+          <div class="meta-row" style="align-items: flex-start;">
+            <div style="display: flex; align-items: center; gap: 10px; min-width: 0;">
               <div class="avatar-circle">{{initials username}}</div>
-              <div>
+              <div style="min-width: 0;">
                 <h3 style="margin: 0;"><a href="/profile/{{id}}">{{username}}</a></h3>
                 <div style="font-size: 0.82rem; color: var(--muted);">{{role}}{{#if college}} · {{college}}{{/if}}</div>
               </div>
             </div>
-            <span class="pill-vc pill-green">{{xp}} XP</span>
+            <span class="pill-vc pill-green" style="flex-shrink: 0;">{{xp}} XP</span>
           </div>
 
           <div class="tags-row">
