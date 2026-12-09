@@ -343,12 +343,6 @@ main {
   align-items: center;
 }
 
-.vc-dropdown-right {
-  left: auto;
-  right: 0;
-  min-width: 185px;
-}
-
 .vc-nav-link:hover,
 .vc-nav-link.active {
   color: var(--text);
@@ -384,6 +378,12 @@ main {
   right: 0;
   top: -10px;
   height: 12px;
+}
+
+.vc-dropdown.vc-dropdown-right {
+  left: auto;
+  right: 0;
+  min-width: 190px;
 }
 
 .vc-dropdown::before {
